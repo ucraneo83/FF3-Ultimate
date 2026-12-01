@@ -2451,6 +2451,18 @@ SetItemHiX:
         plp
         rts
 
+; [ carry = 9th bit of inventory slot x's item (keeps a, x, y) ]
+
+SlotIsNewX:
+        pha
+        phy
+        txy
+        jsl     InvItemHi_ext
+        ply
+        lsr
+        pla
+        rts
+
 ; [ b = 9th bit of inventory slot x's item (keeps the low byte of a) ]
 
 SetItemHiBX:

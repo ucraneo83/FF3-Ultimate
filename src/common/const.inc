@@ -26,6 +26,7 @@ CONST_INC = 1
 
 def_config ROM_VERSION, 0
 def_config DEBUG, 0
+def_config DEBUG_SHOP, 0                ; debug start opens a shop (test harness)
 def_config LANG_JP, 0
 def_config LANG_EN, 0
 

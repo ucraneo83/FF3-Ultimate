@@ -113286,6 +113286,10 @@ DebugEvent:
         fade_in
         unlock_camera
 
+.if ::DEBUG_SHOP
+        shop_menu NARSHE_WEAPONS_1      ; test harness: open a shop
+.endif
+
         return
 
 .endif

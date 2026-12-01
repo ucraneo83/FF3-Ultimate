@@ -122,6 +122,7 @@ _c3b4f8:
         lda     z4b
         tax
         lda     $1869,x
+        jsr     SetItemHiBX
         jmp     LoadItemDesc
 
 ; ------------------------------------------------------------------------------
@@ -219,8 +220,8 @@ _c3b4f8:
 _c3b5b7:
 @b5b7:  jsr     _c3bfc2
         ldy     zZero
-@b5bc:  cmp     $1869,y
-        beq     @b5e1
+@b5bc:  jsr     MatchInvSnesY           ; same item, and not an item $100+
+        bcs     @b5e1
         iny
         cpy     #$0100
         bne     @b5bc
@@ -412,6 +413,10 @@ _c3b708:
         sta     $1869,y
         clr_a
         sta     $1969,y
+        phx
+        tyx
+        jsl     InvSetHiX_ext           ; a = 0: clear the 9th bit
+        plx
 @b740:  jsr     ValidateMaxGil
         ldy     #near ShopByeMsgText
         jsr     DrawPosKana
@@ -1061,6 +1066,7 @@ _c3bad3:
         jsr     _c3bf66
         jsr     DrawSellItemStat
         jsr     _c3bfcb
+        jsr     SetItemHiY
         jsr     LoadItemName
         jsr     DrawPosTextBuf
         lda     #$01
@@ -1081,6 +1087,7 @@ DrawBuyItemStat:
 
 DrawSellItemStat:
 @baf2:  jsr     _c3bfcb
+        jsr     SetItemHiY
         jmp     DrawShopItemStat
 
 ; ------------------------------------------------------------------------------
@@ -1148,6 +1155,7 @@ _c3bb53:
 
 _c3bb65:
 @bb65:  jsr     _c3bfcb
+        jsr     SetItemHiY
         jsr     GetItemPropPtr
         longa
         lda     hMPYL
@@ -1315,8 +1323,8 @@ _c3bc57:
 @bc5f:  phx
         ldy     zZero
         lda     $7e9d89,x
-@bc66:  cmp     $1869,y
-        beq     @bc76
+@bc66:  jsr     MatchInvSnesY
+        bcs     @bc76
         iny
         cpy     #$0100
         bne     @bc66
@@ -1594,6 +1602,7 @@ _c3bcfd:
         cmp     z9f
         beq     @bea6
         clr_a
+        jsr     EquipHiCur20
         lda     $0020,y
         jsr     GetItemPropPtr
         ldx     hMPYL
@@ -1602,6 +1611,7 @@ _c3bcfd:
         cmp     #ITEM_TYPE::SHIELD
         beq     @be86
         clr_a
+        jsr     EquipHiCur1f
         lda     $001f,y
         jsr     GetItemPropPtr
         ldx     hMPYL
@@ -1792,6 +1802,23 @@ _c3bfc2:
 
 ; [ get currently selected inventory item ]
 
+; [ carry set if inventory slot y holds item a with no 9th bit (keeps a, x, y) ]
+
+MatchInvSnesY:
+        cmp     $1869,y
+        bne     :+
+        pha
+        jsl     InvItemHi_ext
+        lsr                             ; 9th bit -> carry
+        pla
+        bcs     :+
+        sec
+        rts
+:       clc
+        rts
+
+; ------------------------------------------------------------------------------
+
 _c3bfcb:
 @bfcb:  clr_a
         lda     z4b
@@ -1891,7 +1918,10 @@ LoadItemName:
         beq     @c06f
         pla
         sta     hM7A
-        stz     hM7A
+        lda     ITEM_HI_CUR             ; 9th bit of the item id
+        sta     hM7A
+        lda     #0
+        sta     ITEM_HI_CUR
         lda     #ITEM_NAME::ITEM_SIZE
         sta     hM7B
         sta     hM7B

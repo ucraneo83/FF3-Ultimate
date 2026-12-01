@@ -65,6 +65,8 @@
         lda     $1869,x
         cmp     #$ff
         beq     @ad0e
+        jsr     SlotIsNewX              ; items $100+ have no colosseum data yet
+        bcs     @ad0e
         sta     r0205
         jsr     PlaySelectSfx
         lda     #MENU_STATE::COLOSSEUM_CHAR_INIT
