@@ -45,11 +45,10 @@ def_config BUGFIX_EVADE, 1
 ; vanished target, but no longer bypasses instant death protection
 def_config BUGFIX_VANISH_DOOM, 1
 
-; play the PSX movies with MSU-1 (boot, opening, ending)
+; play the PSX movies with MSU-1 (opening at power-on, ending)
 def_config MOVIES, 1
 
 .enum MOVIE
-        OPERA
         OPENING
         ENDING
 .endenum

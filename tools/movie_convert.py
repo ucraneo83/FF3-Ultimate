@@ -20,9 +20,8 @@ from PIL import Image
 
 # movie id order must match the SNES player (src/ex/movie.asm)
 MOVIES = [  # (file, audio track)
-    ("OPERA.STR", 101),    # 0: boot intro
-    ("OPENING.STR", 102),  # 1: before the opening credits
-    ("ENDING.STR", 103),   # 2: before "the end"
+    ("OPENING.STR", 101),  # 0: at power-on (staff credits, ends on the logo)
+    ("ENDING.STR", 102),   # 1: before "the end"
 ]
 W, H = 224, 120
 TILES_W, TILES_H = W // 8, H // 8

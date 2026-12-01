@@ -5139,10 +5139,6 @@ EventCmd_a9:
 EventCmd_aa:
 @b992:  jsr     PushDP
         jsr     DisableInterrupts
-.if ::MOVIES
-        lda     #::MOVIE::OPENING
-        jsl     PlayMovie_ext
-.endif
         jsl     OpeningCredits_ext
         jsr     PopDP
         jsr     DisableInterrupts
