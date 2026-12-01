@@ -18,13 +18,7 @@ ItemName:
 .segment "item_desc"
 
 ItemDesc:
-.if LANG_EN
-        fixed_block $13a0
-.else
-        fixed_block $1000
-.endif
         .incbin "assets/text/item_desc.bin"
-        end_fixed_block
 
 ; ------------------------------------------------------------------------------
 

@@ -400,11 +400,33 @@ MAX_EXPERIENCE                          = 15000000
         EMPTY                           ;= $ff  ; 255
         UNARMED = EMPTY
 
+; ff6 advance items
+        APOCALYPSE                      ;= $100  ; 256
+        ZWILL_CROSSBLADE                ;= $101  ; 257
+        ZANMATO                         ;= $102  ; 258
+        OBOROZUKI                       ;= $103  ; 259
+        LONGINUS                        ;= $104  ; 260
+        GODHAND                         ;= $105  ; 261
+        SAVE_THE_QUEEN                  ;= $106  ; 262
+        STARDUST_ROD                    ;= $107  ; 263
+        ANGEL_BRUSH                     ;= $108  ; 264
+        FINAL_TRUMP                     ;= $109  ; 265
+        GUNGNIR                         ;= $10a  ; 266
+        DUELING_MASK                    ;= $10b  ; 267
+        SCORPION_TAIL                   ;= $10c  ; 268
+        BONE_WRIST                      ;= $10d  ; 269
+        EXCALIPOOR                      ;= $10e  ; 270
+
         COUNT
 
 .endenum
 
-        .assert ITEM::COUNT = 256, error, "Item count must be 256"
+        .assert ITEM::COUNT = 271, error, "Item count must be 271"
+
+; extended item ids: high bit (bit 8) of each id, stored in free saved RAM
+; (unused in the original game; inside the $1600-$1fff save area)
+ITEM_HI_INV = $1e20                     ; 32 bytes: 1 bit per inventory slot
+ITEM_HI_EQUIP = $1e70                   ; 16 bytes: 1 per character (bits 0-5 = slots)
 
 ; ------------------------------------------------------------------------------
 

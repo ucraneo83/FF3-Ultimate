@@ -1,0 +1,46 @@
+
+#text:APOCALYPSE
+{sword}Apocalypse
+
+#text:ZWILL_CROSSBLADE
+{dagger}Zwill Blade
+
+#text:ZANMATO
+{katana}Zanmato
+
+#text:OBOROZUKI
+{dagger}Oborozuki
+
+#text:LONGINUS
+{spear}Longinus
+
+#text:GODHAND
+{claw}Godhand
+
+#text:SAVE_THE_QUEEN
+{sword}SaveTheQueen
+
+#text:STARDUST_ROD
+{staff}Stardust Rod
+
+#text:ANGEL_BRUSH
+{brush}Angel Brush
+
+#text:FINAL_TRUMP
+{card}Final Trump
+
+#text:GUNGNIR
+{spear}Gungnir
+
+#text:DUELING_MASK
+{helm}Dueling Mask
+
+#text:SCORPION_TAIL
+{special}ScorpionTail
+
+#text:BONE_WRIST
+{relic}Bone Wrist
+
+#text:EXCALIPOOR
+{sword}Excalipoor
+

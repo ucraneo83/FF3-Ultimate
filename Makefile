@@ -218,9 +218,12 @@ MENU_TEXT_BUILD := $(BUILD_DIR)/assets/text/menu_text.inc
 
 text: $(TEXT_BIN) $(MENU_TEXT_BUILD)
 
-$(BUILD_DIR)/assets/text/%.bin: assets/text/%.$(LANG).txt
+# assets/text_ex/<name>.$(LANG).txt (new text for advance content) is appended
+.SECONDEXPANSION:
+$(BUILD_DIR)/assets/text/%.bin: assets/text/%.$(LANG).txt $$(wildcard assets/text_ex/$$*.$(LANG).txt)
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/encode_text.py $< $@
+	cat $^ > $(@:.bin=.merged.txt)
+	$(PYTHON) tools/encode_text.py $(@:.bin=.merged.txt) $@
 
 dte:
 	$(PYTHON) tools/fix_dlg.py dte en
