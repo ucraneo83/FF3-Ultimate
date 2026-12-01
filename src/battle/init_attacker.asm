@@ -353,7 +353,7 @@ _magicpunch:
         lsr3
         sta     $11a9
         lda     near wTargetProp2::RHandItem,x
-        inc
+        jsl     WeaponAnimNum_ext       ; item + 1 (items $100+: borrowed)
         sta     zb7
         plx
         lda     near wTargetProp2::RelicEffect4,x  ; RELIC_EFFECT4::X_FIGHT

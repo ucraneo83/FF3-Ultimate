@@ -4423,8 +4423,7 @@ set_buf_item:
         sta     $39
         ldx     near w7e7b9f
         ldy     near w7e7ba1
-@5800:  lda     near wItemList::UsageFlags,y
-        and     $38
+@5800:  jsl     ThrowListCheck_ext      ; flags & $38, 0 for items $100+
         beq     @581c
         lda     near wItemList::ItemID,y
         sta     near wToolsThrowItemList::ItemID,x

@@ -4464,18 +4464,7 @@ set_item_one:
 ; [ find item in inventory ]
 
 FindInventoryItem:
-@8cb7:  clr_ax
-        lda     $40
-        cmp     #ITEM::EMPTY
-        beq     @8cce
-@8cbf:  cmp     near wItemList::ItemID,x
-        beq     @8cd0
-        inx5
-        cpx     #$0500
-        bne     @8cbf
-@8cce:  sec
-        rts
-@8cd0:  clc
+@8cb7:  jsl     FindInvSnes_ext         ; skips items $100+
         rts
 
 ; ------------------------------------------------------------------------------
