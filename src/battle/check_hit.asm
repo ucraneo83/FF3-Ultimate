@@ -19,7 +19,20 @@ CheckHit:
         bmi     @222d
         lda     $11a2
         lsr
+.if BUGFIX_VANISH_DOOM
+        bcc     :+
+        jmp     @22b5                   ; physical attack: miss
+:       lda     $11a2
+        bit     #$02
+        beq     :+                      ; not instant death: auto-hit
+        lda     near wTargetProp2::w7e3aa1,y
+        bit     #$04
+        beq     :+                      ; no instant death protection: auto-hit
+        jmp     @22b5                   ; protected: miss
+:       jmp     @22e8                   ; hit
+.else
         jmp     @22b3
+.endif
 
 ; remove vanish status
 @222d:  lda     near wTargetProp2::w7e3dfc,y

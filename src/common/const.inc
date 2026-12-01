@@ -39,7 +39,11 @@ def_config LANG_EN, 0
 ; .endif
 
 ; evade bugfix by Terii Senshi
-def_config BUGFIX_EVADE, 0
+def_config BUGFIX_EVADE, 1
+
+; vanish/doom bugfix (as in the GBA version): magic still auto-hits a
+; vanished target, but no longer bypasses instant death protection
+def_config BUGFIX_VANISH_DOOM, 1
 
 ; ------------------------------------------------------------------------------
 
