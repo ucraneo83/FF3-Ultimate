@@ -2194,21 +2194,69 @@ SelectItemOption_02:
 
 _c326b8:
 @26b8:  clr_ax
-@26ba:  lda     $1869,x
+@26ba:  lda     $1969,x                 ; quantity, 9th bit in bit 7
+        jsr     QtyWithHiX
+        sta     $7eab8d,x
+        lda     #0
+        sta     $1969,x
+        lda     $1869,x
         sta     $7eaa8d,x
         lda     #$ff
         sta     $1869,x
         inx
         cpx     #$0100
         bne     @26ba
-        clr_ax
-@26ce:  lda     $1969,x
-        sta     $7eab8d,x
-        clr_a
-        sta     $1969,x
-        inx
-        cpx     #$0100
-        bne     @26ce
+        jsl     ItemHiClearInv_ext
+        rts
+
+; [ a = quantity | $80 if inventory slot x holds an item $100+ ]
+
+QtyWithHiX:
+        pha
+        phy
+        txy
+        jsl     InvItemHi_ext
+        ply
+        lsr                             ; 9th bit -> carry
+        pla
+        bcc     :+
+        ora     #$80
+:       rts
+
+; [ icon of backup slot x (a = item id low byte), 9-bit ]
+
+GetBackupIcon:
+        sta     hWRMPYA
+        lda     #ITEM_NAME::ITEM_SIZE
+        sta     hWRMPYB
+        lda     $7eab8d,x               ; 9th bit (bit 7 of the backup quantity)
+        ldx     hRDMPYL
+        and     #$80
+        beq     :+
+        rep     #$21
+        .a16
+        txa
+        adc     #ITEM_NAME::ITEM_SIZE * 256
+        tax
+        sep     #$20
+        .a8
+:       lda     f:ItemName,x
+        rts
+
+; [ slot y: quantity = a & $7f, 9th bit = bit 7 of a ]
+
+StoreQtyHiY:
+        pha
+        and     #$7f
+        sta     $1969,y
+        pla
+        rol
+        lda     #0
+        rol
+        phx
+        tyx
+        jsl     InvSetHiX_ext
+        plx
         rts
 
 ; ------------------------------------------------------------------------------
@@ -2248,19 +2296,14 @@ FindItemsWithIcon:
         lda     $7eaa8d,x
         cmp     #$ff
         beq     @2739
-        sta     hWRMPYA
-        lda     #ITEM_NAME::ITEM_SIZE
-        sta     hWRMPYB
-        nop3
-        ldx     hRDMPYL
-        lda     f:ItemName,x
+        jsr     GetBackupIcon
         cmp     ze0
         bne     @2739
         plx
         lda     $7eaa8d,x
         sta     $1869,y
         lda     $7eab8d,x
-        sta     $1969,y
+        jsr     StoreQtyHiY
         iny
         bra     @273a
 @2739:  plx
@@ -2349,6 +2392,7 @@ FindItemsWithIcon:
         sta     $1969,y
         lda     ze1
         sta     $1969,x
+        jsl     InvSwapHiXY_ext
         jmp     DrawItemList
 @27e1:  rts
 

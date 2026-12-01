@@ -1640,6 +1640,7 @@ GetValidWeapons:
         txy
 @979e:  clr_a
         lda     $1869,y     ; item in inventory
+        jsr     SetItemHiY
         cmp     #$ff
         beq     @97c8       ; branch if slot is empty
         jsr     GetItemPropPtr
@@ -1675,6 +1676,7 @@ GetValidShields:
         txy
 @97e0:  clr_a
         lda     $1869,y
+        jsr     SetItemHiY
         cmp     #$ff
         beq     @980a
         jsr     GetItemPropPtr
@@ -2220,6 +2222,7 @@ GetValidEquip:
         txy
 @9b75:  clr_a
         lda     $1869,y     ; item number
+        jsr     SetItemHiY
         cmp     #$ff
         beq     @9ba3       ; branch if empty
         jsr     GetItemPropPtr
@@ -2251,6 +2254,7 @@ GetValidEquip:
         txy
 @9bb5:  clr_a
         lda     $1869,y
+        jsr     SetItemHiY
         cmp     #$ff
         beq     @9bdf
         jsr     GetItemPropPtr
@@ -2280,6 +2284,7 @@ GetValidEquip:
         txy
 @9bf1:  clr_a
         lda     $1869,y
+        jsr     SetItemHiY
         cmp     #$ff
         beq     @9c1b
         jsr     GetItemPropPtr
@@ -2474,10 +2479,19 @@ LoadEquipListItemName:
         lda     $7e9d8a,x
         tay
         lda     $1869,y
+        jsr     SetItemHiY
         cmp     #$ff
         beq     @9d4f
+        pha                             ; the 9th-bit lookup may have run past hblank
+:       lda     hHVBJOY
+        and     #$40
+        beq     :-
+        pla
         sta     hM7A
-        stz     hM7A
+        lda     ITEM_HI_CUR             ; 9th bit of the item id
+        sta     hM7A
+        lda     #0
+        sta     ITEM_HI_CUR
         lda     #ITEM_NAME::ITEM_SIZE
         sta     hM7B
         sta     hM7B
@@ -3082,6 +3096,7 @@ _c3a051:
         txy
 @a05e:  clr_a
         lda     $1869,y
+        jsr     SetItemHiY
         cmp     #$ff
         beq     @a088
         jsr     GetItemPropPtr
@@ -3228,6 +3243,7 @@ SortValidEquip:
         phx
         tay
         lda     $1869,y
+        jsr     SetItemHiY
         jsr     GetItemPropPtr
         ldx     hMPYL
         lda     f:ItemProp+20,x   ; attack/defense power

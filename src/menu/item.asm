@@ -1591,6 +1591,7 @@ DrawItemDetails:
         lda     z4b                     ; cursor position
         tay
         lda     $1869,y                 ; item index
+        jsr     SetItemHiY
         jsr     GetItemPropPtr
         ldx     hMPYL
         clr_a

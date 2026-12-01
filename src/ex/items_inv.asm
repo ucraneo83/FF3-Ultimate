@@ -325,3 +325,64 @@ Store:  sta     f:$7e0000+ITEM_HI_EQUIP,x
 .i16
 
 ; ------------------------------------------------------------------------------
+
+; ------------------------------------------------------------------------------
+
+; [ set the 9th bit of inventory slot x to a (0/1) ]
+
+.proc InvSetHiX_ext
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        jsr     SetHiX
+        plp
+        rtl
+.endproc
+
+; [ swap the 9th bits of inventory slots x and y ]
+
+.proc InvSwapHiXY_ext
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        phx
+        jsr     GetHiX                  ; bit of slot x
+        pha
+        phx
+        tyx
+        jsr     GetHiX                  ; bit of slot y
+        plx
+        jsr     SetHiX                  ; slot x = old bit of y
+        pla
+        tyx
+        jsr     SetHiX                  ; slot y = old bit of x
+        plx
+        plp
+        rtl
+.endproc
+
+; [ clear the inventory 9th-bit array ]
+
+.proc ItemHiClearInv_ext
+        php
+        rep     #$30
+        .a16
+        .i16
+        phx
+        lda     #0
+        ldx     #32 - 2
+:       sta     f:$7e0000+ITEM_HI_INV,x
+        dex
+        dex
+        bpl     :-
+        plx
+        plp
+        rtl
+.endproc
+
+.a8
+.i16
