@@ -39,6 +39,20 @@ ASMFLAGS += -I $(BUILD_DIR) --bin-include-dir $(BUILD_DIR)
 ROM_VERSION ?= 0
 ASMFLAGS += -D ROM_VERSION=$(ROM_VERSION)
 
+# debug build (skips the intro, gives a test party); ROM gets a -debug suffix
+DEBUG ?= 0
+ASMFLAGS += -D DEBUG=$(DEBUG)
+ifneq ($(DEBUG),0)
+  ROM_SUFFIX := -debug
+endif
+
+# extra assembler flags, e.g. EXTRA_ASMFLAGS="-D BUGFIX_EVADE=0"
+ASMFLAGS += $(EXTRA_ASMFLAGS)
+
+# rebuild all objects whenever the assembler flags change
+FLAGS_FILE := $(BUILD_DIR)/asmflags.txt
+$(shell mkdir -p $(BUILD_DIR); echo '$(ASMFLAGS)' | cmp -s - $(FLAGS_FILE) || echo '$(ASMFLAGS)' > $(FLAGS_FILE))
+
 # list of modules
 MODULES := field btlgfx battle data menu sound cutscene event world gfx text
 
@@ -46,7 +60,7 @@ MODULES := field btlgfx battle data menu sound cutscene event world gfx text
 OBJ_FILES := $(foreach M,$(MODULES),$(OBJ_DIR)/$(M).o)
 
 # ROM filename
-ROM_PATH := $(ROM_DIR)/ff6-$(LANG).sfc
+ROM_PATH := $(ROM_DIR)/ff6-$(LANG)$(ROM_SUFFIX).sfc
 
 .PHONY: all rip clean distclean mml spc wav rng event monster_gfx text dte lz
 
@@ -99,7 +113,7 @@ $(EVENT_BIN): cfg/ff6-event.cfg $(EVENT_OBJ)
 
 # generate rules for making each assembly module
 define MAKE_MODULE
-$$(OBJ_DIR)/$1.o: src/$1/$1_main.asm
+$$(OBJ_DIR)/$1.o: src/$1/$1_main.asm $$(FLAGS_FILE)
 	@mkdir -p $$(OBJ_DIR) $$(DEP_DIR) $$(LST_DIR)
 	$$(ASM) $$(ASMFLAGS) --create-dep $$(DEP_DIR)/$1.d -l $$(LST_DIR)/$1.lst $$< -o $$@
 endef
