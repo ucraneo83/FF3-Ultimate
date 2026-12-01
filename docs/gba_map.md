@@ -72,6 +72,18 @@ Tool: build/gba_names.py.
 - Monsters: 384 on SNES; 423 needed.
 - Espers: 27 on SNES; 31 needed (the esper ownership bits are 4 bytes = 32, so they fit).
 
+## Battle animation data
+
+- ItemJumpThrowAnim (SNES $D10040, 257 bytes, index = item + 1) is at GBA
+  0x629CAA, unchanged, followed by 15 bytes for items $100-$10E:
+  `32 21 43 21 65 01 43 54 01 81 65 00 0D 00 32`
+  (Apocalypse ... Excalipoor). Not used yet (bank $C1 is nearly full).
+- WeaponAnimProp (128 x 8 bytes) is unchanged in the GBA (0x0BF830) and not
+  extended; the SNES build maps new weapons to existing entries
+  (src/ex/items_btl.asm NewWeaponAnimItem). Advance's own mapping for new
+  weapons is not found yet (its battle code is recompiled 65816; the table
+  is read at 0x080D3C2C).
+
 ## Code references
 
 Thumb accessor functions with literal-pool pointers to these tables are at
