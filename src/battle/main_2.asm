@@ -4,6 +4,43 @@
 
 ; [ update character battle stats ]
 
+; [ equipment $161f,y / $1620,y get the 9th bits of the hand item lists ]
+; x = 2 * character, y = character data offset (i16, a8). keeps x, y.
+
+        .a8
+        .i16
+SyncHandHi:
+        php
+        phx
+        phy
+        rep     #$20
+        .a16
+        txa
+        lsr
+        sta     $ee
+        asl2
+        adc     $ee                     ; 5 * character
+        tax
+        sep     #$20
+        .a8
+        lda     near wLHandItemList::UsageFlags,x
+        and     #$01
+        pha
+        lda     near wRHandItemList::UsageFlags,x
+        and     #$01
+        ldx     #$161f
+        jsl     EquipHiSet_ext
+        pla
+        ldx     #$1620
+        jsl     EquipHiSet_ext
+        ply
+        plx
+        plp
+        rts
+
+        .a8
+        .i8                             ; UpdateCharProp runs with 8-bit index registers
+
 UpdateCharProp:
 _equipchange:
 @2095:  ldx     #3
@@ -28,6 +65,7 @@ _equipchange:
         sta     $1620,y
         xba
         sta     $161f,y
+        jsr     SyncHandHi              ; 9th bits of both hands
         lda     near wTargetProp3::w7e3ee4,x
         sta     $1614,y
         shorti

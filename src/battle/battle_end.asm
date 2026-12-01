@@ -261,6 +261,9 @@ UpdateSRAM:
         beq     @4993       ; branch if item slot is empty
         lda     near wItemList::Qty,y     ; copy item quantity
 @4993:  sta     $1969,x
+        lda     near wItemList::UsageFlags,y
+        and     #$01
+        jsl     InvSetHiX_ext           ; inventory 9th bit
         dey5                ; next item
         dex
         bpl     @4987
@@ -272,6 +275,14 @@ UpdateSRAM:
         ldx     #$00ff
 @49ad:  cmp     $1869,x     ; find the item in inventory
         bne     @49c1
+        pha
+        phy
+        txy
+        jsl     InvItemHi_ext           ; skip items $100+
+        ply
+        lsr
+        pla
+        bcs     @49c1
         dec     $1969,x     ; decrement quantity
         beq     @49b9
         bpl     @49c1

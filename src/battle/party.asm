@@ -417,6 +417,7 @@ InitInventory:
         ldx     #6                      ; start with character slot 4
 @547d:  phy
         ldy     near w7e3010,x               ; pointer to character data
+        jsr     CurFromEquipY1620
         lda     $1620,y                 ; equipped shield
         ply
         jsr     CopyItemProp
@@ -427,6 +428,7 @@ InitInventory:
         ldx     #6
 @548f:  phy
         ldy     near w7e3010,x               ; pointer to character data
+        jsr     CurFromEquipY161f
         lda     $161f,y                 ; equipped weapon
         ply
         jsr     CopyItemProp
@@ -437,6 +439,7 @@ InitInventory:
         ldx     #255                    ; loop through 255 items
 @54a1:  lda     $1969,x     ; item quantity
         sta     near w7e2e75
+        jsr     CurFromInvX
         lda     $1869,x     ; item number
         jsr     CopyItemProp
         dex                 ; next item
@@ -460,6 +463,90 @@ InitInventory:
         rts
 
 ; ------------------------------------------------------------------------------
+
+; [ ITEM_HI_CUR = 9th bit of inventory slot x / equipment $161f,y / $1620,y ]
+; (any register sizes; keeps a, x, y)
+
+CurFromInvX:
+        php
+        rep     #$30
+        .a16
+        .i16
+        pha
+        phy
+        txy
+        sep     #$20
+        .a8
+        jsl     InvItemHi_ext
+        sta     ITEM_HI_CUR
+        rep     #$30
+        .a16
+        ply
+        pla
+        plp
+        rts
+
+CurFromEquipY161f:
+        php
+        rep     #$30
+        .a16
+        pha
+        lda     #$161f
+        bra     CurFromEquipY
+
+CurFromEquipY1620:
+        php
+        rep     #$30
+        .a16
+        pha
+        lda     #$1620
+
+CurFromEquipY:
+        phx
+        sty     $ee
+        clc
+        adc     $ee
+        tax
+        sep     #$20
+        .a8
+        jsl     EquipHiAt_ext
+        sta     ITEM_HI_CUR
+        rep     #$30
+        .a16
+        plx
+        pla
+        plp
+        rts
+
+; [ move ITEM_HI_CUR into bit 0 of the item usage flags (keeps a) ]
+
+        .a8
+TakeItemHi:
+        pha
+        lda     ITEM_HI_CUR
+        beq     :+
+        lda     #0
+        sta     ITEM_HI_CUR
+        lda     #$01
+        tsb     near w7e2e73
+:       pla
+        rts
+
+; [ c += 256 * 30 if usage flags bit 0 is set ]
+
+AddHiFromFlags:
+        pha
+        lda     near w7e2e73
+        lsr
+        bcc     :+
+        pla
+        xba
+        clc
+        adc     #$1e
+        xba
+        rts
+:       pla
+        rts
 
 ; [ add item to battle inventory ]
 
@@ -494,11 +581,13 @@ LoadItemProp:
         sta     near w7e2e76       ; clear all equippability flags
         pla
         sta     near w7e2e72       ; item number
+        jsr     TakeItemHi           ; 9th bit -> UsageFlags bit 0
         cmp     #ITEM::EMPTY
         beq     @5546
         xba
         lda     #$1e
         jsr     MultAB
+        jsr     AddHiFromFlags       ; + 256 * 30 for items $100+
         tax
         lda     f:ItemProp+14,x   ; targetting
         sta     near w7e2e74

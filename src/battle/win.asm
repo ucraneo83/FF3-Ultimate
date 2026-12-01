@@ -350,9 +350,22 @@ LearnItemMagic:
         tsb     $f0         ; cursed shield dispelled
         lda     #ITEM::PALADIN_SHLD
         sta     $161f,x     ; replace with paladin shield
-@600c:  xba
+@600c:  pha
+        phx
+        longa
+        txa
+        clc
+        adc     #$161f
+        tax
+        shorta
+        jsl     EquipHiAt_ext
+        sta     ITEM_HI_CUR
+        plx
+        pla
+        xba
         lda     #$1e        ; calculate pointer to item data
         jsr     MultAB
+        jsr     AddItemHiOfs            ; + 256 * 30 for items $100+
         phx
         phy
         tax
