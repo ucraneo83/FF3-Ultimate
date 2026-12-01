@@ -45,6 +45,15 @@ def_config BUGFIX_EVADE, 1
 ; vanished target, but no longer bypasses instant death protection
 def_config BUGFIX_VANISH_DOOM, 1
 
+; play the PSX movies with MSU-1 (boot, opening, ending)
+def_config MOVIES, 1
+
+.enum MOVIE
+        OPERA
+        OPENING
+        ENDING
+.endenum
+
 ; ------------------------------------------------------------------------------
 
 .define BIT_0  %00000001

@@ -1,0 +1,24 @@
+; +----------------------------------------------------------------------------+
+; |                                                                            |
+; |                         FINAL FANTASY VI ADVANCE                           |
+; |                                                                            |
+; +----------------------------------------------------------------------------+
+; | file: ex/ex_main.asm                                                       |
+; |                                                                            |
+; | description: expansion module (code in the 4 MB expansion banks)           |
+; +----------------------------------------------------------------------------+
+
+.p816
+
+.include "src/common/const.inc"
+.include "src/common/hardware.inc"
+.include "src/common/macros.inc"
+.include "src/common/code_ext.inc"
+
+; ------------------------------------------------------------------------------
+
+        .segment "ex_code"
+
+.if MOVIES
+        .include "movie.asm"
+.endif

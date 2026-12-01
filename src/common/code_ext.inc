@@ -18,6 +18,9 @@ CODE_EXT_INC = 1
 .global FloatingContScene_ext, WorldOfRuinScene_ext
 .global TheEnd_ext
 
+; expansion module
+.global PlayMovie_ext
+
 ; menu module
 .global OpenMenu_ext, UpdateCtrlBattle_ext, InitCtrl_ext, UpdateCtrlField_ext
 .global IncGameTime_ext, LoadSavedGame_ext, EndingCutscene_ext

@@ -54,7 +54,7 @@ FLAGS_FILE := $(BUILD_DIR)/asmflags.txt
 $(shell mkdir -p $(BUILD_DIR); echo '$(ASMFLAGS)' | cmp -s - $(FLAGS_FILE) || echo '$(ASMFLAGS)' > $(FLAGS_FILE))
 
 # list of modules
-MODULES := field btlgfx battle data menu sound cutscene event world gfx text
+MODULES := field btlgfx battle data menu sound cutscene event world gfx text ex
 
 # object files
 OBJ_FILES := $(foreach M,$(MODULES),$(OBJ_DIR)/$(M).o)
