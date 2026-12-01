@@ -643,7 +643,8 @@ _c380ce:
         sta     hM7A                    ; multiply by 13 to get pointer to item name
         lda     ITEM_HI_CUR             ; 9th bit of the item id
         sta     hM7A
-        stz     ITEM_HI_CUR
+        lda     #0
+        sta     ITEM_HI_CUR
         lda     #ITEM_NAME::ITEM_SIZE
         sta     hM7B
         sta     hM7B
@@ -1024,7 +1025,8 @@ GetItemPropPtr:
         sta     hM7A
         lda     ITEM_HI_CUR             ; 9th bit of the item id
         sta     hM7A
-        stz     ITEM_HI_CUR
+        lda     #0
+        sta     ITEM_HI_CUR
         lda     #30                     ; multiply by 30
         sta     hM7B
         sta     hM7B
@@ -2434,6 +2436,60 @@ SetItemHiB:
         pha
         jsl     InvItemHi_ext
         xba
+        pla
+        rts
+
+; [ set ITEM_HI_CUR from inventory slot x (keeps a, x, y and flags) ]
+
+SetItemHiX:
+        php
+        phy
+        txy
+        jsr     SetItemHiY
+        ply
+        plp
+        rts
+
+; [ b = 9th bit of inventory slot x's item (keeps the low byte of a) ]
+
+SetItemHiBX:
+        phy
+        txy
+        jsr     SetItemHiB
+        ply
+        rts
+
+; [ ITEM_HI_CUR = 9th bit of equipment field x of character data y (keeps a) ]
+
+EquipHiToCur:
+        pha
+        jsl     EquipHiGet_ext
+        sta     ITEM_HI_CUR
+        pla
+        rts
+
+; [ equipment field x of character data y gets ITEM_HI_CUR as 9th bit ]
+; a = the item stored there (keeps a); an empty slot ($ff) always gets 0
+
+CurToEquipHi:
+        pha
+        cmp     #$ff
+        beq     :+
+        lda     ITEM_HI_CUR
+        jsl     EquipHiSet_ext
+        pla
+        rts
+:       lda     #0
+        jsl     EquipHiSet_ext
+        pla
+        rts
+
+; [ clear the 9th bit of equipment field x of character data y (keeps a) ]
+
+EquipHiClr:
+        pha
+        lda     #0
+        jsl     EquipHiSet_ext
         pla
         rts
 

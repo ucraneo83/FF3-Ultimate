@@ -23,3 +23,4 @@
         .include "movie.asm"
 .endif
         .include "items.asm"
+        .include "items_inv.asm"

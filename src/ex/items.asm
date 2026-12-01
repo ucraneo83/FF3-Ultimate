@@ -122,7 +122,7 @@ ItemHiBitTbl:
         sep     #$20
         .a8
         lda     #0
-        sta     f:$7e0000+ITEM_HI_CUR
+        sta     f:ITEM_HI_CUR
         rep     #$20
         .a16
         plx

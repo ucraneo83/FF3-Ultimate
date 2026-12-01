@@ -385,6 +385,7 @@ DrawPartyEquipItems:
 @8fbe:  stz     ze0
 @8fc0:  ply
         clr_a
+        jsr     EquipHiCur1f
         lda     $001f,y
         jsr     _c38fe1
         jsr     DrawPosTextBuf
@@ -432,7 +433,10 @@ _c38fe1:
         cmp     #$ff
         beq     @901f
 @8ffc:  sta     hM7A
-        stz     hM7A
+        lda     ITEM_HI_CUR             ; 9th bit of the item id
+        sta     hM7A
+        lda     #0
+        sta     ITEM_HI_CUR
         lda     #ITEM_NAME::ITEM_SIZE
         sta     hM7B
         sta     hM7B
@@ -798,8 +802,19 @@ _c39233:
         tax
         lda     $001f,y     ; $64 = character's equipped item
         sta     z64
+        phx
+        ldx     #$1f
+        jsr     EquipHiToCur
+        plx
+        lda     ITEM_HI_CUR             ; save the equipped item's 9th bit
+        pha
         lda     $1869,x     ; selected item
+        jsr     SetItemHiX
         sta     $001f,y     ; equip on character
+        ldx     #$1f
+        jsr     CurToEquipHi
+        lda     #0
+        sta     ITEM_HI_CUR
         phy
         jsr     UpdateEquipStats
         jsr     GetSelCharPropPtr
@@ -860,8 +875,14 @@ _c39233:
         sta     zTextColor
         jsr     DrawNum3
         ply
+        pla                             ; restore the 9th bit
+        sta     ITEM_HI_CUR
         lda     z64         ; restore equipped item
         sta     $001f,y
+        ldx     #$1f
+        jsr     CurToEquipHi
+        lda     #0
+        sta     ITEM_HI_CUR
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1017,6 +1038,7 @@ _c393fc:
         ldx_pos BG3A, {9, 6}
 .endif
         jsr     _c3946d
+        jsr     EquipHiCur1f
         lda     $001f,y
         jsr     _c38fe1
         jsr     DrawPosTextBuf
@@ -1027,6 +1049,7 @@ _c393fc:
         ldx_pos BG3A, {9, 8}
 .endif
         jsr     _c3946d
+        jsr     EquipHiCur20
         lda     $0020,y
         jmp     _c39479
 
@@ -1059,6 +1082,7 @@ _c39435:
 .endif
         jsr     _c3946d
         stz     ze0
+        jsr     EquipHiCur21
         lda     $0021,y
         jmp     _c39479
 
@@ -1074,6 +1098,7 @@ _c39443:
 .endif
         jsr     _c3946d
         stz     ze0
+        jsr     EquipHiCur22
         lda     $0022,y
         jmp     _c39479
 
@@ -1089,6 +1114,7 @@ _c39451:
 .endif
         jsr     _c3946d
         stz     ze0
+        jsr     EquipHiCur23
         lda     $0023,y
         jmp     _c39479
 
@@ -1104,6 +1130,7 @@ _c3945f:
 .endif
         jsr     _c3946d
         stz     ze0
+        jsr     EquipHiCur24
         lda     $0024,y
         jmp     _c39479
 
@@ -1462,14 +1489,26 @@ SelectEquipOption_03:
 
 EquipRemoveAll:
 @96a8:  jsr     GetSelCharPropPtr
+        ldx     #$1f
+        jsr     EquipHiToCur
         lda     $001f,y                 ; add weapon to inventory
         jsr     IncItemQty
+        jsr     EquipHiClr
+        ldx     #$20
+        jsr     EquipHiToCur
         lda     $0020,y                 ; add shield to inventory
         jsr     IncItemQty
+        jsr     EquipHiClr
+        ldx     #$21
+        jsr     EquipHiToCur
         lda     $0021,y                 ; add helmet to inventory
         jsr     IncItemQty
+        jsr     EquipHiClr
+        ldx     #$22
+        jsr     EquipHiToCur
         lda     $0022,y                 ; add armor to inventory
         jsr     IncItemQty
+        jsr     EquipHiClr
         lda     #$ff
         sta     $001f,y                 ; remove weapon
         sta     $0020,y                 ; remove shield
@@ -1520,6 +1559,8 @@ EquipOptimum:
         jsr     GetBest2Hand
         ldy     zf3
         sta     $001f,y                 ; set main-hand
+        ldx     #$1f
+        jsr     CurToEquipHi
         jsr     DecItemQty
         bra     @976b
 
@@ -1531,6 +1572,8 @@ EquipOptimum:
         ldy     zf3
         jsr     GetBestEquip
         sta     $001f,y                 ; set main hand
+        ldx     #$1f
+        jsr     CurToEquipHi
         jsr     DecItemQty
         lda     $11d8                   ; genji glove effect
         and     #$10
@@ -1545,6 +1588,8 @@ EquipOptimum:
         ldy     zf3
         jsr     GetBestEquip
         sta     $0020,y                 ; set off-hand
+        ldx     #$20
+        jsr     CurToEquipHi
         jsr     DecItemQty
         bra     @976b
 
@@ -1557,6 +1602,8 @@ EquipOptimum:
         ldy     zf3
         jsr     GetBestEquip
         sta     $0020,y                 ; set off-hand
+        ldx     #$20
+        jsr     CurToEquipHi
         jsr     DecItemQty
         bra     @976b
 
@@ -1568,6 +1615,8 @@ EquipOptimum:
         ldy     zf3
         jsr     GetBestEquip
         sta     $0021,y                 ; set helmet
+        ldx     #$21
+        jsr     CurToEquipHi
         jsr     DecItemQty
         lda     #$03                    ; cursor position = 3 (armor)
         sta     z4b
@@ -1576,6 +1625,8 @@ EquipOptimum:
         ldy     zf3
         jsr     GetBestEquip
         sta     $0022,y                 ; set armor
+        ldx     #$22
+        jsr     CurToEquipHi
         jmp     DecItemQty
 
 ; ------------------------------------------------------------------------------
@@ -1665,6 +1716,7 @@ GetBestEquip:
         lda     $9d8a,y     ; position in inventory
         tax
         lda     $1869,x     ; item number
+        jsr     SetItemHiX
         plx
         cmp     f:ImpItem,x
         beq     @983c       ; branch if this is an imp item
@@ -1696,6 +1748,7 @@ GetBest2Hand:
         lda     $7e9d8a,x   ; position in inventory
         tax
         lda     $1869,x     ; item number
+        jsr     SetItemHiX
         plx
         cmp     f:ImpItem,x
         beq     @9878       ; branch if this is an imp item
@@ -1779,10 +1832,13 @@ GetBest2Hand:
         shorta
         adc     z4b
         tay
+        ldx     #$1f
+        jsr     EquipHiToCur
         lda     $001f,y
         jsr     IncItemQty
         lda     #$ff
         sta     $001f,y
+        jsr     EquipHiClr
         jsr     _c3911b
 @98f4:  lda     zNewCtrlState_H
         bit     #>JOY_B
@@ -1810,6 +1866,8 @@ GetBest2Hand:
         jsr     CheckCanEquipSelItem
         bcc     @996e
         jsr     PlaySelectSfx
+        ldx     #$1f
+        jsr     EquipHiToCur
         lda     $001f,y
         cmp     #$ff
         beq     @992d
@@ -1820,7 +1878,10 @@ GetBest2Hand:
         lda     $7e9d8a,x
         tax
         lda     $1869,x
+        jsr     SetItemHiX
         sta     $001f,y
+        ldx     #$1f
+        jsr     CurToEquipHi
         jsr     DecItemQty
         jsr     _c3911b
         bra     @994d
@@ -1899,7 +1960,8 @@ _c39975:
         bra     @999f       ; draw "l-hand" text
 
 ; gauntlet, left hand empty
-@99ca:  lda     $001f,y
+@99ca:  jsr     EquipHiCur1f
+        lda     $001f,y
         jsr     GetItemPropPtr
         ldx     hMPYL
         lda     f:ItemProp+19,x
@@ -1953,7 +2015,8 @@ CheckHandEffects:
         lda     #$01
         sta     za1
         rts
-@9a2b:  lda     $001f,y     ; right hand
+@9a2b:  jsr     EquipHiCur1f
+        lda     $001f,y     ; right hand
         jsr     GetItemPropPtr
         ldx     hMPYL
         lda     f:ItemProp+19,x   ; weapon properties
@@ -2001,6 +2064,7 @@ CheckCanEquipItem:
         lda     $7e9d8a,x               ; selected item
         tax
         lda     $1869,x                 ; item number
+        jsr     SetItemHiX
         jsr     GetItemPropPtr
         ldx     hMPYL
         lda     f:ItemProp,x            ; $f6 = item type
@@ -2444,11 +2508,59 @@ LoadEquipListItemName:
 
 ; ------------------------------------------------------------------------------
 
+; [ ITEM_HI_CUR = 9th bit of equipment field $1f-$24 of character data y ]
+
+EquipHiCur1f:
+        phx
+        ldx     #$1f
+        jsr     EquipHiToCur
+        plx
+        rts
+
+EquipHiCur20:
+        phx
+        ldx     #$20
+        jsr     EquipHiToCur
+        plx
+        rts
+
+EquipHiCur21:
+        phx
+        ldx     #$21
+        jsr     EquipHiToCur
+        plx
+        rts
+
+EquipHiCur22:
+        phx
+        ldx     #$22
+        jsr     EquipHiToCur
+        plx
+        rts
+
+EquipHiCur23:
+        phx
+        ldx     #$23
+        jsr     EquipHiToCur
+        plx
+        rts
+
+EquipHiCur24:
+        phx
+        ldx     #$24
+        jsr     EquipHiToCur
+        plx
+        rts
+
+; ------------------------------------------------------------------------------
+
 ; [ add item to inventory ]
 
 ; A: item id
 
 IncItemQty:
+        jsl     InvAddItem_ext          ; 9-bit (uses ITEM_HI_CUR)
+        rts
 @9d5e:  phy
         sta     ze0
         ldy     zZero
@@ -2485,6 +2597,8 @@ IncItemQty:
 ; A: item id
 
 DecItemQty:
+        jsl     InvRemoveItem_ext       ; 9-bit (uses ITEM_HI_CUR)
+        rts
 @9d97:  phy
         sta     ze0
         ldy     zZero
@@ -3017,6 +3131,8 @@ _c3a051:
         shorta
         adc     z5f
         tay
+        ldx     #$23
+        jsr     EquipHiToCur
         lda     $0023,y
         cmp     #$ff
         beq     @a0c5
@@ -3027,7 +3143,10 @@ _c3a051:
         lda     $7e9d8a,x
         tax
         lda     $1869,x
+        jsr     SetItemHiX
         sta     $0023,y
+        ldx     #$23
+        jsr     CurToEquipHi
         jsr     DecItemQty
         jsr     _c39131
         bra     @a0e5
@@ -3069,10 +3188,13 @@ _c3a051:
         shorta
         adc     z4b
         tay
+        ldx     #$23
+        jsr     EquipHiToCur
         lda     $0023,y
         jsr     IncItemQty
         lda     #$ff
         sta     $0023,y
+        jsr     EquipHiClr
         jsr     _c39131
 @a132:  lda     zNewCtrlState_H
         bit     #>JOY_B
@@ -3160,10 +3282,19 @@ _c3a187:
         jsr     GetSelCharPropPtr
         lda     z4b
         bne     @a1d2
+        jsr     EquipHiCur23
         lda     $0023,y
         bra     @a1d5
-@a1d2:  lda     $0024,y
-@a1d5:  jmp     LoadItemDesc
+@a1d2:  jsr     EquipHiCur24
+        lda     $0024,y
+@a1d5:  xba                             ; b = 9th bit
+        lda     ITEM_HI_CUR
+        pha
+        lda     #0
+        sta     ITEM_HI_CUR
+        pla
+        xba
+        jmp     LoadItemDesc
 
 ; ------------------------------------------------------------------------------
 
@@ -3177,6 +3308,7 @@ _c3a1d8:
         lda     $7e9d8a,x
         tax
         lda     $1869,x
+        jsr     SetItemHiBX
         jmp     LoadItemDesc
 
 ; ------------------------------------------------------------------------------

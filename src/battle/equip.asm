@@ -59,7 +59,8 @@ UpdateEquip:
         lda     $15eb,x                 ; current status 1
         sta     $fe
         ldy     #5
-@0ee6:  lda     $15fb,x                 ; equipment
+@0ee6:  jsr     SetEquipHiCur           ; 9th bit of this equipment slot
+        lda     $15fb,x                 ; equipment
         sta     $11c6,y
         jsr     CalcEquipEffect
         dex
@@ -199,12 +200,45 @@ CheckHPBoost:
 
 ; A: item number
 
+; [ ITEM_HI_CUR = 9th bit of the equipment byte at $15fb,x ]
+
+SetEquipHiCur:
+        phx
+        longa
+        txa
+        clc
+        adc     #$15fb
+        tax
+        shorta
+        jsl     EquipHiAt_ext
+        sta     ITEM_HI_CUR
+        plx
+        rts
+
+; [ c += 256 * 30 if ITEM_HI_CUR is set (clears it) ]
+
+AddItemHiOfs:
+        pha
+        lda     ITEM_HI_CUR
+        beq     :+
+        lda     #0
+        sta     ITEM_HI_CUR
+        pla
+        xba
+        clc
+        adc     #$1e
+        xba
+        rts
+:       pla
+        rts
+
 CalcEquipEffect:
 @0f9a:  phx
         phy
         xba
         lda     #$1e                    ; multiply by 30 to get pointer to item data
         jsr     MultAB
+        jsr     AddItemHiOfs            ; + 256 * 30 for items $100+
         tax
         lda     f:ItemProp+5,x          ; field effects
         tsb     $11df

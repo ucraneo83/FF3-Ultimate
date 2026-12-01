@@ -9,7 +9,13 @@ import re
 import sys
 
 src, module = sys.argv[1], sys.argv[2]
-pats = sys.argv[3:] or [r"\$(00)?1869\b", r"\$(00)?1969\b", r"\bItemProp\b", r"\bItemName\b",
+PRESETS = {
+    # stores into inventory ids/quantities, and any equipment-slot access
+    "writes": [r"st[axyz]\s+\$(00)?1869", r"st[axyz]\s+\$(00)?1969", r"\$(00)?1869,x",
+               r"\$(00)?16(1[fF]|2[0-4])\b", r"\$(00)?1869\+"],
+}
+pats = PRESETS.get(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] in PRESETS else sys.argv[3:]
+pats = pats or [r"\$(00)?1869\b", r"\$(00)?1969\b", r"\bItemProp\b", r"\bItemName\b",
                         r"\bGetItemPropPtr\b", r"\$(00)?16(1[fF]|2[0-4])\b"]
 rx = re.compile("|".join(f"(?:{p})" for p in pats))
 label_rx = re.compile(r"^(\.proc\s+(\w+)|(\w+):)")
