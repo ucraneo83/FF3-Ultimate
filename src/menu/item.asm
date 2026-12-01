@@ -557,6 +557,7 @@ GetItemNameColor:
         lda     z4b
         tay
 @8056:  lda     $1869,y     ; item number
+        jsr     SetItemHiY
         cmp     #ITEM::MEGALIXIR
         beq     @808a
         cmp     #ITEM::EMPTY
@@ -629,12 +630,20 @@ LoadListItemName:
         beq     @80bf
         clr_a
         lda     $1869,y                 ; item number
+        jsr     SetItemHiY
         cmp     #ITEM::EMPTY
         beq     _80f6
 
 _c380ce:
-@80ce:  sta     hM7A                    ; multiply by 13 to get pointer to item name
-        stz     hM7A
+@80ce:  pha                             ; the 9th-bit lookup may have run past hblank:
+:       lda     hHVBJOY                 ; wait for hblank again before the multiply
+        and     #$40
+        beq     :-
+        pla
+        sta     hM7A                    ; multiply by 13 to get pointer to item name
+        lda     ITEM_HI_CUR             ; 9th bit of the item id
+        sta     hM7A
+        stz     ITEM_HI_CUR
         lda     #ITEM_NAME::ITEM_SIZE
         sta     hM7B
         sta     hM7B
@@ -975,6 +984,7 @@ InitItemDesc:
         lda     z4b
         tay
         lda     $1869,y
+        jsr     SetItemHiB
         jsr     LoadItemDesc
         jsr     CountInventoryItems
         lda     #BG3_TEXT_COLOR::DEFAULT
@@ -1012,7 +1022,9 @@ GetItemPropPtr:
         beq     @8322
         pla
         sta     hM7A
-        stz     hM7A
+        lda     ITEM_HI_CUR             ; 9th bit of the item id
+        sta     hM7A
+        stz     ITEM_HI_CUR
         lda     #30                     ; multiply by 30
         sta     hM7B
         sta     hM7B
@@ -2398,7 +2410,31 @@ GetInventoryItemID:
 @8c2b:  clr_a
         lda     zSelIndex
         tax
+        phy
+        txy
         lda     $1869,x
+        jsr     SetItemHiY
+        ply
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ set ITEM_HI_CUR from inventory slot y (keeps a) ]
+
+SetItemHiY:
+        pha
+        jsl     InvItemHi_ext
+        sta     ITEM_HI_CUR
+        pla
+        rts
+
+; [ b = 9th bit of inventory slot y's item (keeps the low byte of a) ]
+
+SetItemHiB:
+        pha
+        jsl     InvItemHi_ext
+        xba
+        pla
         rts
 
 ; ------------------------------------------------------------------------------

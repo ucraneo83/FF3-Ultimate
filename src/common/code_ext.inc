@@ -19,7 +19,7 @@ CODE_EXT_INC = 1
 .global TheEnd_ext
 
 ; expansion module
-.global PlayMovie_ext
+.global PlayMovie_ext, InvItemHi_ext, ItemHiNewGame_ext, ItemHiValidate_ext
 
 ; menu module
 .global OpenMenu_ext, UpdateCtrlBattle_ext, InitCtrl_ext, UpdateCtrlField_ext

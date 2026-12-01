@@ -427,6 +427,9 @@ MAX_EXPERIENCE                          = 15000000
 ; (unused in the original game; inside the $1600-$1fff save area)
 ITEM_HI_INV = $1e20                     ; 32 bytes: 1 bit per inventory slot
 ITEM_HI_EQUIP = $1e70                   ; 16 bytes: 1 per character (bits 0-5 = slots)
+ITEM_HI_CUR = $1e1f                     ; 9th bit of the item being looked up (menu)
+ITEM_HI_MAGIC = $1e1d                   ; 2 bytes: marks the arrays above as valid
+ITEM_HI_MAGIC_VALUE = $5849             ; "IX"
 
 ; ------------------------------------------------------------------------------
 

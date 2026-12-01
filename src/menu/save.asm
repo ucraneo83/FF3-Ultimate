@@ -22,6 +22,7 @@ LoadSavedGame:
         jsr     CalcSaveSlotChecksum
         jsr     CheckSaveSlotChecksum
         beq     @1514                   ; branch if checksum invalid
+        jsl     ItemHiValidate_ext      ; old saves: clear the item 9th-bit arrays
         jsr     PopTimers
         clr_a                           ; return 0
         bra     @1518

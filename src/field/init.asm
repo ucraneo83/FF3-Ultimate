@@ -76,6 +76,7 @@ Loop:   lda     $1600,y                 ; actor
 ; [ init game data for new game ]
 
 .proc InitNewGame
+        jsl     ItemHiNewGame_ext       ; clear the item 9th-bit arrays
 
 ; clear character data
         ldx     $00

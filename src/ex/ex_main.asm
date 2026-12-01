@@ -22,3 +22,4 @@
 .if MOVIES
         .include "movie.asm"
 .endif
+        .include "items.asm"
