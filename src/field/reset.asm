@@ -38,7 +38,7 @@
         jsl     InitSound_ext
         jsl     InitCtrl_ext
 .if ::MOVIES
-        lda     #::MOVIE::OPERA
+        lda     #::MOVIE::OPENING
         jsl     PlayMovie_ext
 .endif
         lda     f:StartingMapX          ; set starting position and map
