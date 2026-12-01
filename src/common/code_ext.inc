@@ -22,6 +22,7 @@ CODE_EXT_INC = 1
 .global PlayMovie_ext, InvItemHi_ext, ItemHiNewGame_ext, ItemHiValidate_ext
 .global InvAddItem_ext, InvRemoveItem_ext, EquipHiAt_ext, EquipHiGet_ext, EquipHiSet_ext
 .global InvSetHiX_ext, InvSwapHiXY_ext, ItemHiClearInv_ext
+.global SetCurHi1_ext, AddListItemHiX_ext, WriteItemRowIds_ext, LootMatch_ext
 
 ; menu module
 .global OpenMenu_ext, UpdateCtrlBattle_ext, InitCtrl_ext, UpdateCtrlField_ext

@@ -386,3 +386,94 @@ Store:  sta     f:$7e0000+ITEM_HI_EQUIP,x
 
 .a8
 .i16
+
+; ------------------------------------------------------------------------------
+
+; battle graphics: item list (wItemList, 5-byte entries) and list text buffer
+BTL_ITEM_LIST = $7e2686                 ; +0 item id, +1 usage flags (bit 0 = 9th bit)
+BTL_LIST_TEXT = $7e5755                 ; one row of list text (ItemListText template)
+
+; [ battle list text command $07: ITEM_HI_CUR = 1 ]
+
+.proc SetCurHi1_ext
+        php
+        sep     #$20
+        .a8
+        lda     #1
+        sta     f:ITEM_HI_CUR
+        plp
+        rtl
+.endproc
+
+; [ x += 256 * 13 if ITEM_HI_CUR is set (clears it, keeps a). x is 16-bit ]
+
+.proc AddListItemHiX_ext
+        php
+        sep     #$20
+        .a8
+        pha
+        lda     f:ITEM_HI_CUR
+        beq     :+
+        lda     #0
+        sta     f:ITEM_HI_CUR
+        rep     #$21
+        .a16
+        txa
+        adc     #13 * 256
+        tax
+        sep     #$20
+        .a8
+:       pla
+        plp
+        rtl
+.endproc
+
+; [ battle item list row y (list offset): write the item id into the row text;
+;   items $100+ use list command $07 and get no type label ]
+
+.proc WriteItemRowIds_ext
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        phx
+        tyx
+        lda     f:BTL_ITEM_LIST,x
+        sta     f:BTL_LIST_TEXT+5       ; item name
+        sta     f:BTL_LIST_TEXT+12      ; item type label
+        lda     f:BTL_ITEM_LIST+1,x
+        lsr
+        bcc     :+
+        lda     #$07                    ; name of an item $100+
+        sta     f:BTL_LIST_TEXT+4
+        lda     #$ff                    ; no type label
+        sta     f:BTL_LIST_TEXT+12
+:       plx
+        plp
+        rtl
+.endproc
+
+; [ carry set if battle list entry x is item a with no 9th bit (keeps a, x) ]
+
+.proc LootMatch_ext
+        php
+        sep     #$20
+        .a8
+        cmp     f:BTL_ITEM_LIST,x
+        bne     No
+        pha
+        lda     f:BTL_ITEM_LIST+1,x
+        lsr
+        pla
+        bcs     No
+        plp
+        sec
+        rtl
+No:     plp
+        clc
+        rtl
+.endproc
+
+.a8
+.i16

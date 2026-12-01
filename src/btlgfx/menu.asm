@@ -967,8 +967,8 @@ set_item_add_data:
         cmp     #ITEM::EMPTY
         beq     @44a1       ; return if not valid
         ldx     #$0000
-@445e:  cmp     near wItemList::ItemID,x     ; find the item in the inventory
-        beq     @4484
+@445e:  jsl     LootMatch_ext           ; same item (and not an item $100+)
+        bcs     @4484
         inx5
         cpx     #$0500
         bne     @445e
@@ -2445,9 +2445,7 @@ DrawItemListText:
         sta     near w7e5755+8
         lda     #$ff
         sta     near w7e5755+6
-@4ca8:  lda     near wItemList::ItemID,y
-        sta     near w7e5755+5
-        sta     near w7e5755+12
+@4ca8:  jsl     WriteItemRowIds_ext     ; item id (+ items $100+) into the row text
         lda     near w7e890c
         beq     @4cce
         lda     near wItemList::ItemID,y
@@ -6327,7 +6325,7 @@ ListTextCmdTbl:
         .addr   ListTextCmd_04
         .addr   ListTextCmd_05
         .addr   ListTextCmd_06
-        .addr   TextCmdUnused
+        .addr   ListTextCmd_07       ; item name, item $100+
         .addr   TextCmdUnused
         .addr   TextCmdUnused
         .addr   TextCmdUnused
@@ -6534,6 +6532,11 @@ ListTextCmd_12:
 
 ; ------------------------------------------------------------------------------
 
+; [ menu list text special string $07: name of an item $100+ ]
+
+ListTextCmd_07:
+        jsl     SetCurHi1_ext           ; falls through to $0e
+
 ; [ menu list text special string $0e: item name ]
 
 ListTextCmd_0e:
@@ -6551,6 +6554,7 @@ ListTextCmd_0e:
         sta     $2e
         jsr     Mult8NoHW
         ldx     $30
+        jsl     AddListItemHiX_ext      ; + 256 * 13 for items $100+
 .else
         sta     $2c
         longa
