@@ -24,6 +24,7 @@ CODE_EXT_INC = 1
 .global InvSetHiX_ext, InvSwapHiXY_ext, ItemHiClearInv_ext
 .global SetCurHi1_ext, AddListItemHiX_ext, WriteItemRowIds_ext, LootMatch_ext
 .global WeaponAnimNum_ext, FindInvSnes_ext, ThrowListCheck_ext
+.global InvAddSnes_ext, InvRemoveSnes_ext, EquipToInvX_ext, EquipHiClearCharY_ext
 
 ; menu module
 .global OpenMenu_ext, UpdateCtrlBattle_ext, InitCtrl_ext, UpdateCtrlField_ext

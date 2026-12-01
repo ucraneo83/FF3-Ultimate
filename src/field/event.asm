@@ -949,43 +949,7 @@ Loop:   longa_clc
         sta     $161e,x                 ; remove esper
 Loop:   phy
         phx
-        lda     $161f,x                 ; item slot
-        cmp     #$ff
-        beq     NextSlot                ; branch if no item in this slot
-        sta     $1a                     ; $1a = item number
-        lda     #$ff
-        sta     $161f,x                 ; clear item slot
-
-; find the equipped item in inventory
-        ldx     $00
-:       lda     $1869,x                 ; look for item in inventory
-        cmp     $1a
-        beq     FoundItem               ; branch if found
-        inx
-        cpx     #$0100
-        bne     :-
-
-; find an empty slot in inventory
-        ldx     $00
-:       lda     $1869,x                 ; look for next available item slot
-        cmp     #$ff
-        beq     :+
-        inx
-        cpx     #$0100
-        bne     :-
-        bra     NextSlot                ; branch if there are no available item slots
-:       lda     $1a
-        sta     $1869,x                 ; set item number
-        lda     #1
-        sta     $1969,x                 ; item quantity = 1
-        bra     NextSlot
-
-FoundItem:
-        lda     $1969,x                 ; branch if item quantity is 99
-        cmp     #MAX_ITEM_QTY
-        beq     NextSlot
-        inc                             ; increment quantity
-        sta     $1969,x
+        jsl     EquipToInvX_ext         ; slot -> inventory (keeps the 9th bit)
 
 NextSlot:
         plx                 ; next item
@@ -1066,6 +1030,7 @@ NextSlot:
         sta     $1623,y
         lda     f:CharProp+20,x
         sta     $1624,y
+        jsl     EquipHiClearCharY_ext   ; SNES items: no 9th bits
         lda     f:CharProp,x            ; max hp
         sta     $160b,y
         lda     f:CharProp+1,x          ; max mp
@@ -3003,6 +2968,9 @@ EventCmd_80:
 ; $1a = item number
 
 GiveItem:
+        lda     $1a
+        jsl     InvAddSnes_ext          ; skips items $100+ with the same low byte
+        rts
 @acfc:  ldx     $00
 @acfe:  lda     $1869,x     ; look for item
         cmp     $1a
@@ -3034,6 +3002,10 @@ GiveItem:
 ; $eb = item number
 
 EventCmd_81:
+        lda     $eb
+        jsl     InvRemoveSnes_ext
+        lda     #2
+        jmp     IncEventPtrContinue
 @ad2d:  ldx     $00
 @ad2f:  lda     $1869,x     ; look for item
         cmp     $eb

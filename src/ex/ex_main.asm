@@ -25,3 +25,4 @@
         .include "items.asm"
         .include "items_inv.asm"
         .include "items_btl.asm"
+        .include "items_fld.asm"
