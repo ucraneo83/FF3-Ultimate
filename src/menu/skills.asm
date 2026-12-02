@@ -1724,7 +1724,7 @@ DrawGenjuListRow:
 ; [ calculate esper mp cost ]
 
 ; A: esper index; the FF6 Advance espers (27+) have no attack id, so their
-; mp cost comes from GenjuExMPCost (then economizer / gold hairpin apply)
+; mp cost comes from GenjuExMP (then economizer / gold hairpin apply)
 
 CalcGenjuMPCost:
         cmp     #ATTACK::NUM_GENJU
@@ -1735,7 +1735,7 @@ CalcGenjuMPCost:
 @ex:    sec
         sbc     #ATTACK::NUM_GENJU
         tax
-        lda     f:GenjuExMPCost,x
+        lda     f:GenjuExMP,x           ; (src/ex/genju_btl.asm)
         sta     ze0
         lda     $11d7
         bit     #$40
@@ -1756,10 +1756,6 @@ CalcGenjuMPCost:
         lda     ze0
 @done:  tax
         rts
-
-; mp cost of each FF6 Advance esper (GBA spells 283-286)
-GenjuExMPCost:
-        .byte   70, 50, 90, 99          ; leviathan, cactuar, diabolos, gilgamesh
 
 ; ------------------------------------------------------------------------------
 

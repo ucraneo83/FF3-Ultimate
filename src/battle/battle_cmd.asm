@@ -600,7 +600,13 @@ _175f:  lda     #$00        ; attack name type = 0 (normal)
 ; [ command $19: summon ]
 
         array_label ACTION_BATTLE_CMD, BATTLE_CMD::SUMMON
-@1763:  lda     #$02        ; attack name type = 2 (esper)
+@1763:  lda     zb6
+        jsr     CheckGenjuEx
+        bcc     @name_type
+        jsr     Rand        ; advance esper: choose the attack variant (zb7)
+        jsl     GenjuExChoose_ext
+@name_type:
+        lda     #$02        ; attack name type = 2 (esper)
 
 magic_atmk:
 _1765:  sta     near w7e3412

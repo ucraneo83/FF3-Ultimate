@@ -2065,6 +2065,9 @@ CHAR_PROP_FIXED_EQUIP                   = %00010000
         SKETCH                                                          ;= 85
         DEBILITATOR                                                     ;= 86
         AIR_ANCHOR                                                      ;= 87
+        ATTACK_SPECIAL_EFFECT_88                                        ;= 88
+        ATTACK_SPECIAL_EFFECT_89                                        ;= 89 (gba: unknown)
+        EXCALIPOOR                                                      ;= 90 (gba: 1 damage)
 
         COUNT
         NONE = $ff

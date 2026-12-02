@@ -1,0 +1,204 @@
+; ------------------------------------------------------------------------------
+; FF6 Advance espers in battle: summoning Leviathan, Cactuar, Diabolos and
+; Gilgamesh (esper indices 27-30, see GENJU_EX).
+;
+; These espers have no attack id of their own: summoning esper 27-30 runs with
+; attack id $51-$54 (= $36 + index, which are ninja tool ids) and the battle
+; command SUMMON. While that is the case:
+;   - LoadMagicProp loads the attack data from GenjuExProp instead of MagicProp
+;     (GenjuExLoadProp_ext), choosing a variant in zb7 (GenjuExChoose_ext;
+;     Gilgamesh picks one of four sword attacks at random)
+;   - the animation command gets a borrowed SNES attack animation
+;     (GenjuExAnim_ext), since the new summon animations don't exist yet
+;   - the attack name is the esper's summon name (GenjuAttackName 27-30)
+; The attack data comes from the GBA magic table (entries 283-289).
+; ------------------------------------------------------------------------------
+
+GENJU_EX_NUM = GENJU_EX::COUNT - ATTACK::NUM_GENJU     ; 4
+GENJU_EX_ZB5 = $b5      ; battle direct page: command for the graphics script
+GENJU_EX_ZB6 = $b6      ;                     attack for the graphics script
+GENJU_EX_ZB7 = $b7      ;                     parameter 4 (used for the variant)
+GENJU_EX_GFX_ATTACK = $7e3a2a   ; w7e3a2a: attack byte of the graphics command
+
+; ------------------------------------------------------------------------------
+
+; mp cost and targetting of each esper (used by the menus and the battle list)
+GenjuExMP:
+        .byte   70, 50, 90, 99          ; leviathan, cactuar, diabolos, gilgamesh
+GenjuExTarget:
+        .byte   $6e, $6e, $6e, $6e      ; one side, init half, multi, enemy
+
+; first variant and variant mask (variants - 1, a power of two minus one)
+GenjuExVariantFirst:
+        .byte   0, 1, 2, 3
+GenjuExVariantMask:
+        .byte   0, 0, 0, 3
+
+; attack data of each variant (14 bytes, same layout as MagicProp)
+;   targetting, element, flags (3), mp, power, misc, hit rate,
+;   special effect, status 1-2, status 3-4
+GenjuExProp:
+; 0: leviathan, tidal wave (water)
+        .byte   $6e, $80, $80, $02, $20, 70, 130, $00, $00, $ff, $00, $00, $00, $00
+; 1: cactuar, 1000 needles (blow fish effect: 1000 damage)
+        .byte   $6e, $00, $80, $02, $20, 50, 1, $00, $00, ATTACK_SPECIAL_EFFECT::BLOW_FISH, $00, $00, $00, $00
+; 2: diabolos, dark messenger (hp fraction, stamina defends; sap)
+        .byte   $6e, $00, $c0, $02, $b0, 90, 15, $00, $00, $ff, $00, $40, $00, $00
+; 3: gilgamesh, holy sword
+        .byte   $6e, $20, $80, $02, $20, 99, 120, $00, $00, $ff, $00, $00, $00, $00
+; 4: gilgamesh, 1 damage (excalipoor)
+        .byte   $6e, $00, $80, $02, $20, 99, 1, $00, $00, ATTACK_SPECIAL_EFFECT::EXCALIPOOR, $00, $00, $00, $00
+; 5: gilgamesh, power 99, ignores defense
+        .byte   $6e, $00, $a0, $02, $20, 99, 99, $00, $00, $ff, $00, $00, $00, $00
+; 6: gilgamesh, power 200, ignores defense
+        .byte   $6e, $00, $a0, $02, $20, 99, 200, $00, $00, $ff, $00, $00, $00, $00
+GenjuExPropEnd:
+
+; borrowed animation (attack id) of each variant
+GenjuExAnim:
+        .byte   ATTACK::EL_NINO         ; leviathan
+        .byte   ATTACK::BLOW_FISH       ; cactuar
+        .byte   ATTACK::QUARTR          ; diabolos
+        .byte   ATTACK::RAIDEN          ; gilgamesh: holy sword
+        .byte   ATTACK::ODIN            ;            1 damage
+        .byte   ATTACK::ODIN            ;            power 99
+        .byte   ATTACK::RAIDEN          ;            power 200
+; (only magic/summon animations work here: swdtech animations such as
+; dispatch or cleave move the caster's sprite around and can hang the game)
+GenjuExAnimEnd:
+
+.assert (GenjuExPropEnd - GenjuExProp) = (GenjuExAnimEnd - GenjuExAnim) * 14, error, "GenjuExProp / GenjuExAnim mismatch"
+
+; ------------------------------------------------------------------------------
+
+; [ battle list: targetting and mp cost of an advance esper ]
+
+;  A: esper index (27-30), 8-bit
+; returns A: targetting, B: mp cost (like LoadMagicTargetFlags)
+
+.proc GenjuExTargetMP_ext
+        .a8
+        php
+        rep     #$10
+        .i16
+        phx
+        sec
+        sbc     #ATTACK::NUM_GENJU
+        rep     #$20
+        .a16
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        lda     f:GenjuExMP,x
+        xba
+        lda     f:GenjuExTarget,x
+        plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ summon command: choose the variant of an advance esper's attack ]
+
+;  A: random number (8-bit); zb6: attack id $51-$54
+; sets zb7 = variant (index into GenjuExProp / GenjuExAnim)
+
+.proc GenjuExChoose_ext
+        .a8
+        php
+        rep     #$10
+        .i16
+        phx
+        pha
+        lda     GENJU_EX_ZB6
+        sec
+        sbc     #ATTACK::FIRST_NINJA
+        rep     #$20
+        .a16
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        pla
+        and     f:GenjuExVariantMask,x
+        clc
+        adc     f:GenjuExVariantFirst,x
+        sta     GENJU_EX_ZB7
+        plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ load attack data of the chosen variant (zb7) to $7e11a0 ]
+
+; replaces the MagicProp copy in LoadMagicProp (DB = $7e afterwards, as there)
+
+.proc GenjuExLoadProp_ext
+        php
+        rep     #$30
+        .a16
+        .i16
+        phx
+        phy
+        lda     GENJU_EX_ZB7
+        and     #$00ff
+        asl                             ; variant * 14 = * 16 - * 2
+        pha
+        asl3
+        sec
+        sbc     1,s
+        tax
+        pla
+        txa
+        clc
+        adc     #.loword(GenjuExProp)
+        tax
+        ldy     #$11a0
+        lda     #13
+        mvn     #^GenjuExProp, #$7e
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ graphics command: use the borrowed animation for an advance esper ]
+
+; called after zb4-zb7 are copied to w7e3a28-w7e3a2b
+
+.proc GenjuExAnim_ext
+        php
+        rep     #$10
+        .i16
+        sep     #$20
+        .a8
+        phx
+        lda     GENJU_EX_ZB5
+        cmp     #BATTLE_CMD::SUMMON
+        bne     done
+        lda     GENJU_EX_ZB6
+        sec
+        sbc     #ATTACK::FIRST_NINJA
+        cmp     #GENJU_EX_NUM
+        bcs     done
+        rep     #$20
+        .a16
+        lda     GENJU_EX_ZB7
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        lda     f:GenjuExAnim,x
+        sta     f:GENJU_EX_GFX_ATTACK
+done:   plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------

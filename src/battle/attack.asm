@@ -596,6 +596,7 @@ attackmessub:
         sta     near w7e3a28
         lda     zb6
         sta     near w7e3a2a
+        jsl     GenjuExAnim_ext         ; borrowed animation for advance espers
         plp
         .a8
         rts

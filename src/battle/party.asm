@@ -645,7 +645,7 @@ InitSpellList:
         php
 
 ; clear espers in master spell list pointer table
-        ldx     #ATTACK::NUM_GENJU - 1
+        ldx     #GENJU_EX::COUNT - 1    ; incl. advance espers (attack ids $51-$54)
 @5554:  stz     near w7e3084 + ATTACK::NUM_MAGIC,x
         dex
         bpl     @5554
@@ -823,18 +823,12 @@ ValidateSpellList:
         sty     $f4         ; pointer to mp cost
         ldy     near w7e3010,x
         lda     $161e,y     ; equipped esper
-        cmp     #ATTACK::NUM_GENJU
-        bcc     :+
-        lda     #$ff        ; advance espers (27+) can't be summoned yet
-:       sta     $f7
-        bit     $f7         ; n flag for the branch below (cmp changed it)
+        sta     $f7
         bmi     @56c7       ; branch if no esper is equipped
         sta     near wTargetProp1::w7e3344,x
         ldy     $f2
         sta     0,y
-        clc
-        adc     #ATTACK::NUM_MAGIC
-        jsr     LoadMagicTargetFlags
+        jsr     LoadGenjuTargetFlags
         sta     2,y
         sta     near wTargetProp1::w7e3345,x ; never used
         xba
@@ -904,6 +898,22 @@ _56f6:  dey4
         jsr     CalcMPCost
         sta     ($f4),y
         bra     _56f6
+
+; ------------------------------------------------------------------------------
+
+; [ get mp cost and targetting data of an esper ]
+
+; A: esper index (the advance espers 27-30 have no attack id of their own)
+
+LoadGenjuTargetFlags:
+        cmp     #ATTACK::NUM_GENJU
+        bcs     @genju_ex
+        clc
+        adc     #ATTACK::NUM_MAGIC
+        bra     LoadMagicTargetFlags
+@genju_ex:
+        jsl     GenjuExTargetMP_ext
+        rts
 
 ; ------------------------------------------------------------------------------
 

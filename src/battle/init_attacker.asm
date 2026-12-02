@@ -262,6 +262,8 @@ InitAttacker:
 LoadMagicProp:
 @2966:  phx
         php
+        jsr     CheckGenjuEx
+        bcs     @genju_ex   ; branch if an advance esper's summon
         xba
         lda     #$0e        ; 14 bytes each
         jsr     MultAB
@@ -272,11 +274,40 @@ LoadMagicProp:
         lda     #$000d      ; 14 bytes -> $11a0
         mvn     MagicProp,$7e11a0
         shorta
-        asl     $11a9       ; multiply special effect by 2 to get pointer to jump tables
+@asl:   asl     $11a9       ; multiply special effect by 2 to get pointer to jump tables
         bcc     @2987
         stz     $11a9       ; if special effect was $ff, disable special effect
 @2987:  plp
         plx
+        rts
+
+@genju_ex:
+        jsl     GenjuExLoadProp_ext     ; attack data of the chosen variant
+        bra     @asl
+
+; ------------------------------------------------------------------------------
+
+; [ check for an advance esper's summon ]
+
+; A: attack id (8-bit, preserved)
+; carry set if this is the summon command with attack id $51-$54 (espers
+; 27-30, which have no attack id of their own; see src/ex/genju_btl.asm)
+
+CheckGenjuEx:
+        pha
+        lda     zb5
+        cmp     #BATTLE_CMD::SUMMON
+        bne     @no
+        lda     1,s
+        sec
+        sbc     #ATTACK::FIRST_NINJA
+        cmp     #GENJU_EX::COUNT - ATTACK::NUM_GENJU
+        bcs     @no
+        pla
+        sec
+        rts
+@no:    pla
+        clc
         rts
 
 ; ------------------------------------------------------------------------------

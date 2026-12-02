@@ -504,6 +504,20 @@ _40d6:  sta     near w7e3401
 
 ; ------------------------------------------------------------------------------
 
+; [ attacker special effect $5a: excalipoor (ff6 advance) ]
+
+        array_label ATTACKER_EFFECT, ATTACK_SPECIAL_EFFECT::EXCALIPOOR
+        .a8                 ; (blow fish above ends in 16-bit mode)
+        lda     #$60        ; ignore defense, no damage split
+        tsb     $11a2
+        stz     near w7e3414       ; disable damage modification
+        longa
+        lda     #1          ; set damage to 1
+        sta     $11b0
+        rts
+
+; ------------------------------------------------------------------------------
+
 ; [ attacker special effect $2a: flare star ]
 
         array_label ATTACKER_EFFECT, ATTACK_SPECIAL_EFFECT::FLARE_STAR

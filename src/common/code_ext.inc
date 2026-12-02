@@ -26,6 +26,8 @@ CODE_EXT_INC = 1
 .global WeaponAnimNum_ext, FindInvSnes_ext, ThrowListCheck_ext
 .global InvAddSnes_ext, InvRemoveSnes_ext, EquipToInvX_ext, EquipHiClearCharY_ext
 .global MonsterGfxOfs_ext, AddMonsterGfxOffset_ext
+.global GenjuExMP, GenjuExTargetMP_ext, GenjuExChoose_ext
+.global GenjuExLoadProp_ext, GenjuExAnim_ext
 
 ; menu module
 .global OpenMenu_ext, UpdateCtrlBattle_ext, InitCtrl_ext, UpdateCtrlField_ext
