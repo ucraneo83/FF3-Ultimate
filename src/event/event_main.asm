@@ -113268,6 +113268,10 @@ DebugEvent:
         give_genju      RAIDEN
         give_genju      ODIN
         give_genju      RAGNAROK
+        give_genju_ex   LEVIATHAN
+        give_genju_ex   CACTUAR
+        give_genju_ex   DIABOLOS
+        give_genju_ex   GILGAMESH
 
         give_bushido
 

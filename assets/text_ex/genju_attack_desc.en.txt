@@ -1,0 +1,14 @@
+#truncate:27
+
+#text:LEVIATHAN
+Water-elemental attack{0}
+
+#text:CACTUAR
+Deals 1000 damage{0}
+
+#text:DIABOLOS
+Attacks all foes{0}
+
+#text:GILGAMESH
+Random sword attack{0}
+

@@ -570,6 +570,7 @@ EVENT_CMD_MAC = 1
 .define give_gil(gil) _cmd_word $84, gil, EVENT
 .define take_gil(gil) _cmd_word $85, gil, EVENT
 .define give_genju(genju) _e_cmd_byte $86, ATTACK::genju
+.define give_genju_ex(genju) _e_cmd_byte $86, ATTACK::FIRST_GENJU + GENJU_EX::genju
 .define take_genju(genju) _e_cmd_byte $87, ATTACK::genju
 .define and_status _char_status $88, .word,
 .define clr_status _char_status $88, .word $ffff^,

@@ -1,0 +1,13 @@
+
+#text:LEVIATHAN
+Leviathn
+
+#text:CACTUAR
+Cactuar
+
+#text:DIABOLOS
+Diabolos
+
+#text:GILGAMESH
+Gilgamsh
+

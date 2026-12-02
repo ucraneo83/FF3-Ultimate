@@ -823,7 +823,11 @@ ValidateSpellList:
         sty     $f4         ; pointer to mp cost
         ldy     near w7e3010,x
         lda     $161e,y     ; equipped esper
-        sta     $f7
+        cmp     #ATTACK::NUM_GENJU
+        bcc     :+
+        lda     #$ff        ; advance espers (27+) can't be summoned yet
+:       sta     $f7
+        bit     $f7         ; n flag for the branch below (cmp changed it)
         bmi     @56c7       ; branch if no esper is equipped
         sta     near wTargetProp1::w7e3344,x
         ldy     $f2

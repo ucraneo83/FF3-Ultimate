@@ -49,13 +49,19 @@ _genju_order_seq .set 0
 ; confirm that all espers are included in the list
         .assert _genju_order_seq = ATTACK::NUM_GENJU, error, "Mismatch in genju_order"
 
+; FF6 Advance espers (indices 27-30) go at the end of the list
+        .repeat GENJU_EX::COUNT - ATTACK::NUM_GENJU, i
+                array_item GENJU_ORDER, {ATTACK::NUM_GENJU + i} = _genju_order_seq + 1
+                _genju_order_seq .set _genju_order_seq + 1
+        .endrep
+
 ; ------------------------------------------------------------------------------
 
 .segment "genju_order"
 
 ; d1/f9b5
 GenjuOrder:
-        .repeat ATTACK::NUM_GENJU, i
+        .repeat GENJU_EX::COUNT, i
                 .byte array_item GENJU_ORDER, i
         .endrep
 

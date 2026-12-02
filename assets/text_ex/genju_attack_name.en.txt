@@ -1,0 +1,13 @@
+
+#text:LEVIATHAN
+Tidal Wave
+
+#text:CACTUAR
+1000Needle
+
+#text:DIABOLOS
+Dark Msngr
+
+#text:GILGAMESH
+Gilgamesh
+

@@ -233,4 +233,30 @@ GenjuProp:
 
 ; ------------------------------------------------------------------------------
 
+; FF6 Advance espers (indices 27-30, see GENJU_EX; values from the GBA table).
+; The three new spells they teach (GBA spells $36-$38) aren't in the game yet,
+; so those slots are empty for now.
+
+.mac genju_prop_ex r1, s1, r2, s2, r3, s3, bonus
+        .byte   r1, ATTACK::s1, r2, ATTACK::s2, r3, ATTACK::s3
+        .byte   0, ATTACK::NONE, 0, ATTACK::NONE
+        .byte   GENJU_BONUS::bonus
+.endmac
+
+; 27: leviathan (GBA: new water spell x2)
+        genju_prop_ex 0, NONE, 0, NONE, 0, NONE, STAMINA_2
+
+; 28: cactuar
+        genju_prop_ex 20, WARP, 10, VANISH, 5, HASTE2, SPEED_2
+
+; 29: diabolos (GBA: also new gravity spell x3)
+        genju_prop_ex 5, QUARTR, 0, NONE, 0, NONE, HP_100
+
+; 30: gilgamesh (GBA: also new spell x5)
+        genju_prop_ex 1, QUICK, 0, NONE, 0, NONE, STRENGTH_2
+
+        .delmac genju_prop_ex
+
+; ------------------------------------------------------------------------------
+
 .include "genju_prop.mac"

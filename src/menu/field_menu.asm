@@ -1142,14 +1142,14 @@ SelectSkillsOptionTbl:
         jsr     CreateScrollArrowTask1
         longa
 .if LANG_EN
-        lda     #$1000
+        lda     #$0c00                  ; scroll bar step ($6000 / 8 pages)
         sta     wTaskProp::SpeedY_H,x
         lda     #$0068
         sta     wTaskProp::SpeedX_H,x
         shorta
         jsr     LoadGenjuCursor
         jsr     InitGenjuCursor
-        lda     #$06                    ; max page scroll position = 6
+        lda     #GENJU_EX::COUNT / 2 + 1 - 8    ; max page scroll position (8 with 31 espers)
         sta     z5c
         lda     #$08
 .else

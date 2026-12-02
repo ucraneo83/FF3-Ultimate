@@ -1009,6 +1009,16 @@ DLG_ITEM_HI = $0581                     ; 9th bit of the dialog item ($0583); fi
 
 .endenum
 
+; FF6 Advance espers: indices 27-30 have no attack id of their own
+; (event $86/$87 take $36 + index, so $51-$54 give/take them)
+.enum GENJU_EX
+        LEVIATHAN = ATTACK::NUM_GENJU   ;= 27
+        CACTUAR                         ;= 28
+        DIABOLOS                        ;= 29
+        GILGAMESH                       ;= 30
+        COUNT                           ;= 31 espers in total
+.endenum
+
 ; ------------------------------------------------------------------------------
 
 ; genju bonus ids

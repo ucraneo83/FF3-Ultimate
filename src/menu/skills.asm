@@ -1682,13 +1682,13 @@ GetGenjuList:
         ldx     #$9d89
         stx     hWMADDL
         lda     #$ff
-        ldx     #$001d
+        ldx     #$0020                  ; 16 rows of 2 (was 29 bytes)
 @54bd:  sta     hWMDATA
         dex
         bne     @54bd
         ldx     #$9ded
         stx     hWMADDL
-        ldy     #ATTACK::NUM_GENJU
+        ldy     #GENJU_EX::COUNT
         clr_a
 @54cd:  lda     hWMDATA
         bmi     @54df
@@ -1718,6 +1718,48 @@ DrawGenjuListRow:
         jsr     DrawGenjuName
         inc     ze5
         rts
+
+; ------------------------------------------------------------------------------
+
+; [ calculate esper mp cost ]
+
+; A: esper index; the FF6 Advance espers (27+) have no attack id, so their
+; mp cost comes from GenjuExMPCost (then economizer / gold hairpin apply)
+
+CalcGenjuMPCost:
+        cmp     #ATTACK::NUM_GENJU
+        bcs     @ex
+        clc
+        adc     #ATTACK::FIRST_GENJU
+        jmp     CalcMPCost
+@ex:    sec
+        sbc     #ATTACK::NUM_GENJU
+        tax
+        lda     f:GenjuExMPCost,x
+        sta     ze0
+        lda     $11d7
+        bit     #$40
+        beq     @no_economizer
+        clr_a
+        lda     #1                      ; economizer
+        bra     @done
+@no_economizer:
+        bit     #$20
+        beq     @normal
+        clr_a
+        lda     ze0                     ; gold hairpin: halve (round up)
+        inc
+        lsr
+        bra     @done
+@normal:
+        clr_a
+        lda     ze0
+@done:  tax
+        rts
+
+; mp cost of each FF6 Advance esper (GBA spells 283-286)
+GenjuExMPCost:
+        .byte   70, 50, 90, 99          ; leviathan, cactuar, diabolos, gilgamesh
 
 ; ------------------------------------------------------------------------------
 
@@ -1758,9 +1800,7 @@ DrawGenjuName:
         lda     ze5
         tax
         lda     $7e9d89,x
-        clc
-        adc     #ATTACK::FIRST_GENJU
-        jsr     CalcMPCost
+        jsr     CalcGenjuMPCost
         pha
         ldx     #$9e93
         stx     hWMADDL
@@ -2437,7 +2477,7 @@ _c35913:
         sta     z4e
         jsr     InitGenjuCursor
 .if LANG_EN
-        lda     #$06
+        lda     #GENJU_EX::COUNT / 2 + 1 - 8    ; max page scroll position
         sta     z5c
         lda     #$08
 .else
