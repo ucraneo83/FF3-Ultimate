@@ -436,6 +436,14 @@ ITEM_HI_MAGIC = $1e1d                   ; 2 bytes: marks the arrays above as val
 ITEM_HI_MAGIC_VALUE = $5849             ; "IX"
 DLG_ITEM_HI = $0581                     ; 9th bit of the dialog item ($0583); field, temporary
 
+; extended save block in the second sram page (see src/ex/save_ex.asm)
+SAVE_EX_LIVE = $316000                  ; live block; slot n copy at + n * SAVE_EX_SIZE
+SAVE_EX_SIZE = $0400
+SAVE_EX_MAGIC = SAVE_EX_LIVE            ; word: SAVE_EX_MAGIC_VALUE if valid
+SAVE_EX_MAGIC_VALUE = $5853             ; "SX"
+SPELL_EX_LEARN = SAVE_EX_LIVE + $10     ; 12 chars x 3: learn % of spells $36-$38
+                                        ; (like $1a6e: 0-100, $ff = learned)
+
 ; ------------------------------------------------------------------------------
 
 ; character/actor ids

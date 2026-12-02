@@ -69,7 +69,10 @@ CopyGameDataToSRAM:
         iny
         cpy     #$0a00
         bne     @154d
+        jsl     SaveExSave_ext          ; extended save block of this slot
         jmp     ValidateSRAM
+
+        .assert rSaveSlotToLoad = $021f, error, "ItemHiValidate_ext reads rSaveSlotToLoad at $021f"
 
 ; pointers to saved game data in sram
 SRAMSlotPtrs:

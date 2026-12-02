@@ -28,6 +28,7 @@ CODE_EXT_INC = 1
 .global MonsterGfxOfs_ext, AddMonsterGfxOffset_ext
 .global GenjuExMP, GenjuExTargetMP_ext, GenjuExChoose_ext
 .global GenjuExLoadProp_ext, GenjuExAnim_ext
+.global SaveExNewGame_ext, SaveExLoad_ext, SaveExSave_ext
 
 ; menu module
 .global OpenMenu_ext, UpdateCtrlBattle_ext, InitCtrl_ext, UpdateCtrlField_ext

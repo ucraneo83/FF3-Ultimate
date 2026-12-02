@@ -27,3 +27,4 @@
         .include "items_btl.asm"
         .include "items_fld.asm"
         .include "genju_btl.asm"
+        .include "save_ex.asm"

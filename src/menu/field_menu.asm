@@ -2793,6 +2793,7 @@ ResetGameTime:
         sta     rGameTimeSeconds
         lda     zSelSaveSlot
         sta     rSaveSlotToLoad
+        jsl     ItemHiValidate_ext      ; old saves: clear item 9th bits; load ex block
         lda     #MENU_STATE::TERMINATE
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT

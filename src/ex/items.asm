@@ -84,11 +84,14 @@ ItemHiBitTbl:
         php
         rep     #$30
         jsr     ItemHiClear
+        jsl     SaveExNewGame_ext       ; also clear the extended save block
         plp
         rtl
 .endproc
 
 ; [ save loaded: clear the 9th-bit arrays unless this hack wrote them ]
+
+; also loads the extended save block of the slot (menu rSaveSlotToLoad, $021f)
 
 .proc ItemHiValidate_ext
         php
@@ -98,7 +101,11 @@ ItemHiBitTbl:
         cmp     #ITEM_HI_MAGIC_VALUE
         beq     :+
         jsr     ItemHiClear
-:       plp
+:       sep     #$20
+        .a8
+        lda     f:$7e021f               ; rSaveSlotToLoad (asserted in menu/save.asm)
+        jsl     SaveExLoad_ext
+        plp
         rtl
 .endproc
 
