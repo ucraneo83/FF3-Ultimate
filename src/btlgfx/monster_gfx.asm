@@ -393,9 +393,7 @@ LoadMonsterGfxProp:
         longa
         stz     $26
         lda     near w7e2001,x     ; monster number
-        asl2
-        clc
-        adc     near w7e2001,x     ; multiply by 5 to get pointer to monster graphics data
+        jsl     MonsterGfxOfs_ext       ; * 5 (monsters 80+ use entries 416+)
         tax
         lda     f:MonsterGfxProp+2,x   ; +$16 = monster palette number
         xba                 ; bytes are stored backwards for some reason ...

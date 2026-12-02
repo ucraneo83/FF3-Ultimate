@@ -1482,6 +1482,47 @@ DLG_ITEM_HI = $0581                     ; 9th bit of the dialog item ($0583); fi
         ATMA                            ;= $017d  ; 381
         SHADOW_COLOSSEUM                ;= $017e  ; 382
         COLOSSEUM                       ;= $017f  ; 383
+
+; ff6 advance monsters
+        ARMODULLAHAN                    ;= $0180  ; 384
+        ABADDON                         ;= $0181  ; 385
+        PLAGUE                          ;= $0182  ; 386
+        ZURVAN                          ;= $0183  ; 387
+        CRYSTAL_DRAGON                  ;= $0184  ; 388
+        SHIELD_DRAGON                   ;= $0185  ; 389
+        HEXADRAGON                      ;= $0186  ; 390
+        DINOZOMBIE                      ;= $0187  ; 391
+        DRAGON_AEVIS                    ;= $0188  ; 392
+        GREAT_DRAGON                    ;= $0189  ; 393
+        MAGIC_DRAGON                    ;= $018a  ; 394
+        DEATH_RIDER                     ;= $018b  ; 395
+        VILIA                           ;= $018c  ; 396
+        FLAN_PRINCESS                   ;= $018d  ; 397
+        GARGANTUA                       ;= $018e  ; 398
+        MALBORO_MENACE                  ;= $018f  ; 399
+        DARK_BEHEMOTH                   ;= $0190  ; 400
+        ABYSS_WORM                      ;= $0191  ; 401
+        MAXIMERA                        ;= $0192  ; 402
+        EARTH_EATER                     ;= $0193  ; 403
+        NESLUG_1                        ;= $0194  ; 404
+        NESLUG_2                        ;= $0195  ; 405
+        OMEGA_WEAPON                    ;= $0196  ; 406
+        RED_DRAGON_2                    ;= $0197  ; 407
+        BLUE_DRAGON_2                   ;= $0198  ; 408
+        GOLD_DRAGON_2                   ;= $0199  ; 409
+        SKULL_DRAGON_2                  ;= $019a  ; 410
+        STORM_DRAGON_2                  ;= $019b  ; 411
+        EARTH_DRAGON_2                  ;= $019c  ; 412
+        HOLY_DRAGON_2                   ;= $019d  ; 413
+        ICE_DRAGON_2                    ;= $019e  ; 414
+        KAISER_DRAGON                   ;= $019f  ; 415
+        GILGAMESH                       ;= $01a0  ; 416
+        GIGANTUAR                       ;= $01a1  ; 417
+        LEVIATHAN                       ;= $01a2  ; 418
+        GLUTTURN_1                      ;= $01a3  ; 419
+        GLUTTURN_2                      ;= $01a4  ; 420
+        GLUTTURN_3                      ;= $01a5  ; 421
+        GLUTTURN_4                      ;= $01a6  ; 422
 .endenum
 
 .enum GENJU_GFX

@@ -399,6 +399,47 @@ MonsterSketch:
         monster_sketch SPECIAL, BATTLE             ; SHADOW_COLOSSEUM
         monster_sketch SPECIAL, BATTLE             ; COLOSSEUM
 
+; ff6 advance monsters (sketch attacks, from the GBA)
+        .byte   $ef,$8b    ; $180 ARMODULLAHAN
+        .byte   $ef,$ee    ; $181 ABADDON
+        .byte   $8b,$ee    ; $182 PLAGUE
+        .byte   $10,$ee    ; $183 ZURVAN
+        .byte   $ef,$e6    ; $184 CRYSTAL_DRAGON
+        .byte   $ef,$ee    ; $185 SHIELD_DRAGON
+        .byte   $17,$09    ; $186 HEXADRAGON
+        .byte   $ef,$ee    ; $187 DINOZOMBIE
+        .byte   $8f,$ee    ; $188 DRAGON_AEVIS
+        .byte   $cc,$b4    ; $189 GREAT_DRAGON
+        .byte   $98,$ee    ; $18a MAGIC_DRAGON
+        .byte   $d1,$d7    ; $18b DEATH_RIDER
+        .byte   $ef,$ee    ; $18c VILIA
+        .byte   $a8,$ee    ; $18d FLAN_PRINCESS
+        .byte   $15,$ee    ; $18e GARGANTUA
+        .byte   $ef,$ee    ; $18f MALBORO_MENACE
+        .byte   $13,$ee    ; $190 DARK_BEHEMOTH
+        .byte   $bc,$ee    ; $191 ABYSS_WORM
+        .byte   $ef,$ee    ; $192 MAXIMERA
+        .byte   $ef,$ee    ; $193 EARTH_EATER
+        .byte   $19,$ee    ; $194 NESLUG_1
+        .byte   $19,$ee    ; $195 NESLUG_2
+        .byte   $a1,$ee    ; $196 OMEGA_WEAPON
+        .byte   $09,$ee    ; $197 RED_DRAGON_2
+        .byte   $8e,$ee    ; $198 BLUE_DRAGON_2
+        .byte   $0b,$ee    ; $199 GOLD_DRAGON_2
+        .byte   $08,$ee    ; $19a SKULL_DRAGON_2
+        .byte   $8f,$ee    ; $19b STORM_DRAGON_2
+        .byte   $15,$ee    ; $19c EARTH_DRAGON_2
+        .byte   $0e,$ee    ; $19d HOLY_DRAGON_2
+        .byte   $0a,$ee    ; $19e ICE_DRAGON_2
+        .byte   $d1,$ee    ; $19f KAISER_DRAGON
+        .byte   $1f,$ee    ; $1a0 GILGAMESH
+        .byte   $ef,$90    ; $1a1 GIGANTUAR
+        .byte   $ef,$8d    ; $1a2 LEVIATHAN
+        .byte   $09,$ee    ; $1a3 GLUTTURN_1
+        .byte   $0a,$ee    ; $1a4 GLUTTURN_2
+        .byte   $8f,$ee    ; $1a5 GLUTTURN_3
+        .byte   $0b,$ee    ; $1a6 GLUTTURN_4
+
 ; ------------------------------------------------------------------------------
 
 .delmac monster_sketch

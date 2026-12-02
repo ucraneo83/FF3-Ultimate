@@ -412,6 +412,47 @@ MonsterControl:
         monster_control SPECIAL                           ; SHADOW_COLOSSEUM
         monster_control SPECIAL                           ; COLOSSEUM
 
+; ff6 advance monsters (control attacks, from the GBA)
+        .byte   $ee,$ef,$8b,$ff    ; $180 ARMODULLAHAN
+        .byte   $ee,$ef,$d6,$ff    ; $181 ABADDON
+        .byte   $ee,$ef,$8b,$8c    ; $182 PLAGUE
+        .byte   $ee,$09,$0a,$0b    ; $183 ZURVAN
+        .byte   $ee,$ef,$e6,$ff    ; $184 CRYSTAL_DRAGON
+        .byte   $ee,$ef,$ff,$ff    ; $185 SHIELD_DRAGON
+        .byte   $ee,$09,$c6,$17    ; $186 HEXADRAGON
+        .byte   $ee,$ef,$ff,$ff    ; $187 DINOZOMBIE
+        .byte   $ee,$ef,$8f,$ff    ; $188 DRAGON_AEVIS
+        .byte   $ee,$cc,$b4,$ff    ; $189 GREAT_DRAGON
+        .byte   $ee,$96,$95,$98    ; $18a MAGIC_DRAGON
+        .byte   $ee,$ef,$0d,$d7    ; $18b DEATH_RIDER
+        .byte   $ee,$09,$0a,$0b    ; $18c VILIA
+        .byte   $ee,$ef,$ff,$ff    ; $18d FLAN_PRINCESS
+        .byte   $ee,$ef,$15,$ff    ; $18e GARGANTUA
+        .byte   $ee,$ef,$9c,$ff    ; $18f MALBORO_MENACE
+        .byte   $ee,$ef,$13,$ff    ; $190 DARK_BEHEMOTH
+        .byte   $ee,$ef,$bc,$ff    ; $191 ABYSS_WORM
+        .byte   $ee,$e4,$bb,$8e    ; $192 MAXIMERA
+        .byte   $ee,$ff,$ff,$ff    ; $193 EARTH_EATER
+        .byte   $ee,$ff,$ff,$ff    ; $194 NESLUG_1
+        .byte   $ee,$ff,$ff,$ff    ; $195 NESLUG_2
+        .byte   $ee,$ff,$ff,$ff    ; $196 OMEGA_WEAPON
+        .byte   $ee,$ff,$ff,$ff    ; $197 RED_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $198 BLUE_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $199 GOLD_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $19a SKULL_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $19b STORM_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $19c EARTH_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $19d HOLY_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $19e ICE_DRAGON_2
+        .byte   $ee,$ff,$ff,$ff    ; $19f KAISER_DRAGON
+        .byte   $ee,$ff,$ff,$ff    ; $1a0 GILGAMESH
+        .byte   $ee,$ff,$ff,$ff    ; $1a1 GIGANTUAR
+        .byte   $ee,$ff,$ff,$ff    ; $1a2 LEVIATHAN
+        .byte   $ee,$ff,$ff,$ff    ; $1a3 GLUTTURN_1
+        .byte   $ee,$ff,$ff,$ff    ; $1a4 GLUTTURN_2
+        .byte   $ee,$ff,$ff,$ff    ; $1a5 GLUTTURN_3
+        .byte   $ee,$ff,$ff,$ff    ; $1a6 GLUTTURN_4
+
 ; ------------------------------------------------------------------------------
 
 .delmac monster_control

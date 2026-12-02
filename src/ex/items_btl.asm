@@ -141,3 +141,26 @@ Zero:   lda     #0
 .i16
 
 ; ------------------------------------------------------------------------------
+
+; ------------------------------------------------------------------------------
+
+; [ monster graphics: a (16-bit) = monster id -> 5 * graphics index ]
+
+; Monster graphics entries 384-415 are the esper graphics, so monsters
+; $180+ (ff6 advance) use entries 416+.
+
+        .a16
+.proc MonsterGfxOfs_ext
+        cmp     #$0180
+        bcc     :+
+        clc
+        adc     #416 - 384
+:       pha
+        asl2
+        clc
+        adc     1,s
+        sta     1,s
+        pla
+        rtl
+.endproc
+        .a8

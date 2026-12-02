@@ -9,9 +9,7 @@
 ; cf/c050
 MonsterName:
 .if LANG_EN
-        fixed_block $1080
         .incbin "assets/text/monster_name.bin"
-        end_fixed_block
 .else
         .incbin "assets/text/monster_name.bin"
 .endif
@@ -21,9 +19,7 @@ MonsterName:
 ; cf/d0d0
 MonsterSpecialName:
 .if LANG_EN
-        fixed_block $0f10
         .incbin "assets/text/monster_special_name.bin"
-        end_fixed_block
 .else
         .incbin "assets/text/monster_special_name.bin"
 .endif

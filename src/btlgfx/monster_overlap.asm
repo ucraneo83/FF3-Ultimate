@@ -388,5 +388,44 @@ MonsterOverlap:
         .byte   0                       ; 381: ATMA
         .byte   0                       ; 382: SHADOW_COLOSSEUM
         .byte   0                       ; 383: COLOSSEUM
+        .byte   0                       ; 384: ARMODULLAHAN
+        .byte   0                       ; 385: ABADDON
+        .byte   0                       ; 386: PLAGUE
+        .byte   0                       ; 387: ZURVAN
+        .byte   0                       ; 388: CRYSTAL_DRAGON
+        .byte   0                       ; 389: SHIELD_DRAGON
+        .byte   0                       ; 390: HEXADRAGON
+        .byte   0                       ; 391: DINOZOMBIE
+        .byte   0                       ; 392: DRAGON_AEVIS
+        .byte   0                       ; 393: GREAT_DRAGON
+        .byte   0                       ; 394: MAGIC_DRAGON
+        .byte   0                       ; 395: DEATH_RIDER
+        .byte   0                       ; 396: VILIA
+        .byte   0                       ; 397: FLAN_PRINCESS
+        .byte   0                       ; 398: GARGANTUA
+        .byte   0                       ; 399: MALBORO_MENACE
+        .byte   0                       ; 400: DARK_BEHEMOTH
+        .byte   0                       ; 401: ABYSS_WORM
+        .byte   0                       ; 402: MAXIMERA
+        .byte   0                       ; 403: EARTH_EATER
+        .byte   0                       ; 404: NESLUG_1
+        .byte   0                       ; 405: NESLUG_2
+        .byte   0                       ; 406: OMEGA_WEAPON
+        .byte   0                       ; 407: RED_DRAGON_2
+        .byte   0                       ; 408: BLUE_DRAGON_2
+        .byte   0                       ; 409: GOLD_DRAGON_2
+        .byte   0                       ; 410: SKULL_DRAGON_2
+        .byte   0                       ; 411: STORM_DRAGON_2
+        .byte   0                       ; 412: EARTH_DRAGON_2
+        .byte   0                       ; 413: HOLY_DRAGON_2
+        .byte   0                       ; 414: ICE_DRAGON_2
+        .byte   0                       ; 415: KAISER_DRAGON
+        .byte   0                       ; 416: GILGAMESH
+        .byte   0                       ; 417: GIGANTUAR
+        .byte   0                       ; 418: LEVIATHAN
+        .byte   0                       ; 419: GLUTTURN_1
+        .byte   0                       ; 420: GLUTTURN_2
+        .byte   0                       ; 421: GLUTTURN_3
+        .byte   0                       ; 422: GLUTTURN_4
 
 ; ------------------------------------------------------------------------------

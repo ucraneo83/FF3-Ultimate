@@ -1222,6 +1222,48 @@ MonsterGfxProp:
         monster_gfx_prop IMP, 3, 8, TRILIUM
         monster_gfx_prop GUARD, 4, 8
 
+; ff6 advance monsters $180-$1a6 (index 416+): placeholder sprites borrowed
+; from SNES monsters until the GBA graphics are converted
+        monster_gfx_prop DIDALOS, 4, 16, DULLAHAN    ; ARMODULLAHAN
+        monster_gfx_prop BEHEMOTH, 4, 16    ; ABADDON
+        monster_gfx_prop DOOM, 4, 16    ; PLAGUE
+        monster_gfx_prop BRACHOSAUR, 4, 16, GOLD_DRGN    ; ZURVAN
+        monster_gfx_prop MESOSAUR, 4, 8, ICE_DRAGON    ; CRYSTAL_DRAGON
+        monster_gfx_prop PTERODON, 4, 8, STORM_DRGN    ; SHIELD_DRAGON
+        monster_gfx_prop TYRANOSAUR, 4, 8    ; HEXADRAGON
+        monster_gfx_prop BRACHOSAUR, 4, 16    ; DINOZOMBIE
+        monster_gfx_prop CZARDRAGON, 4, 16, DOOM_DRGN    ; DRAGON_AEVIS
+        monster_gfx_prop DRAGON, 4, 16, WHITE_DRGN    ; GREAT_DRAGON
+        monster_gfx_prop CZARDRAGON, 4, 16, BLUE_DRGN    ; MAGIC_DRAGON
+        monster_gfx_prop DIDALOS, 4, 16, DULLAHAN    ; DEATH_RIDER
+        monster_gfx_prop HARPY, 4, 16, HARPIAI    ; VILIA
+        monster_gfx_prop CZARDRAGON, 4, 16, BLUE_DRGN    ; FLAN_PRINCESS
+        monster_gfx_prop HADESGIGAS, 4, 16, GIGANTOS    ; GARGANTUA
+        monster_gfx_prop ACTANEON, 4, 8, SEA_FLOWER    ; MALBORO_MENACE
+        monster_gfx_prop BEHEMOTH, 4, 16    ; DARK_BEHEMOTH
+        monster_gfx_prop HOOVER, 4, 16, LAND_WORM    ; ABYSS_WORM
+        monster_gfx_prop CHIMERA, 4, 16    ; MAXIMERA
+        monster_gfx_prop HOOVER, 4, 16, LAND_WORM    ; EARTH_EATER
+        monster_gfx_prop CRAWLY, 4, 8, SLURM    ; NESLUG_1
+        monster_gfx_prop CRAWLY, 4, 8, SLURM    ; NESLUG_2
+        monster_gfx_prop ATMAWEAPON, 4, 16    ; OMEGA_WEAPON
+        monster_gfx_prop DRAGON, 4, 16, RED_DRAGON    ; RED_DRAGON_2
+        monster_gfx_prop CZARDRAGON, 4, 16, BLUE_DRGN    ; BLUE_DRAGON_2
+        monster_gfx_prop BRACHOSAUR, 4, 16, GOLD_DRGN    ; GOLD_DRAGON_2
+        monster_gfx_prop FOSSILFANG, 4, 8, SKULL_DRGN    ; SKULL_DRAGON_2
+        monster_gfx_prop PTERODON, 4, 8, STORM_DRGN    ; STORM_DRAGON_2
+        monster_gfx_prop TYRANOSAUR, 4, 8, DIRT_DRGN    ; EARTH_DRAGON_2
+        monster_gfx_prop DRAGON, 4, 16, WHITE_DRGN    ; HOLY_DRAGON_2
+        monster_gfx_prop MESOSAUR, 4, 8, ICE_DRAGON    ; ICE_DRAGON_2
+        monster_gfx_prop CZARDRAGON, 4, 16, DOOM_DRGN    ; KAISER_DRAGON
+        monster_gfx_prop SAMURAI, 4, 8    ; GILGAMESH
+        monster_gfx_prop CACTROT, 3, 8    ; GIGANTUAR
+        monster_gfx_prop ANGUIFORM, 4, 8    ; LEVIATHAN
+        monster_gfx_prop GHOST, 4, 8    ; GLUTTURN_1
+        monster_gfx_prop GHOST, 4, 8    ; GLUTTURN_2
+        monster_gfx_prop GHOST, 4, 8    ; GLUTTURN_3
+        monster_gfx_prop GHOST, 4, 8    ; GLUTTURN_4
+
 ; ------------------------------------------------------------------------------
 
 .delmac inc_monster_gfx
