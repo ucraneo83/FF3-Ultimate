@@ -113289,6 +113289,10 @@ DebugEvent:
 .if ::DEBUG_SHOP
         shop_menu NARSHE_WEAPONS_1      ; test harness: open a shop
 .endif
+.if ::DEBUG_GIVE
+        give_item_hi APOCALYPSE         ; test harness: event command $83
+        dlg DLG_2949                    ; Received ``{item}''!
+.endif
 .if ::DEBUG_UNEQUIP
         wait_60f                        ; test harness: remove Terra's
         wait_60f                        ; equipment after 4 seconds

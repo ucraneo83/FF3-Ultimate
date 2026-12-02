@@ -2997,6 +2997,23 @@ GiveItem:
 
 ; ------------------------------------------------------------------------------
 
+; [ event command $83: give item $100 + b1 ]
+
+; also sets it as the dialog item ($0583 + DLG_ITEM_HI) for a following message
+
+EventCmd_83:
+        lda     $eb
+        sta     $0583
+        lda     #1
+        sta     DLG_ITEM_HI
+        sta     f:ITEM_HI_CUR
+        lda     $eb
+        jsl     InvAddItem_ext
+        lda     #2
+        jmp     IncEventPtrContinue
+
+; ------------------------------------------------------------------------------
+
 ; [ event command $81: take item ]
 
 ; $eb = item number
@@ -5027,7 +5044,6 @@ EventCmd_6d:
 EventCmd_6e:
 EventCmd_6f:
 EventCmd_76:
-EventCmd_83:
 EventCmd_9e:
 EventCmd_9f:
 EventCmd_a3:

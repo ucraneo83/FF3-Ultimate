@@ -582,6 +582,8 @@ EVENT_CMD_MAC = 1
 .define dec_mp(char_id,mp) _e_cmd_2byte $8c, EVENT_OBJ::char_id, EVENT_MP::mp | $80
 .define max_mp(char_id) _e_cmd_2byte $8c, EVENT_OBJ::char_id, $7f
 .define remove_equip(char_id) _e_cmd_byte $8d, EVENT_OBJ::char_id
+; give an item $100+ (ff6 advance items)
+.define give_item_hi(item_id) _e_cmd_byte $83, ITEM::item_id - $100
 .define give_bushido _e_cmd_impl $8f
 .define give_blitz _e_cmd_impl $90
 

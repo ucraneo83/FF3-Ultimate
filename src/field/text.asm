@@ -298,6 +298,7 @@ CalcItemWidth:
         lda     #ITEM_NAME::ITEM_SIZE-1
         sta     $1a
         ldx     hRDMPYL
+        jsr     DlgItemHiX
 Loop3:  txy
         lda     f:ItemName+1,x          ; item name
         cmp     #$ff                    ; return if no letter
@@ -743,6 +744,7 @@ _83d3:  cmp     #$1a
         sta     hWRMPYB
         nop3
         ldx     hRDMPYL
+        jsr     DlgItemHiX
         ldy     $00
         lda     #$7e
         pha
@@ -1465,5 +1467,23 @@ MTETblPtrs:
 ; MTE strings carried over from ff6j (unused in English translation)
 MTETbl:
         .incbin "assets/text/mte_tbl.bin"
+
+; ------------------------------------------------------------------------------
+
+; ------------------------------------------------------------------------------
+
+; [ x += 256 * 13 if the dialog item is an item $100+ ]
+
+.a8
+.i16
+DlgItemHiX:
+        lda     DLG_ITEM_HI
+        beq     :+
+        longa_clc
+        txa
+        adc     #ITEM_NAME::ITEM_SIZE * 256
+        tax
+        shorta0
+:       rts
 
 ; ------------------------------------------------------------------------------

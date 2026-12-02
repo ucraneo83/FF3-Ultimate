@@ -829,6 +829,7 @@ CheckTreasure:
         beq     @4c93       ; branch if not an item
         lda     $1a
         sta     $0583
+        stz     DLG_ITEM_HI
         jsr     GiveItem
         ldx     #near EventScript::TreasureItem
         bra     @4cac

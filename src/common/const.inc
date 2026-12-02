@@ -27,6 +27,7 @@ CONST_INC = 1
 def_config ROM_VERSION, 0
 def_config DEBUG, 0
 def_config DEBUG_SHOP, 0                ; debug start opens a shop (test harness)
+def_config DEBUG_GIVE, 0                ; debug start gives Apocalypse via event $83 (test)
 def_config DEBUG_UNEQUIP, 0             ; debug start removes Terra's equipment (test)
 def_config LANG_JP, 0
 def_config LANG_EN, 0
@@ -433,6 +434,7 @@ ITEM_HI_CUR = $7e1e1f                   ; 9th bit of the item being looked up (l
                                         ; address: works with any data bank)
 ITEM_HI_MAGIC = $1e1d                   ; 2 bytes: marks the arrays above as valid
 ITEM_HI_MAGIC_VALUE = $5849             ; "IX"
+DLG_ITEM_HI = $0581                     ; 9th bit of the dialog item ($0583); field, temporary
 
 ; ------------------------------------------------------------------------------
 
