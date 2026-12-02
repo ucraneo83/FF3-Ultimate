@@ -179,6 +179,8 @@ GenjuExAnimEnd:
         sep     #$20
         .a8
         phx
+        jsr     SpellExIsCast           ; advance spell (src/ex/spells.asm)?
+        bcs     spell_ex
         lda     GENJU_EX_ZB5
         cmp     #BATTLE_CMD::SUMMON
         bne     done
@@ -199,6 +201,20 @@ GenjuExAnimEnd:
 done:   plx
         plp
         rtl
+
+spell_ex:
+        rep     #$20
+        .a16
+        lda     GENJU_EX_ZB6
+        and     #$00ff
+        sec
+        sbc     #MAGIC_EX::FLOOD
+        tax
+        sep     #$20
+        .a8
+        lda     f:SpellExAnim,x
+        sta     f:GENJU_EX_GFX_ATTACK
+        bra     done
 .endproc
 
 ; ------------------------------------------------------------------------------

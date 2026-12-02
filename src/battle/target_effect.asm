@@ -924,6 +924,18 @@ _3caf:  longa
 
 ; ------------------------------------------------------------------------------
 
+; [ target special effect $5b: valor (ff6 advance) ]
+
+; the target's next physical hit does triple damage (see ValorEffect)
+
+        array_label TARGET_EFFECT, ATTACK_SPECIAL_EFFECT::VALOR
+        .a8
+        lda     #1
+        sta     near wValorFlag,y
+        rts
+
+; ------------------------------------------------------------------------------
+
 ; metamorph probabilities
 ;   0: 255/256
 ;   1: 3/4

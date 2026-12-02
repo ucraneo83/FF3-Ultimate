@@ -1261,7 +1261,7 @@ _c32148:
 
 InitMagicMenu:
 .if LANG_EN
-@2158:  lda     #$13
+@2158:  lda     #MAGIC_EX::BTL_SLOTS / 2 - 8  ; max scroll: 29 rows (57 spells + 1 empty)
         sta     z5c
         lda     #$08
         sta     z5a

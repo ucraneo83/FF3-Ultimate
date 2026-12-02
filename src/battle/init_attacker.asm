@@ -264,12 +264,14 @@ LoadMagicProp:
         php
         jsr     CheckGenjuEx
         bcs     @genju_ex   ; branch if an advance esper's summon
+        jsr     CheckSpellEx
+        bcs     @spell_ex   ; branch if an advance spell (magic $36-$38)
         xba
         lda     #$0e        ; 14 bytes each
         jsr     MultAB
         longai_clc
         adc     #near MagicProp      ; +$c46ac0
-        tax
+@mvn:   tax
         ldy     #$11a0
         lda     #$000d      ; 14 bytes -> $11a0
         mvn     MagicProp,$7e11a0
@@ -284,6 +286,46 @@ LoadMagicProp:
 @genju_ex:
         jsl     GenjuExLoadProp_ext     ; attack data of the chosen variant
         bra     @asl
+
+; advance spell: SpellExProp (same bank as MagicProp, see src/ex/spells.asm)
+@spell_ex:
+        xba
+        lda     #$0e
+        jsr     MultAB
+        longai_clc
+        adc     #.loword(SpellExProp - MAGIC_EX::FLOOD * 14)
+        bra     @mvn
+
+.assert ^SpellExProp = ^MagicProp, error, "SpellExProp must be in MagicProp's bank"
+.assert SpellExProp > MagicProp, error, "SpellExProp must follow MagicProp"
+
+; ------------------------------------------------------------------------------
+
+; [ check for an advance spell ]
+
+; A: attack id (8-bit, preserved)
+; carry set if the command (zb5) is MAGIC / X_MAGIC and the attack is
+; $36-$38 (Flood, Gravija, Valor, which share their ids with the ramuh / ifrit
+; / shiva summons; see src/ex/spells.asm)
+
+CheckSpellEx:
+        .a8
+        cmp     #MAGIC_EX::FLOOD
+        bcc     @no
+        cmp     #MAGIC_EX::END
+        bcs     @no
+        pha
+        lda     zb5
+        cmp     #BATTLE_CMD::MAGIC
+        beq     @yes
+        cmp     #BATTLE_CMD::X_MAGIC
+        beq     @yes
+        pla
+@no:    clc
+        rts
+@yes:   pla
+        sec
+        rts
 
 ; ------------------------------------------------------------------------------
 

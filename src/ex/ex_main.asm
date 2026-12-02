@@ -15,6 +15,9 @@
 .include "src/common/macros.inc"
 .include "src/common/code_ext.inc"
 
+; battle ram shared by the battle and battle graphics modules (wItemList, ...)
+.include "src/battle/battle_common.inc"
+
 ; ------------------------------------------------------------------------------
 
         .segment "ex_code"
@@ -28,3 +31,4 @@
         .include "items_fld.asm"
         .include "genju_btl.asm"
         .include "save_ex.asm"
+        .include "spells.asm"

@@ -650,9 +650,15 @@ InitSpellList:
         dex
         bpl     @5554
 
-; clear spell data
+; clear valor flags (ff6 advance; the battle ram starts filled with $ff)
+        ldx     #VALOR_FLAG_SIZE - 1
+@valor: stz     near wValorFlag,x
+        dex
+        bpl     @valor
+
+; clear spell order buffer (57 spells: $11a0-$11d8, free until UpdateEquip)
         lda     #$ff
-        ldx     #$35
+        ldx     #MAGIC_EX::END - 1
 @555e:  sta     $11a0,x
         dex
         bpl     @555e
@@ -671,10 +677,10 @@ InitSpellList:
         inc     near wNumKnownLores
         pha
         tya
-        adc     #ATTACK::NUM_MAGIC + 1
+        adc     #MAGIC_EX::BTL_SLOTS + 1
         sta     near w7e3084 + ATTACK::FIRST_LORE,y
-        adc     #ATTACK::FIRST_LORE - (ATTACK::NUM_MAGIC + 1)
-        sta     near w7e306a,y                 ; add to master lore list
+        adc     #ATTACK::FIRST_LORE - (MAGIC_EX::BTL_SLOTS + 1)
+        sta     near wMasterSpellList + MAGIC_EX::BTL_SLOTS,y ; add to master lore list
         pla
 @5584:  dey
         bpl     @556a
@@ -696,30 +702,32 @@ InitSpellList:
         cmp     #$ff
         bne     @55ab
         tya
-        sta     near w7e3034,y                 ; add to master spell list
+        sta     near wMasterSpellList,y        ; add to master spell list
 @55ab:  dey
         bpl     @55a1
+        ldy     #MAGIC_EX::END - 1      ; ff6 advance spells (learn % in sram)
+@55ex:  tya
+        jsl     SpellExRowLearn_ext
+        cmp     #$ff
+        bne     @55ey
+        tya
+        sta     near wMasterSpellList,y
+@55ey:  dey
+        cpy     #MAGIC_EX::FLOOD
+        bcs     @55ex
 @55ae:  dex2
         bpl     @5589
 
-;
+; sort the known spells by type (spell order setting)
         lda     $1d54       ; spell order
         and     #$07
         tax
-        ldy     #ATTACK::NUM_MAGIC - 1
-@55ba:  lda     near w7e3034,y
-        cmp     #ATTACK::FIRST_EFFECT_MAGIC
-        bcs     @55c7
-        adc     f:BlackMagicOrderTbl,x
-        bra     @55d9
-@55c7:  cmp     #ATTACK::FIRST_WHITE_MAGIC
-        bcs     @55d1
-        adc     f:EffectMagicOrderTbl,x
-        bra     @55d9
-@55d1:  cmp     #ATTACK::FIRST_GENJU
-        bcs     @55e0
-        adc     f:WhiteMagicOrderTbl,x
-@55d9:  phx
+        ldy     #MAGIC_EX::END - 1
+@55ba:  lda     near wMasterSpellList,y
+        cmp     #$ff
+        beq     @55e0
+        jsl     SpellExOrderPos_ext     ; position of the spell (incl. advance spells)
+        phx
         tax
         tya
         sta     $11a0,x
@@ -727,8 +735,8 @@ InitSpellList:
 @55e0:  dey
         bpl     @55ba
         lda     #$ff
-        ldx     #ATTACK::NUM_MAGIC - 1
-@55e7:  sta     near w7e3034,x
+        ldx     #MAGIC_EX::BTL_SLOTS - 1
+@55e7:  sta     near wMasterSpellList,x
         dex
         bpl     @55e7
         clr_axy
@@ -742,17 +750,17 @@ InitSpellList:
         inc
         beq     @5617
 @5602:  lda     $11a0,x
-        sta     near w7e3034,y
+        sta     near wMasterSpellList,y
         lda     $11a1,x
-        sta     near w7e3034 + 1,y
+        sta     near wMasterSpellList + 1,y
         lda     $11a2,x
-        sta     near w7e3034 + 2,y
+        sta     near wMasterSpellList + 2,y
         iny3
 @5617:  inx3
-        cpx     #ATTACK::NUM_MAGIC
+        cpx     #MAGIC_EX::END
         bcc     @55f0
-        ldx     #ATTACK::NUM_MAGIC - 1  ; loop through all spells
-@5620:  lda     near w7e3034,x     ; branch if no characters know the spell
+        ldx     #MAGIC_EX::END - 1      ; loop through all spells
+@5620:  lda     near wMasterSpellList,x ; branch if no characters know the spell
         cmp     #$ff
         beq     @562d
         tay                 ; y = spell number
@@ -762,9 +770,9 @@ InitSpellList:
 @562d:  dex
         bpl     @5620
         longi
-        ldx     #ATTACK::NUM_MAGIC + ATTACK::NUM_LORE - 1
+        ldx     #MAGIC_EX::BTL_SLOTS + ATTACK::NUM_LORE - 1
 @5635:  clr_a
-        lda     near w7e3034,x     ; branch if no characters know the spell
+        lda     near wMasterSpellList,x ; branch if no characters know the spell
         cmp     #$ff
         beq     @5688
         pha
@@ -783,7 +791,7 @@ InitSpellList:
         sta     near wSpellList::_2::AttackID,y
         sta     near wSpellList::_3::AttackID,y
         pla
-        jsr     LoadMagicTargetFlags
+        jsr     LoadSpellTargetFlags    ; (advance spells: SpellExProp)
         sta     near wSpellList::_0::Flags,y     ; targetting data
         sta     near wSpellList::_1::Flags,y
         sta     near wSpellList::_2::Flags,y
@@ -791,7 +799,7 @@ InitSpellList:
         xba
 
 ; calculate step mine mp cost
-        cpx     #ATTACK::NUM_MAGIC + (ATTACK::STEP_MINE - ATTACK::FIRST_LORE)
+        cpx     #MAGIC_EX::BTL_SLOTS + (ATTACK::STEP_MINE - ATTACK::FIRST_LORE)
         bne     @567c
         lda     $1864       ; game time / 30 (maxes out at 199 mp)
         cmp     #30
@@ -849,12 +857,12 @@ ValidateSpellList:
         sta     $f0
         shorta
 @56e5:  tyx
-        ldy     #(ATTACK::NUM_MAGIC + ATTACK::NUM_LORE) * 4
+        ldy     #(MAGIC_EX::BTL_SLOTS + ATTACK::NUM_LORE) * 4
 _56e9:  clr_a
         lda     ($f2),y
         cmp     #$ff
         beq     array_item ADD_TO_SPELL_LIST, ADD_TO_SPELL_LIST::NONE
-        cpy     #(ATTACK::NUM_MAGIC + 1) * 4
+        cpy     #(MAGIC_EX::BTL_SLOTS + 1) * 4
         jmp     (near AddToSpellListTbl,x)
 
 _56f6:  dey4
@@ -870,11 +878,16 @@ _56f6:  dey4
 ; 2: normal character
         array_label ADD_TO_SPELL_LIST, ADD_TO_SPELL_LIST::NORMAL
 @5704:  bcs     array_item ADD_TO_SPELL_LIST, ADD_TO_SPELL_LIST::GOGO
-        phy
+        cmp     #MAGIC_EX::FLOOD
+        bcc     @5705
+        jsl     SpellExRowLearn_ext     ; advance spell: learn % from SPELL_EX_LEARN
+        clc                             ; (a spell, not a lore: counted below)
+        bra     @570b
+@5705:  phy
         tay
         lda     ($f0),y
         ply
-        inc
+@570b:  inc
         beq     array_item ADD_TO_SPELL_LIST, ADD_TO_SPELL_LIST::GOGO
 ; fall through
 
@@ -913,6 +926,33 @@ LoadGenjuTargetFlags:
         bra     LoadMagicTargetFlags
 @genju_ex:
         jsl     GenjuExTargetMP_ext
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ get mp cost and targetting data of a spell or lore (master spell list) ]
+
+; A: spell id ($36-$38: the FF6 Advance spells, data in SpellExProp) or
+;    lore attack id
+
+LoadSpellTargetFlags:
+        cmp     #MAGIC_EX::FLOOD
+        bcc     LoadMagicTargetFlags
+        cmp     #MAGIC_EX::END
+        bcs     LoadMagicTargetFlags
+        phx
+        xba
+        lda     #14
+        jsr     MultAB
+        longa
+        clc
+        adc     #.loword(SpellExProp - MagicProp - MAGIC_EX::FLOOD * 14)
+        tax
+        shorta
+        lda     f:MagicProp+5,x         ; spell mp cost
+        xba
+        lda     f:MagicProp,x           ; spell targetting
+        plx
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1018,7 +1058,7 @@ UpdateEnabledMagic:
         bne     @5793       ; branch if character has already used an esper attack
         jsr     CheckMagicEnabled
 @5793:  ror     a:.loword(array_member_offset wSpellList, 0, Disabled),x
-        ldy     #ATTACK::NUM_MAGIC + ATTACK::NUM_LORE - 1
+        ldy     #MAGIC_EX::BTL_SLOTS + ATTACK::NUM_LORE - 1
 @5799:  inx4
         jsr     CheckMagicEnabled
         ror     a:.loword(array_member_offset wSpellList, 0, Disabled),x

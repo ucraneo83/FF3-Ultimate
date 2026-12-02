@@ -79,6 +79,32 @@ CalcTargetDmg:
 
 ; ------------------------------------------------------------------------------
 
+; [ valor: the attacker's next physical hit does triple damage ]
+
+; FF6 Advance spell valor (target special effect VALOR sets the flag). As in
+; the GBA: the flag is used up by the next physical hit that isn't blocked by
+; golem / an interceptor, and the damage is tripled if it's below 9999.
+
+; +x: attacker
+; +$f0: damage
+
+ValorEffect:
+        .a8
+        lda     near wValorFlag,x
+        beq     @done
+        stz     near wValorFlag,x
+        longa
+        lda     $f0
+        cmp     #9999
+        bcs     @max
+        asl                 ; (< 9999: no carry)
+        adc     $f0
+        sta     $f0
+@max:   shorta
+@done:  rts
+
+; ------------------------------------------------------------------------------
+
 ; [ calculate maximum damage ]
 
 ; +x: attacker
@@ -95,7 +121,8 @@ CalcMaxDmg:
         bit     #STATUS1::ZOMBIE
         beq     @0c45       ; branch if attacker is not a zombie
         jsr     ZombieEffect
-@0c45:  lda     $11ab
+@0c45:  jsr     ValorEffect ; ff6 advance: valor triples this hit
+        lda     $11ab
         eorflg  STATUS2, {SLEEP, CONFUSE}
         andflg  STATUS2, {SLEEP, CONFUSE}
         and     near wTargetProp3::w7e3ee5,y     ; remove sleep and muddled status from target

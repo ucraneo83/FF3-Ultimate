@@ -682,6 +682,10 @@ _c246a9:
 setnowdead:
 @46a9:  lda     near wTargetMask,y     ; character/monster mask
         tsb     near w7e3a56       ; characters/monsters that have died
+        phx
+        tyx
+        stz     near wValorFlag,x  ; valor (ff6 advance) ends at death
+        plx
         rts
 
 ; ------------------------------------------------------------------------------

@@ -414,6 +414,8 @@ LearnGenjuMagic:
 
 IncLearnMagic:
 @604b:  beq     _606c       ; return if 0% to learn
+        cpy     #MAGIC_EX::FLOOD
+        bcs     IncLearnMagicEx         ; branch if an advance spell (learn % in SPELL_EX_LEARN)
         xba
         lda     $fb         ;
         jsr     MultAB
@@ -431,6 +433,9 @@ IncLearnMagic:
         lda     $f1         ;
         tsb     $f0
 _606c:  rts
+IncLearnMagicEx:
+        jsl     SpellExIncLearn_ext     ; (src/ex/spells.asm)
+        rts
 
 ; ------------------------------------------------------------------------------
 
@@ -550,7 +555,15 @@ DoLevelUp:
 ShowLearnedMagicMsg:
         .a8
 @6133:  phy
-        ldy     #$0035
+@ex:    jsl     SpellExNextLearned_ext  ; advance spells first (highest ids first)
+        cmp     #$ff
+        beq     @6135
+        sta     near w7e2f35            ; variable 0 = spell number
+        stz     near w7e2f35 + 1
+        lda     #ATTACK_MSG::LEARN_MAGIC
+        jsr     ShowMsg
+        bra     @ex
+@6135:  ldy     #$0035
 @6137:  lda     ($f4),y     ; spell learn %
         cmp     #$80
         bne     @6149       ; skip if not newly learned

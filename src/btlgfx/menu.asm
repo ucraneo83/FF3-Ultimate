@@ -4573,7 +4573,7 @@ InitLoreSelect:
         lda     near w7e7ba5
         bmi     @5911
         jsr     _c183f7
-        lda     $216d,x
+        lda     near wSpellListLore::MPCost,x
         sta     near w7e6178
         jsr     _c15a17
         ldx     near w7e62ca
@@ -5370,7 +5370,7 @@ DlgTextCmdTbl:
         .addr   TextCmdUnused
         .addr   TextCmdUnused
         .addr   DlgTextCmd_0c
-        .addr   TextCmdUnused
+        .addr   DlgTextCmd_0d
         .addr   DlgTextCmd_0e
         .addr   DlgTextCmd_0f
         .addr   DlgTextCmd_10
@@ -5488,7 +5488,10 @@ CharNamePtrs:
 
 _c15f00:
 @5f00:  lda     near w7e2f35       ; variable 0
-        jmp     _c15fb8       ; write attack name
+        cmp     #MAGIC_EX::END
+        bcs     :+
+        jmp     DrawLargeMagicName      ; spell, incl. the advance spells $36-$38
+:       jmp     _c15fb8       ; write attack name (lores: $8b+)
 
 ; ------------------------------------------------------------------------------
 
@@ -5624,6 +5627,18 @@ _c15fa8:
 
 ; ------------------------------------------------------------------------------
 
+; [ dialog special string $0d: spell name ]
+
+; (attack name window of the FF6 Advance spells $36-$38, attack name type 6:
+; $0f would show the esper that shares the id)
+
+DlgTextCmd_0d:
+        jsr     IncTextPtr
+        lda     [zDlgTextPtr]
+        jmp     DrawLargeMagicName
+
+; ------------------------------------------------------------------------------
+
 ; [ dialog special string $0f: attack name ]
 
 DlgTextCmd_0f:
@@ -5635,7 +5650,7 @@ _c15fb8:
         bne     @5fbd
         rts
 @5fbd:  cmp     #$36
-        bcc     @6019       ; branch if a spell
+        bcc     DrawLargeMagicName      ; branch if a spell
 
 .if LANG_EN
         cmp     #$51
@@ -5686,6 +5701,7 @@ _c15fb8:
 @6018:  rts
 
 ; spell name
+DrawLargeMagicName:
 @6019:  xba
         lda     #MAGIC_NAME::ITEM_SIZE
         sta     $10
@@ -6584,7 +6600,7 @@ ListTextCmd_11:
         lda     (z4f)
         cmp     #$ff
         beq     @6593
-        cmp     #ATTACK::FIRST_GENJU
+        cmp     #MAGIC_EX::END
         bcc     @6593
         rts
 @6593:  lda     #3
@@ -6664,8 +6680,8 @@ ListTextCmd_0f:
         bne     @65a8
         lda     #MAGIC_NAME::ITEM_SIZE
         jmp     DrawBlankListItem
-@65a8:  cmp     #ATTACK::FIRST_GENJU
-        bcc     @65e8
+@65a8:  cmp     #MAGIC_EX::END          ; spells, incl. the advance spells $36-$38
+        bcc     @65e8                   ; (the battle magic list is the only user)
 .if LANG_EN
 
 ; draw attack name
@@ -7150,7 +7166,7 @@ DrawCharSlot1Info:
 ; character 2
 
 DrawCharSlot2Info:
-@67f2:  ldx     #$2ece
+@67f2:  ldx     #near wCharGfxDataBuf + 1 * wCharGfxDataBuf::ITEM_SIZE
         lda     #1
         bra     _6805
 
@@ -7159,7 +7175,7 @@ DrawCharSlot2Info:
 ; character 3
 
 DrawCharSlot3Info:
-@67f9:  ldx     #$2eee
+@67f9:  ldx     #near wCharGfxDataBuf + 2 * wCharGfxDataBuf::ITEM_SIZE
         lda     #2
         bra     _6805
 
@@ -7168,7 +7184,7 @@ DrawCharSlot3Info:
 ; character 4
 
 DrawCharSlot4Info:
-@6800:  ldx     #$2f0e
+@6800:  ldx     #near wCharGfxDataBuf + 3 * wCharGfxDataBuf::ITEM_SIZE
         lda     #3
 ; fall through
 

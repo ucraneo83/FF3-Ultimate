@@ -665,7 +665,7 @@ RandLore:
         pha
         longa_clc
         lda     near w7e302c,y
-        adc     #$00d8
+        adc     #MAGIC_EX::BTL_SLOTS * 4        ; lores follow the 58 spell slots
         sta     $ee
         shorta
         pla
@@ -693,7 +693,7 @@ RandMagic:
         shorta
         pla
         xba
-        lda     #$d8
+        lda     #MAGIC_EX::BTL_SLOTS * 4        ; 58 spell slots (incl. advance spells)
 _0534:  phx
         phy
         tay

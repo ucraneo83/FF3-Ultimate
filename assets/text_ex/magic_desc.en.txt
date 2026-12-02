@@ -1,0 +1,9 @@
+
+#text:FLOOD
+Water-elemental attack{n}on all enemies{0}
+
+#text:GRAVIJA
+Cuts all enemies' HP by 7/8{0}
+
+#text:VALOR
+Next physical hit does{n}triple damage{0}

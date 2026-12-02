@@ -724,7 +724,7 @@ CalcMagicOrder:
         ldx     #$9d89
         stx     hWMADDL
 .if LANG_EN
-        ldx     #$0036
+        ldx     #MAGIC_EX::BTL_SLOTS    ; 57 spells (incl. the advance spells) + 1 empty
 .else
         ldx     #$003c
 .endif
@@ -805,7 +805,26 @@ _c34f61:
         iny
         dec     ze0
         bne     @4f7b
-.if !LANG_EN
+.if LANG_EN
+; FF6 Advance spells: flood and gravija after the black magic, valor after the
+; effect magic (same order as SpellExOrderPos_ext in battle)
+        cmp     #ATTACK::FIRST_EFFECT_MAGIC
+        beq     @black_ex
+        cmp     #ATTACK::FIRST_WHITE_MAGIC
+        bne     @done
+        lda     #MAGIC_EX::VALOR
+        bra     @add
+@black_ex:
+        lda     #MAGIC_EX::FLOOD
+        tyx
+        sta     $7e9d89,x
+        iny
+        inc
+@add:   tyx
+        sta     $7e9d89,x
+        iny
+@done:
+.else
         iny3
 .endif
         rts
@@ -996,7 +1015,12 @@ GetMagicLearnPct:
         lda     0,y
         cmp     #CHAR_PROP::GOGO
         beq     @50c5
-@50ae:  sta     hWRMPYA
+@50ae:  pha
+        lda     ze0
+        cmp     #MAGIC_EX::FLOOD
+        bcs     @ex                     ; branch if an advance spell
+        pla
+        sta     hWRMPYA
         lda     #$36
         sta     hWRMPYB
         clr_a
@@ -1006,6 +1030,11 @@ GetMagicLearnPct:
         tax
         shorta
         lda     $1a6e,x
+        rts
+@ex:    xba                             ; B: spell
+        pla
+        xba                             ; A: spell, B: character
+        jsl     SpellExGetLearn_ext     ; (src/ex/spells.asm)
         rts
 
 ; loop through characters in party to get Gogo's learn percentage
@@ -1061,12 +1090,41 @@ GetMagicPropPtr:
 
 ; ------------------------------------------------------------------------------
 
-; [ calculate mp cost ]
+; [ get offset of a spell's data from MagicProp ]
 
-CalcMPCost:
+; A: spell id from the magic list ($36-$38 are the FF6 Advance spells, whose
+;    data is SpellExProp, next to MagicProp: see src/ex/spells.asm)
+; X: offset (out, read with MagicProp+n,x). A is kept.
+
+GetSpellPropOfs:
         pha
         jsr     GetMagicPropPtr
         ldx     hMPYL
+        pla
+        cmp     #MAGIC_EX::FLOOD
+        bcc     @done
+        cmp     #MAGIC_EX::END
+        bcs     @done
+        pha
+        longa
+        txa
+        clc
+        adc     #.loword(SpellExProp - MagicProp - MAGIC_EX::FLOOD * 14)
+        tax
+        shorta
+        pla
+@done:  rts
+
+; ------------------------------------------------------------------------------
+
+; [ calculate mp cost ]
+
+CalcMPCost:
+        jsr     GetSpellPropOfs         ; (advance spells for $36-$38)
+
+; X: offset of the attack data from MagicProp
+CalcMPCostOfs:
+        pha
         lda     f:MagicProp+5,x   ; spell data
         sta     ze0
         pla
@@ -1115,8 +1173,7 @@ CalcMPCost:
         beq     @517b
         cmp     #$12
         beq     @516e
-@5155:  jsr     GetMagicPropPtr
-        ldx     hMPYL
+@5155:  jsr     GetSpellPropOfs
         lda     f:MagicProp+3,x
         and     #$01
         beq     @516c
@@ -1731,7 +1788,11 @@ CalcGenjuMPCost:
         bcs     @ex
         clc
         adc     #ATTACK::FIRST_GENJU
-        jmp     CalcMPCost
+        pha                             ; (not GetSpellPropOfs: ramuh / ifrit /
+        jsr     GetMagicPropPtr         ; shiva share their ids with the
+        ldx     hMPYL                   ; advance spells)
+        pla
+        jmp     CalcMPCostOfs
 @ex:    sec
         sbc     #ATTACK::NUM_GENJU
         tax

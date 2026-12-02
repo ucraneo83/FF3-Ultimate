@@ -628,8 +628,12 @@ GetMPCost:
         bcs     @4f47
         phx
         tax
+        lda     near w7e3a7a       ; command
+        cmp     #BATTLE_CMD::SUMMON
+        beq     @genju      ; esper: the first entry (w7e3084 of ramuh / ifrit /
+                            ; shiva holds the pointers of the advance spells)
         lda     near w7e3084,x     ; pointer to master spell list
-        plx
+@ptr:   plx
         cmp     #$ff
         beq     @4f53       ; return if spell is not in list
         longa
@@ -649,6 +653,8 @@ GetMPCost:
 @4f54:  plp
         plx
         rts
+@genju: lda     #0
+        bra     @ptr
 
 ; ------------------------------------------------------------------------------
 

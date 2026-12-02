@@ -29,6 +29,8 @@ CODE_EXT_INC = 1
 .global GenjuExMP, GenjuExTargetMP_ext, GenjuExChoose_ext
 .global GenjuExLoadProp_ext, GenjuExAnim_ext
 .global SaveExNewGame_ext, SaveExLoad_ext, SaveExSave_ext
+.global SpellExProp, SpellExOrderPos_ext, SpellExGetLearn_ext, SpellExRowLearn_ext
+.global SpellExIncLearn_ext, SpellExNextLearned_ext
 
 ; menu module
 .global OpenMenu_ext, UpdateCtrlBattle_ext, InitCtrl_ext, UpdateCtrlField_ext

@@ -1,0 +1,9 @@
+
+#text:FLOOD
+{black}Flood
+
+#text:GRAVIJA
+{black}Gravja
+
+#text:VALOR
+{effect}Valor

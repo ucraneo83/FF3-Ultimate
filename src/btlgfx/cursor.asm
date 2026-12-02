@@ -2824,7 +2824,7 @@ GetCursorInput:
 
 .if LANG_EN
         @NUM_COLUMNS  = 2
-        @MAX_SCROLL_POS = ATTACK::NUM_MAGIC / @NUM_COLUMNS - 4
+        @MAX_SCROLL_POS = MAGIC_EX::BTL_SLOTS / @NUM_COLUMNS - 4  ; 29 rows
 .else
         @NUM_COLUMNS  = 3
         @MAX_SCROLL_POS = ATTACK::NUM_MAGIC / @NUM_COLUMNS - 4
@@ -3166,7 +3166,7 @@ CheckHasGenju:
 @835d:  lda     z04
         bpl     @837c
         jsr     _c183f7
-        lda     $216b,x
+        lda     near wSpellListLore::Disabled,x
         bmi     @837a
         inc     z94
         lda     near wSpellListLore::AttackID,x

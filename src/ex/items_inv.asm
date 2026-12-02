@@ -390,7 +390,8 @@ Store:  sta     f:$7e0000+ITEM_HI_EQUIP,x
 ; ------------------------------------------------------------------------------
 
 ; battle graphics: item list (wItemList, 5-byte entries) and list text buffer
-BTL_ITEM_LIST = $7e2686                 ; +0 item id, +1 usage flags (bit 0 = 9th bit)
+BTL_ITEM_LIST = wItemList               ; +0 item id, +1 usage flags (bit 0 = 9th bit)
+                                        ; (moves with the battle spell lists)
 BTL_LIST_TEXT = $7e5755                 ; one row of list text (ItemListText template)
 
 ; [ battle list text command $07: ITEM_HI_CUR = 1 ]

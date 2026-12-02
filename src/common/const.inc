@@ -1027,6 +1027,21 @@ SPELL_EX_LEARN = SAVE_EX_LIVE + $10     ; 12 chars x 3: learn % of spells $36-$3
         COUNT                           ;= 31 espers in total
 .endenum
 
+; FF6 Advance spells (see src/ex/spells.asm). They share their ids with the
+; ramuh / ifrit / shiva summon attacks: in battle the command tells them apart
+; (MAGIC / X_MAGIC: the spell, SUMMON: the esper)
+.enum MAGIC_EX
+        FLOOD = ATTACK::FIRST_GENJU     ;= $36 black
+        GRAVIJA                         ;= $37 black
+        VALOR                           ;= $38 effect
+        END                             ;= $39 = number of spells
+        COUNT = END - FLOOD             ;= 3
+
+; spell slots in each battle spell list (an even number for rows of 2: the
+; last one stays empty)
+        BTL_SLOTS = END + 1             ;= 58
+.endenum
+
 ; ------------------------------------------------------------------------------
 
 ; genju bonus ids
@@ -2076,6 +2091,7 @@ CHAR_PROP_FIXED_EQUIP                   = %00010000
         ATTACK_SPECIAL_EFFECT_88                                        ;= 88
         ATTACK_SPECIAL_EFFECT_89                                        ;= 89 (gba: unknown)
         EXCALIPOOR                                                      ;= 90 (gba: 1 damage)
+        VALOR                                                           ;= 91 (gba: next physical hit x3)
 
         COUNT
         NONE = $ff

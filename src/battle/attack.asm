@@ -739,7 +739,13 @@ ShowAttackName:
 ShowAttackName_00:
 ShowAttackName_04:
 @3687:  lda     zb6         ; spell/attack index
-        rts
+        jsr     CheckSpellEx
+        bcc     @3689       ; branch if not an advance spell
+        pha
+        lda     #$06        ; attack name type 6 (graphics): advance spell name
+        sta     near w7e3a29
+        pla
+@3689:  rts
 
 ; ------------------------------------------------------------------------------
 

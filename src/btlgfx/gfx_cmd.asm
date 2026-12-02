@@ -972,9 +972,10 @@ anim_window_put_big_init:
 ; 3: ???
 ; 4: swdtech
 ; 5: command
+; 6: ff6 advance spell $36-$38 (MAGIC / X_MAGIC; $0f would show the esper)
 
 _c197a1:
-@97a1:  .byte   $0f,$0e,$80,$00,$81,$0c
+@97a1:  .byte   $0f,$0e,$80,$00,$81,$0c,$0d
 
 ; ------------------------------------------------------------------------------
 

@@ -30,7 +30,9 @@
                 ram_byte Disabled
                 ram_byte Flags
         end_ram_array
-        ram_array wSpellList, 4, 4 * (1 + 54 + 24)
+; esper, then 58 spell slots (57 spells incl. the FF6 Advance spells $36-$38,
+; and an empty slot to fill the last row of 2), then 24 lores
+        ram_array wSpellList, 4, 4 * (1 + MAGIC_EX::BTL_SLOTS + 24)
                 ram_byte AttackID
                 ram_byte Disabled
                 ram_byte Flags
@@ -39,7 +41,7 @@
 
         .define wSpellListGenju wSpellList
         .define wSpellListMagic 4 + wSpellListGenju
-        .define wSpellListLore 54 * 4 + wSpellListMagic
+        .define wSpellListLore MAGIC_EX::BTL_SLOTS * 4 + wSpellListMagic
 
 ; known rages
         ram_res 256, wRageList
@@ -191,6 +193,16 @@
 
 ; h-flip for controlled/confused targets
         ram_word w7e2f53
+
+; master spell + lore list (battle init only; replaces w7e3034 / w7e306a,
+; which have no room for 57 spells)
+        ram_res MAGIC_EX::BTL_SLOTS + 24, wMasterSpellList
+
+; valor (ff6 advance spell): the combatant's next physical hit does triple
+; damage; one word per combatant (indexed like wTargetMask), cleared at battle
+; start and at death
+        VALOR_FLAG_SIZE = 20
+        ram_res VALOR_FLAG_SIZE, wValorFlag
 
         .assert _ram_offset <= $7e3000, error, "Insufficient common battle WRAM"
 

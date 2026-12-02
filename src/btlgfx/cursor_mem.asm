@@ -54,11 +54,11 @@ SaveCharCursorMem:
 LoadCursorMem:
         lda     near wCharGfxDataBuf::CharID
         sta     near w7e896b
-        lda     $2ee6
+        lda     near wCharGfxDataBuf::_1::CharID
         sta     near w7e896b+1
-        lda     $2f06
+        lda     near wCharGfxDataBuf::_2::CharID
         sta     near w7e896b+2
-        lda     $2f26
+        lda     near wCharGfxDataBuf::_3::CharID
         sta     near w7e896b+3
         ldx     #$0280
         stx     $10
