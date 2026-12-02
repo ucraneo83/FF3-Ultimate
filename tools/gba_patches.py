@@ -18,6 +18,13 @@ TABLES = [
     ("MonsterProp", 0x0F0000, 0x73798A, 384 * 32),
 ]
 
+# byte ranges that are not changes: the GBA puts its 3 new spells at magic
+# $36-$38 and moves ramuh, ifrit and shiva (unchanged) to $100-$102, while the
+# snes keeps the espers at $36+ (summon attack = $36 + esper)
+SKIP = {
+    "MagicProp": [(0x36 * 14, 0x39 * 14)],
+}
+
 
 def make(snes_path, gba_path, out_path):
     s = open(snes_path, "rb").read()
@@ -25,6 +32,8 @@ def make(snes_path, gba_path, out_path):
     lines = []
     for sym, so, go, n in TABLES:
         for i in range(n):
+            if any(a <= i < b for a, b in SKIP.get(sym, [])):
+                continue
             if s[so + i] != g[go + i]:
                 lines.append(f"{sym} {i} {s[so + i]:02x} {g[go + i]:02x}")
     open(out_path, "w").write("\n".join(lines) + "\n")
