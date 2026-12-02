@@ -1,13 +1,16 @@
 -- New monster battle (debug ROM): patch battle formation 0 so its first
 -- monster is MONSTER (hex, e.g. 19F = Kaiser Dragon), start the battle,
 -- screenshot it and log the monster's battle stats; let the battle run.
--- Env: BOOT_OUT, MONSTER, FORMATIONS (ROM offset of BattleMonsters), FRAMES.
+-- Env: BOOT_OUT, MONSTER, FORMATIONS (ROM offset of BattleMonsters), FRAMES,
+-- MOLD (vram map, 6 = single 16x16 monster) and POS (slot 0 position byte).
 local dir = os.getenv("BOOT_OUT") or "/tmp"
 local W = emu.memType.snesWorkRam
 local ROM = emu.memType.snesPrgRom
 local mon = tonumber(os.getenv("MONSTER") or "19F", 16)
 local form = tonumber(os.getenv("FORMATIONS") or "0F2000", 16)
 local total = tonumber(os.getenv("FRAMES") or "2400")
+local mold = os.getenv("MOLD") and tonumber(os.getenv("MOLD"), 16)   -- e.g. 6 for big monsters
+local pos = tonumber(os.getenv("POS") or "00", 16)
 local frame = 0
 local log = io.open(dir .. "/new_monster_log.txt", "w")
 emu.addEventCallback(function()
@@ -17,6 +20,12 @@ emu.addEventCallback(function()
     local top = emu.read(form + 14, ROM)
     if mon >= 0x100 then top = top | 1 else top = top & 0xFE end
     emu.write(form + 14, top, ROM)
+    if mold then
+      -- vram map (high nibble of byte 0; 6 = one 16x16 slot), only slot 0 present, position
+      emu.write(form, (emu.read(form, ROM) & 0x0F) | (mold << 4), ROM)
+      emu.write(form + 1, (emu.read(form + 1, ROM) & 0xC0) | 1, ROM)
+      emu.write(form + 8, pos, ROM)
+    end
     log:write(string.format("formation 0 patched: monster %03X (bytes %02X .. top %02X)\n", mon,
       emu.read(form + 2, ROM), emu.read(form + 14, ROM)))
   elseif frame == 242 then

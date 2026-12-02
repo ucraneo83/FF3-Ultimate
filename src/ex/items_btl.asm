@@ -164,3 +164,50 @@ Zero:   lda     #0
         rtl
 .endproc
         .a8
+
+; ------------------------------------------------------------------------------
+
+; [ add monster graphics offset ] (replaces btlgfx AddMonsterGfxOffset)
+
+; 4-6: graphics index * 8 (24-bit), w7e81a8: graphics index
+; index < 000: snes sprite, offset from MonsterGfx
+; index >= 000: ff6 advance sprite, 32-byte tile index from MonsterGfxEx
+; (MonsterGfxEx never crosses a bank, so no carry into the bank byte)
+
+.import MonsterGfx, MonsterGfxEx
+
+.proc AddMonsterGfxOffset_ext
+        .a8
+        lda     f:$7e81a9               ; high byte of graphics index
+        cmp     #$70
+        bcs     @advance
+        lda     $64
+        clc
+        adc     #<MonsterGfx
+        sta     $64
+        lda     $65
+        adc     #>MonsterGfx
+        sta     $65
+        lda     $66
+        adc     #^MonsterGfx
+        sta     $66
+        rtl
+@advance:
+        rep     #$20
+        .a16
+        lda     f:$7e81a8
+        and     #$0fff                  ; tile index
+        asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     #.loword(MonsterGfxEx)
+        sta     $64
+        sep     #$20
+        .a8
+        lda     #^MonsterGfxEx
+        sta     $66
+        rtl
+.endproc

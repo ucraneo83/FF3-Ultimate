@@ -464,16 +464,7 @@ LoadMonsterGfxProp:
 ; [ add monster graphics offset ]
 
 AddMonsterGfxOffset:
-@210b:  lda     z64
-        clc
-        adc     #<MonsterGfx
-        sta     z64
-        lda     z64 + 1
-        adc     #>MonsterGfx
-        sta     z64 + 1
-        lda     z64_B
-        adc     #^MonsterGfx
-        sta     z64_B
+@210b:  jsl     AddMonsterGfxOffset_ext ; ids $7000+ = ff6 advance sprites
         rts
 
 ; ------------------------------------------------------------------------------

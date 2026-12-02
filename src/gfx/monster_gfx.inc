@@ -2,7 +2,7 @@
 .ifndef MONSTER_GFX_INC
 MONSTER_GFX_INC = 1
 
-.global MonsterGfx, MonsterGfxProp, MonsterPal, MonsterStencil
+.global MonsterGfx, MonsterGfxProp, MonsterPal, MonsterStencil, MonsterGfxEx
 
 ; ------------------------------------------------------------------------------
 

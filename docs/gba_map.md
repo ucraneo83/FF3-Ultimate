@@ -103,3 +103,25 @@ not compared; spells $36-$38 were redefined by Advance but have no names yet.
 Thumb accessor functions with literal-pool pointers to these tables are at
 ~0xF5200-0xF5640 (e.g. item table referenced as 0x0862CC40 at 0xF53AC/0xF5420).
 Their bounds checks give the table sizes (next step: disassemble).
+
+## Monster graphics (FF6 Advance USA)
+
+| What | GBA offset | Format |
+|---|---|---|
+| Header | 0x6E7000 | u16 entry count (459), u16 palette offset from 0x6E7004 |
+| Graphics entries | 0x6E7004 | 6 bytes: u16 gfx offset/16 from 0x58FF64; u16 palette field (bit 0 = 16x16 stencil, bit 1 = 8 colours, bits 4-15 = palette byte offset); u16 stencil offset from 0x6EAA90 |
+| Tiles | 0x58FF64 | 4bpp linear, only the tiles the stencil marks, row by row (same order as SNES) |
+| Stencils | 0x6EAA90 | small: 8 bytes as SNES; large: 16 little-endian halfwords (bit 15 = leftmost), i.e. SNES bytes swapped |
+| Palettes | 0x6E7004 + header offset | BGR555, brightened per channel vs SNES (colour 1 forced to black) |
+
+Entries 0-383 = SNES monsters, 384-415 = espers/special (same as SNES),
+416-419 = the four new espers, 420+ = new monsters ($180 + k -> entry 420 + k).
+372 of 384 SNES sprites are byte-identical after format conversion.
+
+The SNES build (tools/gba_monster_gfx.py -> src/gfx/monster_gfx_advance.inc):
+35 new monsters reuse an SNES sprite with a new palette; Kaiser Dragon,
+Gilgamesh, Gigantuar and Leviathan get new sprites in segment monster_gfx_ex
+(bank F1, ids $7000+ = 32-byte tile index, see AddMonsterGfxOffset_ext).
+31 palettes (brightening reversed with the inverse of the measured curve),
+1 small and 5 large stencils are appended to the SNES tables. Big monsters
+need a formation with vram map 6 (one 16x16 slot).
