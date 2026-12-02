@@ -115,7 +115,17 @@ Their bounds checks give the table sizes (next step: disassemble).
 | Palettes | 0x6E7004 + header offset | BGR555, brightened per channel vs SNES (colour 1 forced to black) |
 
 Entries 0-383 = SNES monsters, 384-415 = espers/special (same as SNES),
-416-419 = the four new espers, 420+ = new monsters ($180 + k -> entry 420 + k).
+416-419 = exact duplicates of entries 420-423 (Gilgamesh/Gigantuar/Leviathan/
+Glutturn_1's own gfx+stencil, byte for byte), 420+ = new monsters ($180 + k ->
+entry 420 + k). No separate "new esper icon" art exists: when the esper system
+is built, the Advance esper name list (GBA 0x79c570, 8 bytes/entry, 31 entries:
+Ramuh..Phoenix = ids 0-26 matching SNES's 27, then 27=Leviathan, 28=Cactuar,
+29=Diabolos, 30=Gilgamesh) should just reuse monster entries 420/421/422/423 as
+those 4 new espers' icons (same convention as IFRIT_BOSS/ESPER already does for
+the original 27: a monster-sized sprite entry, not a separate smaller icon).
+Identity of which new monster matches which new esper name is not yet confirmed
+(Cactuar/Diabolos don't obviously match Gigantuar/Glutturn thematically; needs
+the real esper-id -> gfx-index link, not found yet, before wiring this up).
 372 of 384 SNES sprites are byte-identical after format conversion.
 
 The SNES build (tools/gba_monster_gfx.py -> src/gfx/monster_gfx_advance.inc):
