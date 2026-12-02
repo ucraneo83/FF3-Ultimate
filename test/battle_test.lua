@@ -70,6 +70,13 @@ emu.addEventCallback(function()
   elseif state == "field" and frame - fieldFrame == 180 then
     emu.write(0x11E0, group & 0xFF, WRAM); emu.write(0x11E1, group >> 8, WRAM)
     emu.write(0x11E2, bg & 0xFF, WRAM);    emu.write(0x11E3, 0, WRAM)
+    local cs = os.getenv("CMDSET")              -- window | short: bit 7 of $1d4d
+    if cs then
+      local v = emu.read(0x1D4D, WRAM)
+      if cs == "short" then v = v | 0x80 else v = v & 0x7F end
+      emu.write(0x1D4D, v, WRAM)
+      note(string.format("command setting %s ($1d4d=%02X)", cs, v))
+    end
     emu.write(0x56, 1, WRAM)
     state = "battle"; battleFrame = frame
     note(string.format("battle triggered: group=%03X bg=%02X test=%s", group, bg, test))

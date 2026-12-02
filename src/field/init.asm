@@ -254,6 +254,8 @@ Loop:   lda     $1600,y                 ; actor
         clr_ay
         sty     $1dc7                   ; clear save count
         stz     $1d54                   ; reset controller to default
+        lda     #%00101010              ; config defaults of a new game: window
+        sta     $1d4d                   ; commands, wait mode, speeds 3
         stz     $1d4e                   ; clear config settings
         stz     $1d4f
         sty     $1860                   ; clear gil
