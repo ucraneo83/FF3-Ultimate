@@ -84,6 +84,20 @@ Tool: build/gba_names.py.
   weapons is not found yet (its battle code is recompiled 65816; the table
   is read at 0x080D3C2C).
 
+## Applying Advance's changes to existing data
+
+`tools/gba_patches.py make` diffs the SNES and GBA copies of ItemProp,
+MagicProp, CharProp and MonsterProp (the 384 original monsters) into
+`assets/gba_patches.txt` (80 byte patches); the Makefile applies them after
+linking (`apply`, which checks the old byte). Everything else compared
+(Genju, battle commands, colosseum, natural magic, level-up exp, shops,
+monster items/control/sketch/rage) is identical. The only changed AI script
+is Kefka at the esper gate (edited in src/battle/ai_script.asm).
+
+Not covered yet: the chest table differs a lot but my offset for it in the
+GBA ROM is unverified (0x62B2BC); battle formations and event scripts were
+not compared; spells $36-$38 were redefined by Advance but have no names yet.
+
 ## Code references
 
 Thumb accessor functions with literal-pool pointers to these tables are at

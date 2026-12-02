@@ -7594,7 +7594,7 @@ ai_script KEFKA_ESPER_GATE
                 end_if
         attack POISON, FIRA, DISCHORD
         wait
-        attack BATTLE, BATTLE, SPECIAL
+        attack BATTLE, BATTLE, BATTLE           ; ff6 advance: was BATTLE, BATTLE, SPECIAL
         wait
         attack BATTLE, RASP, SLOW
         end

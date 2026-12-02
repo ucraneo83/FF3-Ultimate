@@ -86,6 +86,7 @@ $(ROM_PATH): cfg/ff6-$(LANG).cfg mml localized lz text monster_gfx spc $(OBJ_FIL
 	$(ASM) --bin-include-dir $(TEMP_LZ_DIR) $(CUTSCENE_LZ_ASM) -o $(CUTSCENE_LZ).o
 	$(LINK) $(LINKFLAGS) --dbgfile $(@:sfc=dbg) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES) $(CUTSCENE_LZ).o
 	@rm -rf $(TEMP_LZ_DIR)
+	$(PYTHON) tools/gba_patches.py apply $@ $(@:sfc=dbg) assets/gba_patches.txt
 	$(PYTHON) tools/fix_checksum.py $@
 
 # make all versions
