@@ -1,0 +1,614 @@
+#!/usr/bin/env python3
+"""Import FF6 Advance (GBA) text into SNES text files.
+
+Usage: python3 -I tools/gba_text_import.py <ff6 advance.gba> [name...]
+
+Scope (decided 2026-12-02): the port keeps the SNES text for everything the SNES game
+has; only the FF6 Advance-exclusive entries (the ones assets/text_ex appends: new items,
+spells, monsters...) get their GBA text. With no list names, the EXCLUSIVE lists are
+imported in that mode. --all imports whole lists instead (the earlier full-script
+experiment; its dialogue needs more ROM space than the SNES layout has).
+
+For each list <name>, reads the SNES list (assets/text/<name>.en.txt plus
+assets/text_ex/<name>.en.txt, merged) for its headers and labels, replaces the
+entries with the GBA string of the same index (converted to SNES escapes, names
+shortened to the SNES field size) and writes assets/text_gba/<name>.en.txt.
+The Makefile prefers that file over the SNES list (see tools/merge_text_ex.py).
+
+The output is game text from the user's own ROM: it is not tracked by git.
+"""
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+sys.path.insert(0, HERE)
+
+import gba_short_names  # noqa: E402
+import gba_text  # noqa: E402
+from snes_text_width import line_width  # noqa: E402
+
+# list name -> GBA index of entry 0, kind, options
+LISTS = {
+    "monster_dlg": dict(base=3685, kind="msg"),
+    # battle event dialogue goes in the bottom dialogue window, except the entries the
+    # battle event scripts show in the top window ("battle_dlg ..., TOP")
+    "battle_dlg": dict(base=4014, kind="msg", window="bottom",
+                       top={"SABIN_INTRO_9", "BATTLE_DLG_223", "BATTLE_DLG_224",
+                            "BATTLE_DLG_226"}),
+    "attack_msg": dict(base=4270, kind="msg"),
+    "monster_special_name": dict(base=3262, kind="name",
+                                 short=gba_short_names.MONSTER_SPECIAL_NAME),
+    # SNES field size kept: longer GBA names use the short forms in gba_short_names
+    "monster_name": dict(base=5670, kind="name", short=gba_short_names.MONSTER_NAME),
+    "magic_name": dict(base=5101, kind="name", short=gba_short_names.MAGIC_NAME),
+    # the GBA list starts at Siren; Ramuh/Ifrit/Shiva keep their (same) SNES names,
+    # the 4 GBA-only espers come from assets/text_ex
+    "genju_name": dict(base=5155, kind="name", keep={0, 1, 2}, count=27,
+                       short=gba_short_names.GENJU_NAME),
+    "genju_attack_name": dict(base=5357, kind="name", count=27,
+                              short=gba_short_names.GENJU_ATTACK_NAME),
+    "item_name": dict(base=4558, kind="name", short=gba_short_names.ITEM_NAME),
+    "attack_name": dict(base=5182, kind="name", short=gba_short_names.ATTACK_NAME),
+    "bushido_name": dict(base=5093, kind="name", count=8),
+    "dance_name": dict(base=5384, kind="name", count=8, short=gba_short_names.DANCE_NAME),
+    "battle_cmd_name": dict(base=5581, kind="name", short=gba_short_names.BATTLE_CMD_NAME),
+    # not in the GBA text bank: a table of 6-byte names (A=$20 encoding) at 0x799e8e;
+    # it has 7 extra empty entries before the Kefkas (SNES entry 34 = GBA 41) and ends
+    # at GBA 63; SNES 57-63 repeat SNES 50-56 (Reiker...Ho), which are GBA 57-63
+    "char_name": dict(kind="fixed", offset=0x799E8E, size=6,
+                      index=lambda k: k if k < 34 else k + 7 if k < 57 else k),
+}
+
+
+LISTS["dlg"] = dict(base=0, kind="dlg")
+# menu text bank (gba_text.MENU_BANK): descriptions re-wrapped to the SNES window
+# (<lines> lines of DESC_WIDTH px), names; GBA-only entries without text there keep text_ex
+LISTS.update({
+    "item_desc": dict(bank="menu", base=1529, kind="desc", lines=2),
+    "magic_desc": dict(bank="menu", base=1800, kind="desc", lines=2, count=54),
+    "lore_desc": dict(bank="menu", base=1505, kind="desc", lines=2),
+    "bushido_desc": dict(bank="menu", base=1854, kind="desc", lines=2),
+    "blitz_desc": dict(bank="menu", base=1862, kind="desc", lines=2),
+    "rare_item_desc": dict(bank="menu", base=1870, kind="desc", lines=2),
+    "genju_attack_desc": dict(bank="menu", base=1892, kind="desc", lines=2, count=27),
+    "genju_bonus_desc": dict(bank="menu", base=1481, kind="desc", lines=1),
+    # the SNES list has 4 Fish slots (fresh .. rotten), the GBA one
+    "rare_item_name": dict(bank="menu", base=1462, kind="name",
+                           index=lambda k: k if k < 2 else 2 if k < 6 else k - 3,
+                           short=gba_short_names.RARE_ITEM_NAME),
+    "status_name": dict(bank="menu", base=1924, kind="name"),
+    "genju_bonus_name": dict(bank="menu", base=1956, kind="name",
+                             short=gba_short_names.GENJU_BONUS_NAME),
+    "map_title": dict(base=5474, kind="title"),
+})
+# lists with FF6 Advance-exclusive entries that have GBA text (imported by default, new
+# entries only). new_base: GBA index of the first new entry when the GBA keeps its new
+# entries apart from the SNES-equivalent ones (menu bank 2648-2661: new spells/espers)
+EXCLUSIVE = ["item_name", "item_desc", "magic_name", "magic_desc", "monster_name",
+             "monster_special_name", "genju_attack_name", "genju_attack_desc"]
+LISTS["magic_desc"].update(new_base=2655, count=99)
+# the GBA prefixes each esper attack description with its name ("Tidal Wave:{09D}..."),
+# which the SNES descriptions don't; Gilgamesh's attack is "???" in the GBA menus, so its
+# name stays the text_ex one (keep)
+LISTS["genju_attack_desc"].update(new_base=2658, count=99, strip_name=True)
+LISTS["genju_attack_name"].update(new_base=5392, count=99, keep={30})
+NEW_ONLY = True
+DESC_WIDTH = 223
+MENU_CODES = {"09D": " ", "0A1": "``"}
+
+# field dialogue window: text from x=4, the engine wraps words past x=224 and starts
+# a new page (after a keypress) when its 4 lines are full
+DLG_LINE = 220
+# GBA wait/key timers take a number code {140}+n; SNES {wait:b}/{key:b} count b/4 s.
+# Matching opera lines give SNES ~ 0.75 n for waits; timed keys are lengthened (the
+# SNES intro lines use {key:24} where the GBA has n=12) since a keypress skips them.
+DLG_WAIT = 0.75
+DLG_KEY = 2.0
+# GBA dialogue that explains GBA controls: keep the SNES text (SNES buttons)
+DLG_GBA_CONTROLS = re.compile(r"\{24[5-9]\}|Button|\bSelect\b|\bStart\b| L | R |L and R|R and L")
+
+
+def gil_to_gp(text):
+    """The port keeps the SNES currency name: GBA "gil"/"Gil" -> "GP" (Gilgamesh untouched)."""
+    return re.sub(r"\b[Gg]il\b", "GP", text)
+
+
+DLG_MAX_X = 0xE0      # field text engine: new line when x + word width >= $e0 (x starts at 4)
+
+
+def dlg_lines(page):
+    """Lines the field engine needs for a page (word-wraps like UpdateDlgTextOneLine)."""
+    lines = 0
+    space = line_width(" ")
+    for seg in page.split("{n}"):
+        lines += 1
+        x = 4
+        for word in seg.split(" "):
+            w = line_width(word)
+            if x > 4 and x + w >= DLG_MAX_X:
+                lines += 1
+                x = 4
+            x += w + space
+    return lines
+
+
+def dlg_balance_page(page):
+    """Split a page that wraps past 4 lines with {page} at the sentence end (else comma)
+    that balances the two parts, so the engine's auto page doesn't strand a word or two."""
+    if dlg_lines(page) <= 4 or "{choice}" in page or "{tab:" in page:
+        return page
+    for pat in (r"(?<=[.!?_]) |(?<=[.!?_]'') ", r"(?<=,) ", r"(?<=[^ ]) (?=[^ {])"):
+        best = None
+        for m in re.finditer(pat, page):
+            a, b = page[:m.start()], page[m.end():]
+            la, lb = dlg_lines(a), dlg_lines(b.replace("{0}", ""))
+            if la > 4:
+                continue
+            key = (max(la, min(lb, 4)), -la)
+            if best is None or key < best[0]:
+                best = (key, a, b)
+        if best:
+            return best[1] + "{page}" + dlg_balance_page(best[2])
+    return page
+
+
+def dlg_too_wide(line):
+    return 4 + line_width(line.replace("{0}", "").rstrip()) >= DLG_MAX_X
+
+
+def dlg_join_page(page):
+    """GBA line breaks are for its wider window: on a page with a line too wide for the
+    SNES one, join the breaks that fall mid-sentence and let the engine word-wrap."""
+    lines = page.split("{n}")
+    if not any(dlg_too_wide(ln) for ln in lines):
+        return page
+    out = [lines[0]]
+    for ln in lines[1:]:
+        prev = out[-1]
+        plain = not re.match(r" |\{tab:|\{choice\}", ln) and "{choice}" not in prev and "{tab:" not in prev
+        if plain and prev and not re.search(r"[.!?_:)]('')?(\{[a-z:0-9]+\})*$", prev):
+            out[-1] = prev.rstrip() + " " + ln.lstrip()
+        else:
+            out.append(ln)
+    return "{n}".join(out)
+
+
+def dlg_balance(text):
+    """Fix the layout of a converted dlg entry for the SNES window; raises DlgTooLong
+    when a choice line doesn't fit (choices can't wrap)."""
+    for ln in re.split(r"\{n\}|\{page\}", text):
+        if "{choice}" in ln and dlg_too_wide(ln):
+            raise DlgTooLong(ln)
+    return "{page}".join(dlg_balance_page(dlg_join_page(p)) for p in text.split("{page}"))
+
+
+def dlg_convert(text, where):
+    """GBA field dialogue -> SNES dlg escapes (soft line breaks left to the engine)."""
+    text = gil_to_gp(text)
+    toks = re.findall(r"\{[0-9A-F]{3}\}|.", text)
+    centered = "{140}" in text
+    out = []          # list of lines; each line a list of strings
+    line = []
+    lines = [line]
+    quote_open = False
+    i = 0
+
+    def num(j):
+        if j < len(toks) and re.fullmatch(r"\{[0-9A-F]{3}\}", toks[j]):
+            v = int(toks[j][1:-1], 16) - 0x140
+            if 0 <= v < 0x200:
+                return v
+        raise ValueError(f"{where}: timer code without a number in {text!r}")
+
+    def newline(hard):
+        nonlocal line
+        line = []
+        lines.append(line)
+        if hard:
+            lines[-2].append("{n}")
+        else:
+            lines[-2].append("{soft}")
+
+    while i < len(toks):
+        t = toks[i]
+        i += 1
+        if not t.startswith("{"):
+            if t == '"':
+                prev = "".join(line)[-1:]
+                if quote_open or (prev and prev not in " ({}"):
+                    line.append("''")
+                    quote_open = False
+                else:
+                    line.append("``")
+                    quote_open = True
+            else:
+                line.append(ASCII_FIX.get(t, t))
+            continue
+        c = int(t[1:-1], 16)
+        if c == 0x10E:
+            newline(False)
+        elif c == 0x10F:
+            break
+        elif 0x110 <= c <= 0x126 or c in (0x137, 0x13F, 0x142, 0x143):
+            pass  # speaker tags, window/style codes: no SNES equivalent needed
+        elif 0x127 <= c <= 0x134:
+            line.append("{%s}" % CHAR_NAMES[c - 0x127])
+        elif c == 0x135:
+            line.append("{wait}")
+        elif c == 0x136:
+            n = num(i)
+            i += 1
+            if n >= 0x100:      # {243}: end of a prologue screen (SNES: long wait + key)
+                line.append("{wait:255}{key}")
+            else:
+                line.append("{wait:%d}" % max(1, min(255, round(n * DLG_WAIT))))
+        elif c == 0x13A:
+            line.append("{key:%d}{key}" % max(1, min(255, round(num(i) * DLG_KEY))))
+            i += 1
+        elif c in (0x138, 0x13E):
+            line.append("{page}")
+            line = []
+            lines.append(line)
+            if i < len(toks) and toks[i] == "{10E}":
+                i += 1
+        elif c == 0x139:
+            line.append("{choice}")
+        elif c == 0x13B:
+            line.append("{gp}")
+        elif c == 0x13C:
+            line.append("{item}")
+        elif c == 0x13D:
+            line.append("{spell}")
+        elif c == 0x140:
+            line.append("{center}")
+        elif c == 0x244:
+            line.append("--")
+        elif c == 0x25E:
+            line.append("'")
+        elif c == 0x25F:
+            line.append("``")
+            quote_open = True
+        elif c == 0x260:
+            line.append("{note}")
+        elif c == 0x06F:
+            line.append("n")
+        else:
+            raise ValueError(f"{where}: no SNES equivalent for {t} in {text!r}")
+
+    # join lines: GBA soft breaks become spaces unless the next line is a new speaker,
+    # a choice, indented, centered, or follows a pause
+    out = ""
+    for k, ln in enumerate(lines):
+        s = "".join(ln)
+        if s.endswith("{soft}"):
+            body = s[:-6]
+            nxt = "".join(lines[k + 1]) if k + 1 < len(lines) else ""
+            hard = (centered or not body or not nxt or nxt.startswith((" ", "{choice}"))
+                    or re.match(r"(\{[a-z]+\}|[A-Z][\w.' -]{0,18}):", nxt)
+                    or re.search(r"(\{key\}|\{wait(:\d+)?\})$", body))
+            s = body + ("{n}" if hard else " ")
+        out += s
+    out = out.replace("...", "_")
+    out = re.sub(r" +(\{n\}|\{page\})", r"\1", out)
+    if centered:
+        return dlg_center(out, where) + "{0}"
+    return out.replace("{center}", "") + "{0}"
+
+
+class DlgTooLong(Exception):
+    pass
+
+
+def dlg_center(text, where):
+    """Centered GBA text (prologue, opera): lines wider than the SNES window are
+    re-wrapped per page, each line is centered with a {tab:n}. More than 4 lines on a
+    page raises DlgTooLong (the caller keeps the SNES entry)."""
+    width = DLG_LINE - 8
+    pages = []
+    for page in text.split("{page}"):
+        out = []
+        for ln in page.split("{n}"):
+            if "{center}" not in ln:
+                out.append(ln)               # e.g. choices: left as they are
+                continue
+            ln = ln.replace("{center}", "").strip()
+            pieces = [ln] if line_width(ln) <= width else split_balanced(ln, width)
+            for p in pieces:
+                body = re.sub(r"(\{(?:wait|key)[^}]*\})+$", "", p)
+                pad = (DLG_LINE - line_width(body)) // 2 // SPACE_WIDTH
+                out.append(("{tab:%d}" % pad if pad > 0 else "") + p)
+        if len(out) > 4 and "{wait:255}" in page:
+            raise DlgTooLong(where)  # auto-advancing prologue screen: one page only
+        # more than 4 lines: continue on another page (the player presses a key); the
+        # pages are cut from the end so closing choices stay on one page
+        first = len(out) % 4 or 4
+        cuts = [0] + list(range(first, len(out), 4)) + [len(out)]
+        pages.extend("{n}".join(out[a:b]) for a, b in zip(cuts, cuts[1:]))
+    return "{page}".join(pages)
+
+
+SPACE_WIDTH = max(1, line_width(" "))
+
+
+def fixed_name(g, offset, size, i):
+    """Name i of a fixed-length GBA table in the SNES-like encoding; None if empty or
+    a placeholder."""
+    out = ""
+    for c in g[offset + size * i:offset + size * (i + 1)]:
+        if 0x20 <= c < 0x3A:
+            out += chr(c - 0x20 + ord("A"))
+        elif 0x3A <= c < 0x54:
+            out += chr(c - 0x3A + ord("a"))
+        elif 0x54 <= c < 0x5E:
+            out += chr(c - 0x54 + ord("0"))
+        elif c == 0xFF:
+            out += " "
+        else:
+            return None
+    return out.rstrip() or None
+
+# top message window: 28 tiles of large-font text, one line shown at a time, so a
+# {wait} goes before each new line break (it scrolls away after the wait)
+MSG_WIDTH = 224
+# bottom dialogue window (battle events): text from x=24, clipped at x=232 (a line
+# measuring 210 shows whole, 218 is cut); it shows several lines, so no {wait}
+DLG_WIDTH = 210
+
+CHAR_NAMES = ["terra", "locke", "cyan", "shadow", "edgar", "sabin", "celes", "strago",
+              "relm", "setzer", "mog", "gau", "gogo", "umaro"]
+
+# GBA codes (decoded as {XXX}) -> SNES text, for battle messages
+MSG_CODES = {
+    "10E": "{n}", "136": "{wait}", "13A": "{key}", "14B": "{key}",
+    "13E": "", "10F": "",
+    "154": "{var0}", "155": "{var1}",
+    "244": "--", "25E": "'", "06F": "n",
+    "245": "", "246": "Up", "247": "Right", "248": "Down", "249": "Left",
+}
+MSG_VARS = {"144": "{var_char}", "145": "{var_item}", "146": "{var_attack}"}
+for _i, _n in enumerate(CHAR_NAMES):
+    MSG_CODES[f"{0x127 + _i:03X}"] = "{%s}" % _n
+
+# {053}: a special letter only used at the end of "Ipooh" (dropped, the SNES name)
+NAME_CODES = {"06F": "n", "25E": "'", "053": ""}
+
+# ASCII the SNES large/small fonts lack -> replacement
+ASCII_FIX = {"&": "and", "*": "", "[": "(", "]": ")"}
+
+
+def convert(text, kind, where):
+    text = gil_to_gp(text)
+    out = []
+    toks = re.findall(r"\{[0-9A-F]{3}\}|.", text)
+    i = 0
+    quote_open = False
+    while i < len(toks):
+        t = toks[i]
+        i += 1
+        if t.startswith("{"):
+            code = t[1:-1]
+            if kind == "msg" and code == "156" and i < len(toks) and toks[i][1:-1] in MSG_VARS:
+                out.append(MSG_VARS[toks[i][1:-1]])
+                i += 1
+            elif code == "25F":
+                out.append("``")
+                quote_open = True
+            elif kind == "msg" and code in MSG_CODES:
+                out.append(MSG_CODES[code])
+            elif kind == "name" and code in NAME_CODES:
+                out.append(NAME_CODES[code])
+            else:
+                raise ValueError(f"{where}: no SNES equivalent for {t} in {text!r}")
+        elif t == '"':
+            prev = out[-1][-1:] if out else ""
+            if quote_open or (prev and prev not in " ({}"):
+                out.append("''")
+                quote_open = False
+            else:
+                out.append("``")
+                quote_open = True
+        else:
+            out.append(ASCII_FIX.get(t, t))
+    return "".join(out)
+
+
+def reflow(text):
+    """Turn soft line breaks into spaces: a {n} is kept only after a pause ({key}/{wait})
+    or a speaker label ("Wedge:"), the GBA's other breaks were made for its wider window."""
+    parts = text.split("{n}")
+    out = parts[0]
+    for p in parts[1:]:
+        if re.search(r"(\{key\}|\{wait\}|:)$", out) or out.endswith("{n}") or not out:
+            out += "{n}" + p
+        else:
+            out += " " + p
+    return out
+
+
+def split_balanced(line, width):
+    """Split at spaces into the fewest lines <= width, with the widest one as narrow as
+    possible (so "a long sentence" does not leave a single word on its last line)."""
+    words = line.split(" ")
+    n = len(words)
+    # best[i] = (lines, widest, pieces) for words[i:]
+    best = [None] * n + [(0, 0, [])]
+    for i in range(n - 1, -1, -1):
+        for j in range(i + 1, n + 1):
+            piece = " ".join(words[i:j])
+            w = line_width(piece)
+            if w > width and j > i + 1:
+                break
+            rest = best[j]
+            cand = (rest[0] + 1, max(w, rest[1]), [piece] + rest[2])
+            if best[i] is None or cand[:2] < best[i][:2]:
+                best[i] = cand
+    return best[0][2]
+
+
+def wrap(text, width, pause):
+    """Re-wrap each {n}-separated line to at most <width> pixels, breaking at spaces;
+    <pause> is put before each new break (the battle window shows one line at a time)."""
+    lines = []
+    for line in reflow(text).split("{n}"):
+        if line_width(line) <= width:
+            lines.append(line)
+            continue
+        pieces = split_balanced(line, width)
+        lines.extend(p + pause for p in pieces[:-1])
+        lines.append(pieces[-1])
+    return "{n}".join(lines)
+
+
+def snes_list(name):
+    """Merged SNES list as (header lines, [(label line, text)])."""
+    files = [os.path.join(ROOT, "assets", "text", f"{name}.en.txt")]
+    ex = os.path.join(ROOT, "assets", "text_ex", f"{name}.en.txt")
+    if os.path.exists(ex):
+        files.append(ex)
+    merged = subprocess.run([sys.executable, os.path.join(HERE, "merge_text_ex.py")] + files,
+                            check=True, capture_output=True).stdout.decode("utf-8")
+    header, entries, cur = [], [], None
+    for line in merged.split("\n"):
+        if line.startswith("#text"):
+            cur = [line, []]
+            entries.append(cur)
+        elif cur is None:
+            header.append(line)
+        elif line and not line.startswith("#"):
+            cur[1].append(line)
+    return header, [(lbl, "".join(t)) for lbl, t in entries]
+
+
+def desc_convert(raw, lines, where):
+    """Menu-bank description -> SNES desc text wrapped to <lines> lines; None if it doesn't fit."""
+    text = re.sub(r"\{([0-9A-F]{3})\}", lambda m: MENU_CODES[m.group(1)], gil_to_gp(raw))
+    text = re.sub(r" +", " ", "".join(ASCII_FIX.get(c, c) for c in text)).strip()
+    text = re.sub(r'"', "''", text)
+    pieces = [text] if line_width(text) <= DESC_WIDTH else split_balanced(text, DESC_WIDTH)
+    if len(pieces) > lines or any(line_width(p) > DESC_WIDTH for p in pieces):
+        return None
+    return "{n}".join(pieces) + "{0}"
+
+
+def import_list(g, banks, name):
+    cfg = LISTS[name]
+    dec, ptrs, end = banks[cfg.get("bank", "main")]
+    header, entries = snes_list(name)
+    if "item_size" in cfg:
+        header = [f"#item_size:{cfg['item_size']}" if h.startswith("#item_size") else h for h in header]
+    out = header[:]
+    if out and out[-1] != "":
+        out.append("")
+    # entries before the text_ex additions exist in the SNES game: keep them (NEW_ONLY)
+    ex = os.path.join(ROOT, "assets", "text_ex", f"{name}.en.txt")
+    n_new = open(ex).read().count("#text") if os.path.exists(ex) else 0
+    first_new = len(entries) - n_new if NEW_ONLY else 0
+    long_lines = 0
+    item_size = int(next((h.split(":")[1] for h in header if h.startswith("#item_size")), 0))
+    too_long = []
+    for k, (label, old) in enumerate(entries):
+        if k < first_new or k in cfg.get("keep", ()) or k >= cfg.get("count", len(entries)):
+            out.extend([label, old, ""])  # no GBA string for this entry: keep it
+            continue
+        if cfg["kind"] == "dlg":
+            raw = gba_text.decode(g, ptrs[k], dec)
+            if k == 0 or raw.strip() in ("", "{10F}") or DLG_GBA_CONTROLS.search(raw):
+                new = old            # unused, font test or GBA controls: keep SNES
+            else:
+                try:
+                    new = dlg_balance(dlg_convert(raw, f"dlg[{k}]"))
+                except DlgTooLong:
+                    new = old        # centered page needs > 4 lines: keep SNES
+                    too_long.append(f"{k}")
+            out.extend([label, new, ""])
+            continue
+        if cfg["kind"] == "fixed":
+            new = fixed_name(g, cfg["offset"], cfg["size"], cfg["index"](k)) or old
+            out.extend([label, new, ""])
+            continue
+        if "new_base" in cfg and k >= len(entries) - n_new:
+            gi = cfg["new_base"] + k - (len(entries) - n_new)
+        else:
+            gi = cfg["base"] + cfg.get("index", lambda k: k)(k)
+        raw = gba_text.decode(g, ptrs[gi], dec, end)
+        if cfg.get("strip_name") and re.match(r"[^{]{1,20}:[{]09D[}]", raw):
+            raw = raw.split("{09D}", 1)[1]
+        if cfg["kind"] == "desc":
+            new = desc_convert(raw, cfg["lines"], f"{name}[{k}]") if raw.strip() else old
+            if new is None and re.match(r"[^:{]{1,20}:[{]09D[}]", raw):
+                # "Aura Cannon:{09D}Blasts..." -> drop the name the SNES list already shows
+                new = desc_convert(raw.split("{09D}", 1)[1], cfg["lines"], f"{name}[{k}]")
+            if new is None:
+                new = old            # too long for the SNES window: keep SNES
+                too_long.append(f"{k}")
+            out.append(label)
+            out.extend(re.sub(r"(\{n\})", r"\1\n", new).split("\n"))
+            out.append("")
+            continue
+        if cfg["kind"] == "title":
+            new = convert(raw, "msg", f"{name}[{k}]")
+            new = new + "{0}" if new else old
+            out.extend([label, new, ""])
+            continue
+        if cfg["kind"] == "msg":
+            width, pause = MSG_WIDTH, "{wait}"
+            if cfg.get("window") == "bottom" and label[6:] not in cfg["top"]:
+                width, pause = DLG_WIDTH, ""
+            if raw.strip() in ("", "{10F}"):
+                new = old            # GBA slot unused: keep the SNES entry
+            else:
+                new = wrap(convert(raw, "msg", f"{name}[{k}]"), width, pause)
+                if not new.endswith("{0}"):
+                    new += "{0}"
+                long_lines += sum(1 for ln in new.split("{n}") if line_width(ln) > width)
+        else:
+            # SNES names may start with an icon ({black}, {dagger}...): keep it
+            icon = re.match(r"\{[a-z_]+\}", old)
+            icon = icon.group(0) if icon else ""
+            new = convert(raw, "name", f"{name}[{k}]")
+            new = cfg.get("short", {}).get(new, new)
+            if not new:
+                new = old            # GBA slot unused: keep the SNES entry
+            else:
+                if len(new) > item_size - len(icon and "x"):
+                    too_long.append(f"{k}:{new}")
+                new = icon + new
+        out.append(label)
+        # one {n}-separated line per text line, like the SNES files
+        out.extend(re.sub(r"(\{n\})", r"\1\n", new).split("\n") if cfg["kind"] == "msg" else [new])
+        out.append("")
+    if too_long and cfg["kind"] == "desc":
+        print(f"{name}: kept SNES text (GBA text needs more than {cfg['lines']} line(s)): "
+              + " ".join(too_long))
+    elif too_long and cfg["kind"] == "dlg":
+        print(f"{name}: kept SNES text (centered page over 4 lines or choice too wide): "
+              + " ".join(too_long))
+    elif too_long:
+        raise ValueError(f"{name}: longer than {item_size} (add to gba_short_names): "
+                         + " | ".join(too_long))
+    dst = os.path.join(ROOT, "assets", "text_gba", f"{name}.en.txt")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    open(dst, "w", encoding="utf-8").write("\n".join(out))
+    note = f", {long_lines} lines still too wide" if long_lines else ""
+    print(f"{dst}: {len(entries)} entries{note}")
+
+
+def main():
+    g = open(sys.argv[1], "rb").read()
+    banks = {"main": (gba_text.load_table(g), gba_text.strings(g), None),
+             "menu": (gba_text.load_table(g, gba_text.MENU_FONT),
+                      gba_text.strings(g, gba_text.MENU_BANK), gba_text.MENU_END)}
+    global NEW_ONLY
+    args = sys.argv[2:]
+    if "--all" in args:
+        NEW_ONLY = False
+        args = [a for a in args if a != "--all"]
+    for name in args or EXCLUSIVE:
+        import_list(g, banks, name)
+
+
+if __name__ == "__main__":
+    main()

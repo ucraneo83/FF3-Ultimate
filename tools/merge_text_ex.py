@@ -2,12 +2,21 @@
 """Merge a text list with its FF6 Advance additions and write it to stdout.
 
 Usage: merge_text_ex.py assets/text/<name>.<lang>.txt [assets/text_ex/<name>.<lang>.txt]
+                        [assets/text_gba/<name>.<lang>.txt]
 
 The text_ex file is appended to the base file. A line "#truncate:N" in the
 text_ex file first cuts the base list down to its first N "#text" items
 (used to drop the blank padding items some lists end with).
+
+A text_gba file (made by tools/gba_text_import.py from base + text_ex and the
+GBA ROM) is already the complete list: it is written out unchanged.
 """
 import sys
+
+gba = [a for a in sys.argv[2:] if "/text_gba/" in a.replace("\\", "/")]
+if gba:
+    sys.stdout.buffer.write(open(gba[0], "rb").read())
+    sys.exit(0)
 
 base = open(sys.argv[1], "rb").read().split(b"\n")
 ex = open(sys.argv[2], "rb").read().split(b"\n") if len(sys.argv) > 2 else []

@@ -220,9 +220,11 @@ MENU_TEXT_BUILD := $(BUILD_DIR)/assets/text/menu_text.inc
 text: $(TEXT_BIN) $(MENU_TEXT_BUILD)
 
 # assets/text_ex/<name>.$(LANG).txt (new text for advance content) is appended
-# (see tools/merge_text_ex.py)
+# (see tools/merge_text_ex.py); assets/text_gba/<name>.$(LANG).txt, the list
+# imported from the user's FF6 Advance ROM by tools/gba_text_import.py,
+# replaces both when present
 .SECONDEXPANSION:
-$(BUILD_DIR)/assets/text/%.bin: assets/text/%.$(LANG).txt $$(wildcard assets/text_ex/$$*.$(LANG).txt)
+$(BUILD_DIR)/assets/text/%.bin: assets/text/%.$(LANG).txt $$(wildcard assets/text_ex/$$*.$(LANG).txt) $$(wildcard assets/text_gba/$$*.$(LANG).txt)
 	@mkdir -p $(dir $@)
 	$(PYTHON) tools/merge_text_ex.py $^ > $(@:.bin=.merged.txt)
 	$(PYTHON) tools/encode_text.py $(@:.bin=.merged.txt) $@

@@ -18,6 +18,8 @@ pretty/*
 *.sfc
 
 build/
+# FF6 Advance text imported from the user's GBA ROM (tools/gba_text_import.py)
+assets/text_gba/
 vanilla/*
 !vanilla/README.md
 tools/char_table/dte_vanilla.json

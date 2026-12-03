@@ -76,6 +76,13 @@ local function dump()
     for i = 0, tonumber(n) - 1 do s = s .. string.format(" %02X", emu.read(tonumber(a, 16) + i, S)) end
     log:write(s .. "\n")
   end
+  -- PDUMP "offset:len": prg rom bytes (hex rom offsets), to check what was loaded
+  for a, n in string.gmatch(os.getenv("PDUMP") or "", "(%x+):(%d+)") do
+    local s = string.format("[%d] prg %s:", frame, a)
+    for i = 0, tonumber(n) - 1 do
+      s = s .. string.format(" %02X", emu.read(tonumber(a, 16) + i, emu.memType.snesPrgRom)) end
+    log:write(s .. "\n")
+  end
   log:flush()
 end
 emu.addEventCallback(function()
