@@ -4204,8 +4204,7 @@ UpdateCollisionScroll:
         sta     $e6
         sta     $05f5
         lda     $088b,y
-        clc
-        adc     #^EventScript
+        jsr     EventBank18
         sta     $e7
         sta     $05f6
         ldx     #.loword(EventScript::NoEvent)
@@ -4703,7 +4702,8 @@ ObjCmd_cf:
 
 ObjCmd_d0:
 @78de:  lda     $0867,y                 ; return if object already visible
-        bmi     @7924
+        bmi     @visible                ; (vanilla branched to the ply below
+                                        ; without a phy: stack off by 2)
         ora     #$80
         sta     $0867,y                 ; make object visible
         lda     $0868,y                 ; set sprite layer priority to default
@@ -4729,6 +4729,7 @@ ObjCmd_d0:
         ora     #$80
         sta     $1850,y
 @7924:  ply
+@visible:
         jmp     IncObjScriptPtrContinue
 
 ; ------------------------------------------------------------------------------

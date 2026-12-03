@@ -14,7 +14,10 @@
 
 ; cf/4800
 RandBattleGroup:
-        .incbin "assets/data/field/rand_battle_group.bin"
+        .incbin "assets/data/field/rand_battle_group.bin", 0, $f0 * 8
+        ; ff6 advance groups $f0-$fa (tools/gen_advance_events.py)
+        .incbin "assets/data/field_ex/rand_battle_group_ex.bin"
+        .incbin "assets/data/field/rand_battle_group.bin", $fb * 8
 
 ; ------------------------------------------------------------------------------
 
@@ -52,7 +55,10 @@ WorldBattleGroup:
 
 ; cf/5600
 SubBattleGroup:
-        .incbin "assets/data/field/sub_battle_group.bin"
+        .incbin "assets/data/field/sub_battle_group.bin", 0, $19f
+        ; ff6 advance maps $19f-$1af (tools/gen_advance_events.py)
+        .incbin "assets/data/field_ex/sub_battle_group_ex.bin"
+        .incbin "assets/data/field/sub_battle_group.bin", $1b0
 
 ; ------------------------------------------------------------------------------
 

@@ -4736,9 +4736,7 @@ EventCmd_be:
         sta     $e6
         sta     $05f5,x
         lda     $2c
-        and     #$03
-        clc
-        adc     #^EventScript
+        jsr     EventBank18
         sta     $e7
         sta     f:$0005f6,x
         inx3
@@ -5039,7 +5037,6 @@ EventCmd_fe:
 EventCmd_66:
 EventCmd_67:
 EventCmd_68:
-EventCmd_69:
 EventCmd_6d:
 EventCmd_6e:
 EventCmd_6f:
@@ -5049,14 +5046,37 @@ EventCmd_9f:
 EventCmd_a3:
 EventCmd_a4:
 EventCmd_a5:
-EventCmd_e5:
-EventCmd_e6:
 EventCmd_ec:
 EventCmd_ed:
 EventCmd_ee:
 EventCmd_fc:
 EventCmd_ff:
 @b91a:  rts
+
+; ------------------------------------------------------------------------------
+
+; [ event command $69: battle with a 16-bit formation (ff6 advance) ]
+
+; $eb = bs------ (b: disable blur, s: disable sound effect)
+; $ec = battle bg ($3f = map default)
+; +$ed = formation
+
+EventCmd_69:
+        jsl     EventBattleEx_ext
+        lda     #5
+        jmp     IncEventPtrReturn
+
+; ------------------------------------------------------------------------------
+
+; [ event command $e5/$e6: set/clear extended event bit (ff6 advance) ]
+
+; $eb = bit ($00-$7f)
+
+EventCmd_e5:
+EventCmd_e6:
+        jsl     EventXbit_ext
+        lda     #2
+        jmp     IncEventPtrContinue
 
 ; ------------------------------------------------------------------------------
 
@@ -5310,10 +5330,30 @@ EventCmd_aa:
 
 .proc GetEventSwitch0
         jsr     GetSwitchOffset
+        cpy     #$4000 >> 3             ; switches $4000+: extended bits (ff6 advance)
+        bcs     Ex
         lda     $1e80,y
         and     f:BitOrTbl,x
         rts
+Ex:     jsl     GetXbit_ext
+        rts
 .endproc  ; GetEventSwitch0
+
+; ------------------------------------------------------------------------------
+
+; [ bank of an 18-bit event pointer (ff6 advance) ]
+
+; A: bank bits (only bits 0-1 used); %11 = EventScriptEx
+
+.proc EventBank18
+        and     #$03
+        cmp     #$03
+        beq     Ex
+        adc     #^EventScript           ; carry clear (A < 3)
+        rts
+Ex:     lda     #^EventScriptEx
+        rts
+.endproc  ; EventBank18
 
 ; ------------------------------------------------------------------------------
 
@@ -5587,8 +5627,7 @@ Loop:   ldx     $1189,y
         stx     $e5
         stx     $05f4
         lda     $118d,y
-        clc
-        adc     #^EventScript
+        jsr     EventBank18
         sta     $e7
         sta     $05f6
         ldx     #near EventScript::NoEvent

@@ -521,6 +521,15 @@ def import_list(g, banks, name):
             else:
                 try:
                     new = dlg_balance(dlg_convert(raw, f"dlg[{k}]"))
+                except ValueError as e:
+                    if NEW_ONLY and not isinstance(e, DlgTooLong):
+                        print(f"kept placeholder: {e}")
+                        new = old
+                    else:
+                        new = old    # centered page needs > 4 lines: keep SNES
+                        too_long.append(f"{k}")
+                    out.extend([label, new, ""])
+                    continue
                 except DlgTooLong:
                     new = old        # centered page needs > 4 lines: keep SNES
                     too_long.append(f"{k}")

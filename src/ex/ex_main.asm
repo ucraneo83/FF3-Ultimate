@@ -32,3 +32,4 @@
         .include "genju_btl.asm"
         .include "save_ex.asm"
         .include "spells.asm"
+        .include "event_ex.asm"

@@ -33,6 +33,8 @@
         .endif
 .endscope
 
+.import EventScriptEx                   ; ff6 advance event code (own bank)
+
 ; ------------------------------------------------------------------------------
 
 .include "field_ext.asm"

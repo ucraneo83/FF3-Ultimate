@@ -447,6 +447,10 @@ SAVE_EX_MAGIC = SAVE_EX_LIVE            ; word: SAVE_EX_MAGIC_VALUE if valid
 SAVE_EX_MAGIC_VALUE = $5853             ; "SX"
 SPELL_EX_LEARN = SAVE_EX_LIVE + $10     ; 12 chars x 3: learn % of spells $36-$38
                                         ; (like $1a6e: 0-100, $ff = learned)
+FORMATION_COUNT = 645                   ; ff6 advance: $240-$284 added
+
+XBIT_EX = SAVE_EX_LIVE + $40            ; 16 bytes: ff6 advance extended event bits
+                                        ; $00-$7f (event $e5/$e6, switch $4000+nn)
 
 ; ------------------------------------------------------------------------------
 

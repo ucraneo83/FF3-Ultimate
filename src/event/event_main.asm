@@ -113347,3 +113347,19 @@ DebugEvent:
 .endif
 
 ; ------------------------------------------------------------------------------
+
+; ------------------------------------------------------------------------------
+
+; ff6 advance: event code of the new maps (tools/gen_advance_events.py, from the
+; user's GBA ROM; not tracked).  18-bit pointers reach it as bank bits %11.
+
+.segment "event_ex"
+.export EventScriptEx
+
+EventScriptEx:
+_event_ex_mode .set 1
+        .include "assets/data/field_ex/event_ex.asm"
+_event_ex_mode .set 0
+        set_script_mode EVENT
+
+; ------------------------------------------------------------------------------

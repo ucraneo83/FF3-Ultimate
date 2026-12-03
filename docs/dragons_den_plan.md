@@ -61,8 +61,9 @@ The SNES dialogue block has about 8 KB free (119,044 / 127,232 bytes used).
 - **To examine:** 201 of the 576 SNES formations differ.
 
 ### Treasure
-The chest table is at GBA `0x62B61C`. The new maps have chests, some holding
-items `$100+` (the SNES chest item id is 1 byte).
+The chest pointer table is at GBA `0x62B2BC` (432 words), and the chest data
+at `0x62B61C`. The new maps have 26 chests (maps `$1A0`–`$1AE`); three hold
+items `$100+` (`$107`, `$10B`, `$10D`), but the SNES chest item id is 1 byte.
 
 ### Cleared game
 The Soul Shrine uses Advance's "cleared game data" save (dialogue 3259–3260).
@@ -225,12 +226,72 @@ with no new ids. They are Advance's own fixes and adjustments.
   script `build/p1/build_demo.sh`. Testing was stopped part way. Formation
   `$284` (monster `$1A6`) crashed in a demo battle: **to investigate**.
 
+## P3 results (Dragons' Den events, 2026-12-03)
+
+### Build
+- `tools/gen_advance_events.py` (called by `gen_advance_maps.py`) converts
+  the new maps' events and writes, all into `assets/data/field_ex/`
+  (untracked):
+  - `event_ex.asm`: 3,578 commands;
+  - 198 triggers, 77 NPCs and 16 startup events, now pointing at real events;
+  - 69 formations, 26 chests and 11 random battle groups.
+- Dialogue: `assets/text_ex/dlg.en.txt` holds placeholders for ids
+  3084–3261. `gba_text_import.py <gba> map_title dlg` fills them with the
+  GBA text. Id 3251 uses glyphs the SNES lacks, so it keeps its placeholder.
+- Debug warp: use `DEBUG_WARP_Y=60`. Y=61 is the den's exit tile, where
+  Terra is hidden.
+
+### Engine changes
+- **Event bank:** new events sit in segment `event_ex`, bank F3
+  (`F30000`–`F32AA9`).
+  - Event pointers are 18 bits: NPC events, `$BE` case and the timer.
+  - `EventBank18` maps bank bits `3` to F3, so no stubs are needed.
+  - The `_faraddr18` macro in `event_cmd.mac` emits those pointers.
+- **Extended bits (option A):** 16 saved bytes at `XBIT_EX` (SAVE_EX + `$40`).
+  - Real `$E5`/`$E6` commands set and clear them.
+  - Switch tests `$4000+nn` read them.
+- **Command `$69`:** battle with a 16-bit formation (`battle_ex` macro).
+- **Formations:** BattleProp and BattleMonsters moved to bank F3 and grew to
+  645. The old CF space is reserved.
+- **Chests:** treasure tables now cover maps `$19F`–`$1AF`. Switch-word bit
+  `$0400` is the 9th item bit, which gives items `$100+` via `InvAddItem_ext`.
+- **Random battles:** groups `$F0`–`$FA` and the new maps' group ids.
+
+### Bugs fixed on the way
+- **Ext helpers must return with B = 0.** `IncEventPtr*` adds the 16-bit
+  accumulator to the event PC, so a nonzero B corrupted the PC (crash
+  at `$000003`).
+- **Vanilla bug in `ObjCmd_d0` (show object):** for an object already
+  visible, the handler popped Y without pushing it first. On the den maps
+  this crashed through a bad `rts`.
+- **Colosseum check:** formations ≥ `$23E` were all treated as colosseum
+  battles (solo party, no monsters). The check is now `$23E`–`$23F` only.
+  This also explains the demo's `$284` "crash".
+
+### Test (Mesen sweep, `build/p3/sweep.py`)
+Each of the 140 distinct events (triggers, NPCs, startup) runs once on its
+map. A pad press every 16 frames picks the first choice.
+
+| Result | Count | Notes |
+|---|---|---|
+| done | 123 | |
+| battle | 15 | the 8 dragons, Kaiser Dragon and 6 den bosses (`$26C`–`$270`, `$274`–`$27D`); all show their monsters and the full party |
+| hang | 2 | see below |
+| crash | 0 | |
+
+The two hangs are expected:
+- **`Ev_310e0`** (map `$1AC`, trigger 9,8) loads SNES map `$0C7` and scripts
+  NPCs that Advance added there. It needs P4.
+- **`Ev_32bb7`** (Cactuar magicite) ends with a world-map load, which the
+  harness doesn't follow.
+
+**Not tested:** puzzle sequencing across events (switch order, seals), what
+happens after a battle, and a real play-through. These are play-test items.
+
 ## Open questions
 
 - **Advance's changes to SNES maps:** port only the 28 new-content entries,
   or the 177 rewritten vanilla events as well? The 177 would each need a diff
   against vanilla to see what changed.
-- **Extended bits:** add a 16-byte saved bit array with real `$E5`/`$E6`
-  commands (a 1:1 conversion, but it changes the save format), or remap them
-  onto unused SNES event bits (no engine or save change)?
+- ~~Extended bits~~: option A (16 saved bytes, real `$E5`/`$E6`), done in P3.
 - ~~The 201 changed SNES formations~~: positions only, not ported.

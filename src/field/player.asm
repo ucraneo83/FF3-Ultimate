@@ -284,8 +284,7 @@ CheckNPCs:
         sta     $e6
         sta     $05f5
         lda     $088b,y
-        clc
-        adc     #^EventScript
+        jsr     EventBank18
         sta     $e7
         sta     $05f6
         ldx     #.loword(EventScript::NoEvent)
@@ -829,8 +828,19 @@ CheckTreasure:
         beq     @4c93       ; branch if not an item
         lda     $1a
         sta     $0583
+        lda     $1f                     ; ff6 advance: 9th item bit
+        and     #$04
+        beq     @snes_item
+        lda     #1
+        sta     DLG_ITEM_HI
+        sta     f:ITEM_HI_CUR
+        lda     $1a
+        jsl     InvAddItem_ext          ; item $100 + a
+        bra     @item_msg
+@snes_item:
         stz     DLG_ITEM_HI
         jsr     GiveItem
+@item_msg:
         ldx     #near EventScript::TreasureItem
         bra     @4cac
 
@@ -908,14 +918,15 @@ TreasureOffsetY:
 ; ed/82f4
 TreasurePropPtrs:
         ptr_tbl TREASURE_PROP
-        .repeat 17                      ; ff6 advance maps: no treasure yet
-        end_ptr TREASURE_PROP
-        .endrep
+        ; ff6 advance maps $19f-$1af (tools/gen_advance_events.py)
+        .include "assets/data/field_ex/treasure_ptrs.inc"
         end_ptr TREASURE_PROP
 
 ; ed/8634
 TreasureProp:
         .incbin "assets/data/field/treasure_prop.bin"
+        TREASURE_PROP::SNES_END := * - TreasureProp
+        .incbin "assets/data/field_ex/treasure_prop_ex.bin"
         TREASURE_PROP::END := * - TreasureProp
 
 .popseg

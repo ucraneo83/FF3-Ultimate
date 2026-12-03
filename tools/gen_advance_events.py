@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Generate the event code of the FF6 Advance maps $19f-$1ae and the event
+pointers of their triggers, npcs and startup events, as asm includes in
+assets/data/field_ex (from the user's GBA ROM: not tracked by git).
+
+  event_ex.asm         Advance's event code reachable from those maps, in the
+                       event_cmd.mac syntax (assembled into EventScriptEx)
+  event_trigger.inc    triggers of maps $19f-$1af
+  npc_prop.inc         npcs of maps $19f-$1af
+  map_init_event.inc   startup events of maps $19f-$1ae
+
+Usage: python3 -I tools/gen_advance_events.py [ff6 advance.gba]
+Needs the vanilla SNES build in ~/ff6-main (the disassembler aligns the GBA
+script with it) and this repo's last build's .dbg (enum names).
+"""
+import io
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import gba_event_dis as gd  # noqa: E402
+
+OUT = os.path.join(HERE, "..", "assets", "data", "field_ex")
+SNES_MAPS, MAPS = 0x19F, 0x1B0          # new maps; $1af is an empty list
+EVENT_MAPS = range(0x19F, 0x1AF)
+
+
+def write(name, text):
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+GBA_FORMATION_PROP = 0x61B928         # 4 bytes x 645
+GBA_FORMATION_MONSTERS = 0x61C33C     # 15 bytes x 645
+SNES_FORMATIONS, FORMATIONS = 0x240, 0x285
+
+
+def formations(g):
+    """Advance's new formations, appended to the SNES tables."""
+    d = os.path.join(HERE, "..", "assets", "data")
+    for name, base, size in (("battle_prop", GBA_FORMATION_PROP, 4),
+                             ("battle_monsters", GBA_FORMATION_MONSTERS, 15)):
+        snes = open(os.path.join(d, "battle", name + ".bin"), "rb").read()
+        assert len(snes) == SNES_FORMATIONS * size, name
+        # sanity check: Advance only moved monsters in old formations
+        same = sum(snes[i * size] == g[base + i * size] for i in range(SNES_FORMATIONS))
+        assert same > SNES_FORMATIONS * 3 // 4, (name, same)
+        os.makedirs(os.path.join(d, "battle_ex"), exist_ok=True)
+        with open(os.path.join(d, "battle_ex", name + "_ex.bin"), "wb") as f:
+            f.write(g[base + SNES_FORMATIONS * size:base + FORMATIONS * size])
+    return FORMATIONS - SNES_FORMATIONS
+
+
+GBA_TREASURE_PTRS = 0x62B2BC           # 432 words, then the 5-byte chests
+GBA_TREASURE = 0x62B61C
+
+
+def treasure(g):
+    """Chests of maps $19f-$1af: TreasureProp offsets from the SNES list's end."""
+    ptr = [g[GBA_TREASURE_PTRS + 2 * i] | g[GBA_TREASURE_PTRS + 2 * i + 1] << 8
+           for i in range(432)]
+    snes = open(os.path.join(HERE, "..", "assets", "data", "field", "treasure_prop.bin"),
+                "rb").read()
+    base = ptr[SNES_MAPS]
+    assert base == len(snes) and g[GBA_TREASURE:GBA_TREASURE + base] == snes
+    lines = [f"        .addr   TREASURE_PROP::SNES_END + {ptr[m] - base:4}  ; ${m:03x}"
+             for m in range(SNES_MAPS, MAPS)]
+    data = g[GBA_TREASURE + base:GBA_TREASURE + ptr[431]]       # 431 = end of the list
+    write("treasure_ptrs.inc", "\n".join(lines) + "\n")
+    with open(os.path.join(OUT, "treasure_prop_ex.bin"), "wb") as f:
+        f.write(data)
+    return len(data) // 5
+
+
+GBA_RAND_BATTLE_GROUP = 0x711190       # 8 bytes x 256 (formation words)
+GBA_SUB_BATTLE_GROUP = 0x712870        # 1 byte per map
+
+
+def battle_groups(g):
+    """Advance's random battle groups $f0-$fa and the new maps' group ids."""
+    d = os.path.join(HERE, "..", "assets", "data", "field")
+    snes = open(os.path.join(d, "rand_battle_group.bin"), "rb").read()
+    assert g[GBA_RAND_BATTLE_GROUP:GBA_RAND_BATTLE_GROUP + 0xF0 * 8] == snes[:0xF0 * 8]
+    with open(os.path.join(OUT, "rand_battle_group_ex.bin"), "wb") as f:
+        f.write(g[GBA_RAND_BATTLE_GROUP + 0xF0 * 8:GBA_RAND_BATTLE_GROUP + 0xFB * 8])
+    sub = open(os.path.join(d, "sub_battle_group.bin"), "rb").read()
+    assert g[GBA_SUB_BATTLE_GROUP:GBA_SUB_BATTLE_GROUP + SNES_MAPS] == sub[:SNES_MAPS]
+    with open(os.path.join(OUT, "sub_battle_group_ex.bin"), "wb") as f:
+        f.write(g[GBA_SUB_BATTLE_GROUP + SNES_MAPS:GBA_SUB_BATTLE_GROUP + MAPS])
+    return 0xFB - 0xF0
+
+
+def generate(gba_path=gd.GBA):
+    gd.GBA = gba_path
+    g, s = gd.load()
+    print(f"{formations(g)} formations, {treasure(g)} chests, "
+          f"{battle_groups(g)} random battle groups")
+    tables = gd.ext_tables(g)
+    entries = [e for e in tables if SNES_MAPS <= e[1] < MAPS and e[3] is not None]
+    dis = gd.Dis(g, s)
+    for e in entries:
+        dis.walk(e[3])
+    if dis.unknown:
+        raise SystemExit(f"unknown event commands at {sorted(dis.unknown)[:8]}")
+
+    buf = io.StringIO()
+    gd.asm_listing(dis, entries, buf)
+    code = buf.getvalue()
+    for bad in ("GBA_UNMAPPED", "*** overlap", "*** unknown"):
+        if bad in code:
+            raise SystemExit(f"event listing has {bad}")
+    write("event_ex.asm", "; generated by tools/gen_advance_events.py\n"
+          "        set_script_mode EVENT\n" + code)
+
+    names = gd.snes_event_symbols()
+
+    def ref(ev, bits18=False):
+        if dis.is_new(ev):
+            lab = f"Ev_{ev:05x}"
+            return f"$030000 | .loword({lab})" if bits18 else lab
+        # offset 0 (a return) is the same in both scripts
+        so = 0 if ev == 0 else dis.external.get(ev, dis.al.snes(ev))
+        if so is None:
+            raise SystemExit(f"event {ev:05x} is in the SNES part but has no SNES offset")
+        lab = "EventScript" if so == 0 else names.get(so, f"EventScript+${so:05x}")
+        return f"({lab} - EventScript)" if bits18 else lab
+
+    trig, npc, n_t, n_n = [], [], 0, 0
+    for m in range(SNES_MAPS, MAPS):
+        if m > SNES_MAPS:                # the $19f labels are in the .asm files
+            trig.append(f"        array_label EVENT_TRIGGER, {m}")
+            npc.append(f"        array_label NPC_PROP, {m}")
+        for kind, mp, info, ev in tables:
+            if mp != m:
+                continue
+            if kind == "trigger":
+                trig.append(f"        event_trigger {{{info[0]}, {info[1]}}}, {ref(ev)}")
+                n_t += 1
+            elif kind == "npc":
+                r = info[3]
+                if ev is None:           # special-graphics npc: no event
+                    npc.append("        .byte " + ", ".join(f"${v:02x}" for v in r))
+                else:
+                    npc.append(f"        .faraddr {ref(ev, True)} | ${r[2] & 0xFC:02x}0000")
+                    npc.append("        .byte " + ", ".join(f"${v:02x}" for v in r[3:9]))
+                n_n += 1
+    write("event_trigger.inc", "\n".join(trig) + "\n")
+    write("npc_prop.inc", "\n".join(npc) + "\n")
+
+    init = {mp: ev for kind, mp, info, ev in tables if kind == "startup"}
+    lines = [f"        map_init_ptr {ref(init[m]) if m in init else 'EventReturn'}"
+             f"        ; ${m:04x} // {m}" for m in EVENT_MAPS]
+    write("map_init_event.inc", "\n".join(lines) + "\n")
+    n_cmd = len(dis.ins) + len(dis.wins)
+    print(f"{n_cmd} event commands, {n_t} event triggers, {n_n} npcs, "
+          f"{sum(m in init for m in EVENT_MAPS)} startup events")
+
+
+if __name__ == "__main__":
+    generate(sys.argv[1] if len(sys.argv) > 1 else gd.GBA)

@@ -84,6 +84,20 @@ EVENT_CMD_MAC = 1
 
 .define _event_addr(addr) ((addr - EventScript) & $ffffff)
 
+; 18-bit event pointers (npc events, $7a, $a0, $be) have 2 bank bits added to
+; ^EventScript; bits %11 select EventScriptEx instead (see EventBank18).  Code
+; assembled with _event_ex_mode = 1 (the ff6 advance event code) points there.
+_event_ex_mode .set 0
+
+.mac _faraddr18 prefix, addr
+        .if ::_event_ex_mode
+                .assert ^(addr) = ^EventScriptEx, error, "18-bit event pointer out of EventScriptEx"
+                .faraddr prefix | $030000 | .loword(addr)
+        .else
+                .faraddr prefix | (_event_addr addr)
+        .endif
+.endmac
+
 .mac _cmd_addr op, addr, mode
         .ifnblank mode
                 _assert_script_mode mode
@@ -536,7 +550,7 @@ EVENT_CMD_MAC = 1
 
 .mac obj_event obj, addr
         _e_cmd_byte $7a, EVENT_OBJ::obj
-        .faraddr _event_addr addr
+        _faraddr18 0, addr
 .endmac
 
 .mac _char_status op, prefix, char_id, status14
@@ -571,6 +585,25 @@ EVENT_CMD_MAC = 1
 .define take_gil(gil) _cmd_word $85, gil, EVENT
 .define give_genju(genju) _e_cmd_byte $86, ATTACK::genju
 .define give_genju_ex(genju) _e_cmd_byte $86, ATTACK::FIRST_GENJU + GENJU_EX::genju
+
+; ff6 advance: battle with a 16-bit formation id
+;   flags: bs------ (b: no blur, s: no sound effect), bg: $3f = map default
+.mac battle_ex formation, bg, flags
+        _e_cmd_impl $69
+        .byte flags, bg
+        .word formation
+.endmac
+
+; ff6 advance: set/clear extended event bit n (tested as switch $4000+n)
+.mac set_xbit n
+        .assert (n) < $80, error, "Invalid extended bit"
+        _e_cmd_byte $e5, n
+.endmac
+
+.mac clr_xbit n
+        .assert (n) < $80, error, "Invalid extended bit"
+        _e_cmd_byte $e6, n
+.endmac
 .define take_genju(genju) _e_cmd_byte $87, ATTACK::genju
 .define and_status _char_status $88, .word,
 .define clr_status _char_status $88, .word $ffff^,
@@ -676,8 +709,9 @@ EVENT_CMD_MAC = 1
 .mac start_timer timer, dur, addr, flags
         _cmd_word $a0, dur, EVENT
         .ifblank flags
-                .faraddr (timer << 18) | (_event_addr addr)
+                _faraddr18 (timer << 18), addr
         .else
+                .assert ::_event_ex_mode = 0, error, "start_timer with flags: not in EventScriptEx"
                 make_bitmask .faraddr, (timer << 18) | (_event_addr addr), TIMER_FLAGS, flags
         .endif
 .endmac
@@ -779,7 +813,7 @@ _multi_case_index .set 0
 .define _CaseEnd .ident(.sprintf("_CaseEnd%d", ::_multi_case_index))
 
 .mac case val, addr
-        .faraddr (val << 20) | (_event_addr addr)
+        _faraddr18 (val << 20), addr
 .endmac
 
 .mac if_case val, addr

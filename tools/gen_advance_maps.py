@@ -141,8 +141,10 @@ def main():
     print(f"{map_prop(g)} map properties")
     print(f"{long_entrance(g)} long entrances")
     print(f"{tilemaps(g)} tilemaps")
-    print(f"{triggers(g)} event triggers")
-    print(f"{npcs(g)} npcs")
+    # triggers, npcs and startup events with their events (P3)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gen_advance_events
+    gen_advance_events.generate(sys.argv[1])
 
 
 if __name__ == "__main__":

@@ -431,22 +431,8 @@ MapInitEvent:
         map_init_ptr EventReturn        ; $019c // 412
         map_init_ptr EventReturn        ; $019d // 413
         map_init_ptr EventReturn        ; $019e // 414
-        map_init_ptr EventReturn        ; $019f // 415
-        map_init_ptr EventReturn        ; $01a0 // 416
-        map_init_ptr EventReturn        ; $01a1 // 417
-        map_init_ptr EventReturn        ; $01a2 // 418
-        map_init_ptr EventReturn        ; $01a3 // 419
-        map_init_ptr EventReturn        ; $01a4 // 420
-        map_init_ptr EventReturn        ; $01a5 // 421
-        map_init_ptr EventReturn        ; $01a6 // 422
-        map_init_ptr EventReturn        ; $01a7 // 423
-        map_init_ptr EventReturn        ; $01a8 // 424
-        map_init_ptr EventReturn        ; $01a9 // 425
-        map_init_ptr EventReturn        ; $01aa // 426
-        map_init_ptr EventReturn        ; $01ab // 427
-        map_init_ptr EventReturn        ; $01ac // 428
-        map_init_ptr EventReturn        ; $01ad // 429
-        map_init_ptr EventReturn        ; $01ae // 430
+        ; ff6 advance maps (tools/gen_advance_events.py)
+        .include "assets/data/field_ex/map_init_event.inc"
         map_init_ptr EventReturn        ; $01af // 431
         map_init_ptr EventReturn        ; $01b0 // 432
         map_init_ptr EventReturn        ; $01b1 // 433
