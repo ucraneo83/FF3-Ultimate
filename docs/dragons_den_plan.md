@@ -32,10 +32,12 @@ pointer tables (the 65816 code checks `cmp #$19F`).
 |---|---|---|---|---|---|
 | Event triggers | `0x303AC` | u16 map, x, y, u24 event, 0 | 328 | 197 | 131 on 54 maps |
 | NPCs | `0x30DEE` | 9-byte SNES NPC, then u16 map | 99 | 76 | 23 on 14 maps |
-| Startup events | `0x3123A` | u16 map, u24 event, 0 | 73 | 16 | 57 maps (replaced) |
+| Startup events | `0x3123A` | u16 map, u24 event, 0 | 73 | 16 | 57 maps (added) |
 
 The SNES startup-event table (GBA copy at `0x710B90`) still gives "no event"
-for the new maps; the table above overrides it.
+for the new maps. Startup entries don't replace a map's own startup event: at
+map load the GBA builds `call <own event>`, `call <each entry>`, `D3 CF FD FE`
+in RAM at `$7F:F800` (the SNES builds only the first call, at `$0624`).
 
 ### Event script
 - **Location and banking:** the GBA script starts at `0x7A0000`. Event bank
@@ -109,8 +111,8 @@ The Soul Shrine uses Advance's "cleared game data" save (dialogue 3259–3260).
 | P0 | Tools: extension-table extractor; event disassembler/converter; tilemap copier. Survey opcodes, bits and ids used by the new events, and the 201 changed formations | Converter output for map `0x1A0` reads cleanly | Opus · high |
 | P1 | Map shells: map_prop `0x19F`–`0x1AE`, 35 tilemaps, title 73, long entrances, debug warp option | All 16 maps load and you can walk between them in the debug ROM | Sonnet · medium |
 | P2 | Per-map tables extended; NPCs, triggers and startup events imported with stub events | NPCs and sparkles appear where the GBA shows them | Sonnet · medium |
-| P3 | Events, dialogue, formations, treasure for Dragons' Den | Debug walkthrough: puzzles, the 8 dragons, Kaiser Dragon, chests | Opus · high |
-| P4 | Hooks on SNES maps: Dragons' Den entrance, esper acquisitions (Leviathan, Cactuar, Diabolos, Gilgamesh), Excalipoor auction, item placement | Each new esper and item can be obtained in a normal game | Opus · high |
+| P3 ✓ | Events, dialogue, formations, treasure for Dragons' Den | Debug walkthrough: puzzles, the 8 dragons, Kaiser Dragon, chests | Opus · high |
+| P4 ✓ | Hooks on SNES maps: Dragons' Den entrance, esper acquisitions (Leviathan, Cactuar, Diabolos, Gilgamesh), Excalipoor auction, item placement | Each new esper and item can be obtained in a normal game | Opus · high |
 | P5 | Soul Shrine and cleared-game save | Soul Shrine reachable from a cleared save; battle chain works | Opus · high |
 | P6 | Regression: vanilla maps unchanged, GBA reference traces | Pixel and trace comparisons pass | Sonnet · medium |
 
@@ -288,10 +290,61 @@ The two hangs are expected:
 **Not tested:** puzzle sequencing across events (switch order, seals), what
 happens after a battle, and a real play-through. These are play-test items.
 
+## P4 results (original maps, 2026-12-03)
+
+Scope: only Advance's new-content entries (the recommended option; the 177
+rewritten vanilla events are not ported).
+
+### What's ported
+`SNES_EX_MAPS` in `tools/gen_advance_events.py` lists 12 maps:
+
+| Map | What |
+|---|---|
+| `$0A9`, `$04A`, `$11C` | esper rumors (Leviathan, Cactuar hunter) |
+| `$0C6`, `$0C8` | Excalipoor auction (gives item `$10E`) |
+| `$0DE`, `$19D` | Gilgamesh: battle `$27E`, then his scene; esper `$54` |
+| `$0E4` | Leviathan: battle `$280`; esper `$51` |
+| `$074`, `$0E3` | Dragons' Den entrance (3-party menu, then map `$19F`) |
+| `$00B` | resets the den's extended bits |
+| `$0C7` | the hidden NPC that the den's ending scene uses |
+
+- **Triggers and NPCs** are appended to each map's own list through
+  `snes_trigger_XXX.inc` / `snes_npc_XXX.inc`. A GBA dump of map `$0A9`
+  confirmed it puts its NPCs after the map's own, so NPC numbers in events
+  match. None of the 12 maps has a trigger on a vanilla trigger's tile (the
+  generator checks).
+- **Startup events:** `MapInitEx_XXX` calls the map's own startup event, then
+  Advance's, as the GBA does. The own event is taken from the vanilla table
+  and checked against the GBA's copy.
+- **Left out:**
+  - `$052`/`$053`: Advance's rewrite of the Celes prison scene (uses `$68`),
+    so it belongs with the 177.
+  - `$0DF`, `$0E5`, `$0E6`: Soul Shrine (P5).
+
+### Tests
+- **Sweep:** 164 events (den + original maps): 145 finish, 17 reach a
+  battle, 0 crashes. The 2 hangs are test limits: the three-party menu (A
+  presses open a Status screen) and a world-map ending.
+- **Den entrance:** run from just after the party menu with 3 parties set by
+  `char_party`. All three parties land on map `$19F`.
+- **Espers:** with the battle won (the test kills the monsters), Gilgamesh's
+  scene ends on map `$19D` and Leviathan's on map `$0BB`.
+- **Den ending:** the event that loads map `$0C7` (Ev_310e0) now finishes.
+- **Vanilla tables:** only the intended maps changed: triggers on 4, NPCs on
+  8, startup events on 11, plus the new maps.
+- **Not tested:** whether each scene triggers in the right story state of a
+  real game. That needs a play-through or a save.
+
+### New items
+Only one Advance event gives a new item, the Excalipoor auction. The other
+new items come from den chests (P3) and the Soul Shrine (P5). **To check:**
+whether any come from monster drops, steals or the Colosseum (the SNES item
+fields there are 1 byte).
+
 ## Open questions
 
-- **Advance's changes to SNES maps:** port only the 28 new-content entries,
-  or the 177 rewritten vanilla events as well? The 177 would each need a diff
-  against vanilla to see what changed.
+- **The 177 rewritten vanilla events** (and `$052`/`$053`): not ported. To
+  port any of them, diff each against vanilla to see what Advance changed.
+- **Event battle groups `$A0`–`$D8`:** only the Soul Shrine uses them, so P5.
 - ~~Extended bits~~: option A (16 saved bytes, real `$E5`/`$E6`), done in P3.
 - ~~The 201 changed SNES formations~~: positions only, not ported.

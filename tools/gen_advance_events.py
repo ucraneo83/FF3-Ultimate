@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the event code of the FF6 Advance maps $19f-$1ae and the event
-pointers of their triggers, npcs and startup events, as asm includes in
+"""Generate the event code of the FF6 Advance maps $19f-$1ae (and of Advance's
+new-content entries on some SNES maps) and the event pointers of their
+triggers, npcs and startup events, as asm includes in
 assets/data/field_ex (from the user's GBA ROM: not tracked by git).
 
   event_ex.asm         Advance's event code reachable from those maps, in the
@@ -8,6 +9,9 @@ assets/data/field_ex (from the user's GBA ROM: not tracked by git).
   event_trigger.inc    triggers of maps $19f-$1af
   npc_prop.inc         npcs of maps $19f-$1af
   map_init_event.inc   startup events of maps $19f-$1ae
+  snes_trigger_XXX.inc, snes_npc_XXX.inc
+                       triggers and npcs Advance adds to the SNES maps in
+                       SNES_EX_MAPS (their startup events: MapInitEx_XXX)
 
 Usage: python3 -I tools/gen_advance_events.py [ff6 advance.gba]
 Needs the vanilla SNES build in ~/ff6-main (the disassembler aligns the GBA
@@ -15,6 +19,7 @@ script with it) and this repo's last build's .dbg (enum names).
 """
 import io
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +29,10 @@ import gba_event_dis as gd  # noqa: E402
 OUT = os.path.join(HERE, "..", "assets", "data", "field_ex")
 SNES_MAPS, MAPS = 0x19F, 0x1B0          # new maps; $1af is an empty list
 EVENT_MAPS = range(0x19F, 0x1AF)
+# SNES maps whose Advance entries add new content (rumors, Excalipoor
+# auction, esper scenes, Dragons' Den entrance and reset); the other SNES-map
+# entries are Advance's rewrites of vanilla events and are not ported.
+SNES_EX_MAPS = (0x00B, 0x04A, 0x074, 0x0A9, 0x0C6, 0x0C7, 0x0C8, 0x0DE, 0x0E3, 0x0E4, 0x11C, 0x19D)
 
 
 def write(name, text):
@@ -92,13 +101,107 @@ def battle_groups(g):
     return 0xFB - 0xF0
 
 
+def ref_fn(dis, names):
+    """Label expression for a GBA event offset (bits18: the 18-bit npc form)."""
+    def ref(ev, bits18=False):
+        if dis.is_new(ev):
+            lab = f"Ev_{ev:05x}"
+            return f"$030000 | .loword({lab})" if bits18 else lab
+        # offset 0 (a return) is the same in both scripts
+        so = 0 if ev == 0 else dis.external.get(ev, dis.al.snes(ev))
+        if so is None:
+            raise SystemExit(f"event {ev:05x} is in the SNES part but has no SNES offset")
+        lab = "EventScript" if so == 0 else names.get(so, f"EventScript+${so:05x}")
+        return f"({lab} - EventScript)" if bits18 else lab
+    return ref
+
+
+def npc_lines(r, ev, ref):
+    """An npc record; npcs with byte 4 bit 7 set (special graphics) have no event."""
+    if ev is None:
+        return ["        .byte " + ", ".join(f"${v:02x}" for v in r)]
+    return [f"        .faraddr {ref(ev, True)} | ${r[2] & 0xFC:02x}0000",
+            "        .byte " + ", ".join(f"${v:02x}" for v in r[3:9])]
+
+
+def snes_triggers():
+    """{map: {(x, y)}} of the vanilla trigger lists."""
+    out, m = {}, None
+    for ln in open(os.path.join(HERE, "..", "src", "event", "event_trigger.asm")):
+        a = re.search(r"array_label EVENT_TRIGGER, (\d+)", ln)
+        if a:
+            m = int(a[1])
+        t = re.search(r"event_trigger \{(\d+), (\d+)\}", ln)
+        if t and m is not None:
+            out.setdefault(m, set()).add((int(t[1]), int(t[2])))
+    return out
+
+
+def snes_map_entries(tables, ref):
+    """Triggers and npcs that Advance adds to SNES maps, appended to each map's
+    list (snes_trigger_XXX.inc, snes_npc_XXX.inc). The GBA puts its npcs after
+    the map's own, so the npc numbers in the events stay right."""
+    old = snes_triggers()
+    for m in SNES_EX_MAPS:
+        trig, npc = [], []
+        for kind, mp, info, ev in tables:
+            if mp != m:
+                continue
+            if kind == "trigger":
+                if tuple(info) in old.get(m, ()):
+                    raise SystemExit(f"map {m:03x}: trigger {info} replaces a vanilla one")
+                trig.append(f"        event_trigger {{{info[0]}, {info[1]}}}, {ref(ev)}")
+            elif kind == "npc":
+                npc += npc_lines(info[3], ev, ref)
+        write(f"snes_trigger_{m:03x}.inc", "\n".join(trig) + "\n")
+        write(f"snes_npc_{m:03x}.inc", "\n".join(npc) + "\n")
+
+
+GBA_MAP_INIT = 0x710B90               # the SNES startup table, 3 bytes per map
+GBA_SCRIPT = 0x7A0000                 # event script offset 0
+
+
+def snes_map_init(g, tables, ref):
+    """Startup events of the SNES maps in SNES_EX_MAPS. Advance's startup
+    entries don't replace a map's own startup event: at map load the GBA builds
+    `call <own event>`, `call <each Advance entry>` in RAM (the SNES builds only
+    the first call, at $0624). MapInitEx_XXX does the same in event code."""
+    vanilla = {}                                 # the vanilla table's labels
+    src = os.path.expanduser("~/ff6-main/src/event/map_init_event.asm")
+    for ln in open(src):
+        a = re.match(r"\s+map_init_ptr (\S+)\s+; \$([0-9a-f]{4}) //", ln)
+        if a:
+            vanilla[int(a[2], 16)] = a[1]
+    out = []
+    for m in SNES_EX_MAPS:
+        evs = [ref(ev) for kind, mp, info, ev in tables if kind == "startup" and mp == m]
+        if not evs:
+            continue
+        p = int.from_bytes(g[GBA_MAP_INIT + 3 * m:GBA_MAP_INIT + 3 * m + 3], "little")
+        if g[GBA_SCRIPT + p] != 0xFE:            # the SNES skips an empty event
+            if vanilla[m] == "EventReturn":
+                raise SystemExit(f"map {m:03x}: the GBA has a startup event, vanilla has none")
+            try:                                 # check it where the aligner can
+                same = ref(p) == vanilla[m]
+            except SystemExit:
+                same = True
+            if not same:
+                raise SystemExit(f"map {m:03x}: GBA startup {ref(p)} is not {vanilla[m]}")
+            evs.insert(0, vanilla[m])
+        out.append(f"MapInitEx_{m:03x}:\n")
+        out += [f"        call {ev}\n" for ev in evs]
+        out.append("        return\n")
+    return "".join(out)
+
+
 def generate(gba_path=gd.GBA):
     gd.GBA = gba_path
     g, s = gd.load()
     print(f"{formations(g)} formations, {treasure(g)} chests, "
           f"{battle_groups(g)} random battle groups")
     tables = gd.ext_tables(g)
-    entries = [e for e in tables if SNES_MAPS <= e[1] < MAPS and e[3] is not None]
+    entries = [e for e in tables if (SNES_MAPS <= e[1] < MAPS or e[1] in SNES_EX_MAPS)
+               and e[3] is not None]
     dis = gd.Dis(g, s)
     for e in entries:
         dis.walk(e[3])
@@ -111,21 +214,11 @@ def generate(gba_path=gd.GBA):
     for bad in ("GBA_UNMAPPED", "*** overlap", "*** unknown"):
         if bad in code:
             raise SystemExit(f"event listing has {bad}")
+    ref = ref_fn(dis, gd.snes_event_symbols())
+    init = {mp: ev for kind, mp, info, ev in tables if kind == "startup"}
     write("event_ex.asm", "; generated by tools/gen_advance_events.py\n"
-          "        set_script_mode EVENT\n" + code)
-
-    names = gd.snes_event_symbols()
-
-    def ref(ev, bits18=False):
-        if dis.is_new(ev):
-            lab = f"Ev_{ev:05x}"
-            return f"$030000 | .loword({lab})" if bits18 else lab
-        # offset 0 (a return) is the same in both scripts
-        so = 0 if ev == 0 else dis.external.get(ev, dis.al.snes(ev))
-        if so is None:
-            raise SystemExit(f"event {ev:05x} is in the SNES part but has no SNES offset")
-        lab = "EventScript" if so == 0 else names.get(so, f"EventScript+${so:05x}")
-        return f"({lab} - EventScript)" if bits18 else lab
+          "        set_script_mode EVENT\n" + code + "\n" + snes_map_init(g, tables, ref))
+    snes_map_entries(tables, ref)
 
     trig, npc, n_t, n_n = [], [], 0, 0
     for m in range(SNES_MAPS, MAPS):
@@ -139,17 +232,11 @@ def generate(gba_path=gd.GBA):
                 trig.append(f"        event_trigger {{{info[0]}, {info[1]}}}, {ref(ev)}")
                 n_t += 1
             elif kind == "npc":
-                r = info[3]
-                if ev is None:           # special-graphics npc: no event
-                    npc.append("        .byte " + ", ".join(f"${v:02x}" for v in r))
-                else:
-                    npc.append(f"        .faraddr {ref(ev, True)} | ${r[2] & 0xFC:02x}0000")
-                    npc.append("        .byte " + ", ".join(f"${v:02x}" for v in r[3:9]))
+                npc += npc_lines(info[3], ev, ref)
                 n_n += 1
     write("event_trigger.inc", "\n".join(trig) + "\n")
     write("npc_prop.inc", "\n".join(npc) + "\n")
 
-    init = {mp: ev for kind, mp, info, ev in tables if kind == "startup"}
     lines = [f"        map_init_ptr {ref(init[m]) if m in init else 'EventReturn'}"
              f"        ; ${m:04x} // {m}" for m in EVENT_MAPS]
     write("map_init_event.inc", "\n".join(lines) + "\n")

@@ -74,6 +74,8 @@ EventTrigger:
         array_label EVENT_TRIGGER, 11
         event_trigger {15, 8}, _caf532
 
+        .include "assets/data/field_ex/snes_trigger_00b.inc"  ; ff6 advance
+
         array_label EVENT_TRIGGER, 12
 
         array_label EVENT_TRIGGER, 13
@@ -314,6 +316,8 @@ EventTrigger:
 
         array_label EVENT_TRIGGER, 74
 
+        .include "assets/data/field_ex/snes_trigger_04a.inc"  ; ff6 advance
+
         array_label EVENT_TRIGGER, 75
 .if ::DEMO
         event_trigger {4, 28}, DemoDenEnter
@@ -476,6 +480,8 @@ EventTrigger:
         event_trigger {118, 9}, _cb6912
         event_trigger {113, 9}, _cb6954
         event_trigger {116, 15}, _cb5f7b
+
+        .include "assets/data/field_ex/snes_trigger_074.inc"  ; ff6 advance
 
         array_label EVENT_TRIGGER, 117
         event_trigger {36, 3}, _cb0c2f
@@ -853,6 +859,8 @@ EventTrigger:
 
         array_label EVENT_TRIGGER, 169
 
+        .include "assets/data/field_ex/snes_trigger_0a9.inc"  ; ff6 advance
+
         array_label EVENT_TRIGGER, 170
 
         array_label EVENT_TRIGGER, 171
@@ -928,9 +936,15 @@ EventTrigger:
 
         array_label EVENT_TRIGGER, 198
 
+        .include "assets/data/field_ex/snes_trigger_0c6.inc"  ; ff6 advance
+
         array_label EVENT_TRIGGER, 199
 
+        .include "assets/data/field_ex/snes_trigger_0c7.inc"  ; ff6 advance
+
         array_label EVENT_TRIGGER, 200
+
+        .include "assets/data/field_ex/snes_trigger_0c8.inc"  ; ff6 advance
 
         array_label EVENT_TRIGGER, 201
 
@@ -1012,6 +1026,8 @@ EventTrigger:
 
         array_label EVENT_TRIGGER, 222
 
+        .include "assets/data/field_ex/snes_trigger_0de.inc"  ; ff6 advance
+
         array_label EVENT_TRIGGER, 223
 
         array_label EVENT_TRIGGER, 224
@@ -1025,7 +1041,11 @@ EventTrigger:
 
         array_label EVENT_TRIGGER, 227
 
+        .include "assets/data/field_ex/snes_trigger_0e3.inc"  ; ff6 advance
+
         array_label EVENT_TRIGGER, 228
+
+        .include "assets/data/field_ex/snes_trigger_0e4.inc"  ; ff6 advance
 
         array_label EVENT_TRIGGER, 229
 
@@ -1335,6 +1355,8 @@ EventTrigger:
         event_trigger {57, 7}, _cc3839
 
         array_label EVENT_TRIGGER, 284
+
+        .include "assets/data/field_ex/snes_trigger_11c.inc"  ; ff6 advance
 
         array_label EVENT_TRIGGER, 285
 
@@ -2020,6 +2042,8 @@ EventTrigger:
         event_trigger {82, 47}, SavePoint
 
         array_label EVENT_TRIGGER, 413
+
+        .include "assets/data/field_ex/snes_trigger_19d.inc"  ; ff6 advance
 
         array_label EVENT_TRIGGER, 414
 

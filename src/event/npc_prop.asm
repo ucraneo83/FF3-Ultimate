@@ -644,6 +644,8 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_00b.inc"  ; ff6 advance
+
         array_label NPC_PROP, 12
 
         npc_prop {21, 49}, $0388
@@ -3193,6 +3195,8 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_04a.inc"  ; ff6 advance
+
         array_label NPC_PROP, 75
 
         npc_prop {13, 34}, $0303
@@ -4584,6 +4588,8 @@ NPCProp:
                 end_npc
 
 ; ------------------------------------------------------------------------------
+
+        .include "assets/data/field_ex/snes_npc_074.inc"  ; ff6 advance
 
         array_label NPC_PROP, 117
 
@@ -6981,6 +6987,8 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_0a9.inc"  ; ff6 advance
+
         array_label NPC_PROP, 170
 
         npc_prop {7, 12}, $0300
@@ -8201,9 +8209,13 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_0c6.inc"  ; ff6 advance
+
         array_label NPC_PROP, 199
 
 ; ------------------------------------------------------------------------------
+
+        .include "assets/data/field_ex/snes_npc_0c7.inc"  ; ff6 advance
 
         array_label NPC_PROP, 200
 
@@ -8333,6 +8345,8 @@ NPCProp:
                 end_npc
 
 ; ------------------------------------------------------------------------------
+
+        .include "assets/data/field_ex/snes_npc_0c8.inc"  ; ff6 advance
 
         array_label NPC_PROP, 201
 
@@ -9454,6 +9468,8 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_0de.inc"  ; ff6 advance
+
         array_label NPC_PROP, 223
 
 ; ------------------------------------------------------------------------------
@@ -9680,9 +9696,13 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_0e3.inc"  ; ff6 advance
+
         array_label NPC_PROP, 228
 
 ; ------------------------------------------------------------------------------
+
+        .include "assets/data/field_ex/snes_npc_0e4.inc"  ; ff6 advance
 
         array_label NPC_PROP, 229
 
@@ -12903,6 +12923,8 @@ NPCProp:
                 end_npc
 
 ; ------------------------------------------------------------------------------
+
+        .include "assets/data/field_ex/snes_npc_11c.inc"  ; ff6 advance
 
         array_label NPC_PROP, 285
 
@@ -18269,6 +18291,8 @@ NPCProp:
                 end_npc
 
 ; ------------------------------------------------------------------------------
+
+        .include "assets/data/field_ex/snes_npc_19d.inc"  ; ff6 advance
 
         array_label NPC_PROP, 414
 
