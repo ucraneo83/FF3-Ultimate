@@ -28,7 +28,7 @@
         .import TreasureGil, TreasureEmpty
         .import TreasureMonster
 
-        .if ::DEBUG
+        .if ::DEBUG .or ::DEMO
         .import DebugEvent
         .endif
 .endscope

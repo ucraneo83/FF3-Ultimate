@@ -41,7 +41,7 @@
         .export EnterPhoenixCave := ::EnterPhoenixCave_ext
         .export EnterGogosLair := ::EnterGogosLair
         .export DoomGazeDefeated := ::DoomGazeDefeated
-        .if ::DEBUG
+        .if ::DEBUG .or ::DEMO
         .export DebugEvent := ::DebugEvent
         .endif
 .endscope
@@ -113195,11 +113195,25 @@ _cce486:
 
 ; ------------------------------------------------------------------------------
 
+.if ::DEMO
+; step right from the start: to the dragons' den
+DemoDenEnter:
+        load_map $01a0, {23, 60}, UP
+        fade_in
+        return
+
+; outside the den: back to the start
+DemoDenExit:
+        load_map $4b, {2, 28}, RIGHT
+        fade_in
+        return
+.endif
+
         end_fixed_block
 
 ; ------------------------------------------------------------------------------
 
-.if DEBUG
+.if DEBUG .or DEMO
 
         .segment "field_code"
 
@@ -113286,7 +113300,11 @@ DebugEvent:
         set_switch      $0279
 
         set_parent_map 0, {85, 110}, UP
+.if ::DEBUG_WARP
+        load_map DEBUG_WARP, {DEBUG_WARP_X, DEBUG_WARP_Y}, DOWN, NO_FADE_IN
+.else
         load_map $4b, {2, 28}, RIGHT, NO_FADE_IN
+.endif
         fade_in
         unlock_camera
 
@@ -113303,6 +113321,25 @@ DebugEvent:
         wait_60f
         wait_60f
         remove_equip TERRA
+.endif
+
+.if ::DEMO
+        give_item_hi APOCALYPSE
+        give_item_hi ZWILL_CROSSBLADE
+        give_item_hi ZANMATO
+        give_item_hi OBOROZUKI
+        give_item_hi LONGINUS
+        give_item_hi GODHAND
+        give_item_hi SAVE_THE_QUEEN
+        give_item_hi STARDUST_ROD
+        give_item_hi ANGEL_BRUSH
+        give_item_hi FINAL_TRUMP
+        give_item_hi GUNGNIR
+        give_item_hi DUELING_MASK
+        give_item_hi SCORPION_TAIL
+        give_item_hi BONE_WRIST
+        give_item_hi EXCALIPOOR
+        return
 .endif
 
         return

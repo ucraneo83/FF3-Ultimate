@@ -75,7 +75,7 @@ NPC_PROP_INC = 1
 ; ------------------------------------------------------------------------------
 
 .enum NPC_PROP
-        COUNT = $01a0
+        COUNT = $01b0
         ITEM_SIZE = 9
 
         BASE_PTR = NPCPropPtrs

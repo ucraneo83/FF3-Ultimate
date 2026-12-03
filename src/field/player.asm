@@ -908,6 +908,9 @@ TreasureOffsetY:
 ; ed/82f4
 TreasurePropPtrs:
         ptr_tbl TREASURE_PROP
+        .repeat 17                      ; ff6 advance maps: no treasure yet
+        end_ptr TREASURE_PROP
+        .endrep
         end_ptr TREASURE_PROP
 
 ; ed/8634

@@ -229,7 +229,7 @@ Loop:   lda     $1600,y                 ; actor
         lda     #$02                    ; party will be user-controlled after event
         sta     $087d
         stz     $47                     ; clear event counter
-        .if     .not ::DEBUG
+        .if     .not (::DEBUG .or ::DEMO)
         rts
 .endproc  ; InitNewGame
 

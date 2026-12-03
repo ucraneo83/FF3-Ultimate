@@ -356,6 +356,47 @@ SUB_TILEMAP_INC = 1
         UMAROS_CAVE_BG3                 ;= $015c  ; 348
         SKY_PARALLAX_BG2                ;= $015d  ; 349
 
+        ; ff6 advance tilemaps 350-388
+        ADVANCE_350
+        ADVANCE_351
+        ADVANCE_352
+        ADVANCE_353
+        ADVANCE_354
+        ADVANCE_355
+        ADVANCE_356
+        ADVANCE_357
+        ADVANCE_358
+        ADVANCE_359
+        ADVANCE_360
+        ADVANCE_361
+        ADVANCE_362
+        ADVANCE_363
+        ADVANCE_364
+        ADVANCE_365
+        ADVANCE_366
+        ADVANCE_367
+        ADVANCE_368
+        ADVANCE_369
+        ADVANCE_370
+        ADVANCE_371
+        ADVANCE_372
+        ADVANCE_373
+        ADVANCE_374
+        ADVANCE_375
+        ADVANCE_376
+        ADVANCE_377
+        ADVANCE_378
+        ADVANCE_379
+        ADVANCE_380
+        ADVANCE_381
+        ADVANCE_382
+        ADVANCE_383
+        ADVANCE_384
+        ADVANCE_385
+        ADVANCE_386
+        ADVANCE_387
+        ADVANCE_388
+
         COUNT
         BASE_PTR = SubTilemap
 .endenum

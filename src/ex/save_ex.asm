@@ -19,6 +19,13 @@
         .a16
         .i16
         jsr     SaveExClear
+.if ::DEMO
+        ldx     #16 * 3 - 2             ; demo: all new spells learned
+        lda     #$ffff
+:       sta     f:SPELL_EX_LEARN,x
+        dex2
+        bpl     :-
+.endif
         plp
         rtl
 .endproc

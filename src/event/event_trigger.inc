@@ -8,7 +8,7 @@ EVENT_TRIGGER_INC = 1
 ; ------------------------------------------------------------------------------
 
 .enum EVENT_TRIGGER
-        COUNT = $01a0
+        COUNT = $01b0
         ITEM_SIZE = 5
         BASE_PTR = EventTriggerPtrs
 .endenum

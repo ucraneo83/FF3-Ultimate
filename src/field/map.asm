@@ -166,8 +166,10 @@ LoadMapProp:
 
 ; ed/8f00
 MapProp:
-        fixed_block $3580
+        fixed_block $37b0
         .incbin "assets/data/field/map_prop.bin"
+        ; ff6 advance maps $19f-$1af (tools/gen_advance_maps.py)
+        .incbin "assets/data/field_ex/map_prop_ex.bin"
         end_fixed_block
 
 .popseg

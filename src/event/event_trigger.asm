@@ -17,7 +17,7 @@
 
 ; c4/0000
 EventTriggerPtrs:
-        fixed_block $1a10
+        fixed_block $2000
         ptr_tbl EVENT_TRIGGER
         end_ptr EVENT_TRIGGER
 
@@ -315,6 +315,9 @@ EventTrigger:
         array_label EVENT_TRIGGER, 74
 
         array_label EVENT_TRIGGER, 75
+.if ::DEMO
+        event_trigger {4, 28}, DemoDenEnter
+.endif
         event_trigger {23, 17}, _ca7b46
 
         array_label EVENT_TRIGGER, 76
@@ -2021,6 +2024,13 @@ EventTrigger:
         array_label EVENT_TRIGGER, 414
 
         array_label EVENT_TRIGGER, 415
+.if ::DEMO
+        event_trigger {8, 10}, DemoDenExit
+        event_trigger {7, 9}, DemoDenExit
+        event_trigger {9, 9}, DemoDenExit
+.endif
+        ; ff6 advance maps (tools/gen_advance_maps.py)
+        .include "assets/data/field_ex/event_trigger.inc"
 
         EVENT_TRIGGER::END := *
         end_fixed_block

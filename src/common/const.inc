@@ -28,6 +28,10 @@ def_config ROM_VERSION, 0
 def_config DEBUG, 0
 def_config DEBUG_SHOP, 0                ; debug start opens a shop (test harness)
 def_config DEBUG_GIVE, 0                ; debug start gives Apocalypse via event $83 (test)
+def_config DEMO, 0                      ; play-test build, see tools/demo_patch.py
+def_config DEBUG_WARP, 0                ; debug start loads this map (test)
+def_config DEBUG_WARP_X, 8
+def_config DEBUG_WARP_Y, 8
 def_config DEBUG_UNEQUIP, 0             ; debug start removes Terra's equipment (test)
 def_config LANG_JP, 0
 def_config LANG_EN, 0

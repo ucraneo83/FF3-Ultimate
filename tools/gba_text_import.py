@@ -88,7 +88,8 @@ LISTS.update({
 # entries only). new_base: GBA index of the first new entry when the GBA keeps its new
 # entries apart from the SNES-equivalent ones (menu bank 2648-2661: new spells/espers)
 EXCLUSIVE = ["item_name", "item_desc", "magic_name", "magic_desc", "monster_name",
-             "monster_special_name", "genju_attack_name", "genju_attack_desc"]
+             "monster_special_name", "genju_attack_name", "genju_attack_desc",
+             "map_title"]
 LISTS["magic_desc"].update(new_base=2655, count=99)
 # the GBA prefixes each esper attack description with its name ("Tidal Wave:{09D}..."),
 # which the SNES descriptions don't; Gilgamesh's attack is "???" in the GBA menus, so its
@@ -550,7 +551,8 @@ def import_list(g, banks, name):
             continue
         if cfg["kind"] == "title":
             new = convert(raw, "msg", f"{name}[{k}]")
-            new = new + "{0}" if new else old
+            # SNES map titles are all caps
+            new = new.upper() + "{0}" if new else old
             out.extend([label, new, ""])
             continue
         if cfg["kind"] == "msg":

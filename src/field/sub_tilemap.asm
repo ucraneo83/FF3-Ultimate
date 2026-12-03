@@ -11,16 +11,20 @@
 
 ; ------------------------------------------------------------------------------
 
-.segment "sub_tilemap"
+.segment "sub_tilemap_ptrs"
 
-; d9/cd90
+; moved from d9/cd90 for the ff6 advance tilemaps
 SubTilemapPtrs:
-        fixed_block $420
+        fixed_block $4a0
         ptr_tbl_far SUB_TILEMAP
         end_ptr_far SUB_TILEMAP
         end_fixed_block
 
 ; ------------------------------------------------------------------------------
+
+.segment "sub_tilemap"
+
+        .res    $420, $ff               ; former pointer table
 
 ; d9/d1b0
 SubTilemap:
@@ -374,6 +378,14 @@ SubTilemap:
         inc_sub_tilemap CAVE_IN_THE_VELDT_BG3, "cave_in_the_veldt_bg3"
         inc_sub_tilemap UMAROS_CAVE_BG3, "umaros_cave_bg3"
         inc_sub_tilemap SKY_PARALLAX_BG2, "sky_parallax_bg2"
+
+; ff6 advance tilemaps (offsets from SubTilemap, tools/gen_advance_maps.py)
+.segment "sub_tilemap_ex"
+
+.repeat 39, i
+        array_label SUB_TILEMAP, 350 + i
+        .incbin .sprintf("assets/data/field_ex/sub_tilemap/%d.lz", 350 + i)
+.endrep
         SUB_TILEMAP::END := *
 
 ; ------------------------------------------------------------------------------

@@ -22,7 +22,7 @@ LONG_ENTRANCE_INC = 1
 
         TRIGGER_SIZE = 7
         PTR_OFFSET = LongEntrance - LongEntrancePtrs
-        .include "assets/data/field/long_entrance.ptr"
+        .include "assets/data/field_ex/long_entrance.ptr"
 
 .endscope
 

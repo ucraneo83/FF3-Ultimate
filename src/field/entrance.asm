@@ -211,7 +211,7 @@ LongEntrancePtrs:
 
 ; ed/f882
 LongEntrance:
-        .incbin "assets/data/field/long_entrance.bin"
+        .incbin "assets/data/field_ex/long_entrance.bin"   ; + ff6 advance maps
         LONG_ENTRANCE::END := * - LongEntrance
 
 .popseg

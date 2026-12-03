@@ -186,7 +186,7 @@ _npc_in_progress .set 0
 
 ; c4/1a10
 NPCPropPtrs:
-        fixed_block $50b0
+        fixed_block $6000
         ptr_tbl NPC_PROP
         end_ptr NPC_PROP
 
@@ -18275,6 +18275,8 @@ NPCProp:
 ; ------------------------------------------------------------------------------
 
         array_label NPC_PROP, 415
+        ; ff6 advance maps (tools/gen_advance_maps.py)
+        .include "assets/data/field_ex/npc_prop.inc"
 
 ; ------------------------------------------------------------------------------
 
