@@ -202,9 +202,8 @@ Done:   ldx     #MAX_MP
         lda     $086d,y
         and     #$0f
         bne     Done
-        lda     $1eb8                   ; return if main menu is disabled
-        and     #$04
-        bne     Done
+        jsl     MenuLockEx_ext          ; return if main menu is disabled
+        bne     Done                    ; (ff6 advance: + maps $0de/$0df/$1af)
         lda     #1                      ; open menu
         sta     $59
         jsr     FadeOut

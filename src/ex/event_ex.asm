@@ -103,3 +103,33 @@ XbitMaskTbl:
         .byte   $01, $02, $04, $08, $10, $20, $40, $80
 
 ; ------------------------------------------------------------------------------
+
+; [ main menu disabled? ]
+
+; Replaces the $1eb8 bit 2 check in CheckMenu.  As in Advance, the main menu
+; is also disabled on maps $0de (Gilgamesh), $0df (Soul Shrine) and $1af
+; (Cactuar scene).  Returns a = 0 (z set) if the menu can open.
+
+.proc MenuLockEx_ext
+        lda     f:$001eb8
+        and     #$04
+        bne     Done                    ; disabled by an event
+        lda     f:$001f65
+        and     #$01
+        bne     Hi
+        lda     f:$001f64
+        cmp     #$de
+        beq     Lock
+        cmp     #$df
+        beq     Lock
+        bra     No
+Hi:     lda     f:$001f64
+        cmp     #$af
+        beq     Lock
+No:     lda     #0
+        rtl
+Lock:   lda     #1
+Done:   rtl
+.endproc
+
+; ------------------------------------------------------------------------------

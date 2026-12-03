@@ -32,7 +32,8 @@ EVENT_MAPS = range(0x19F, 0x1AF)
 # SNES maps whose Advance entries add new content (rumors, Excalipoor
 # auction, esper scenes, Dragons' Den entrance and reset); the other SNES-map
 # entries are Advance's rewrites of vanilla events and are not ported.
-SNES_EX_MAPS = (0x00B, 0x04A, 0x074, 0x0A9, 0x0C6, 0x0C7, 0x0C8, 0x0DE, 0x0E3, 0x0E4, 0x11C, 0x19D)
+SNES_EX_MAPS = (0x00B, 0x04A, 0x074, 0x0A9, 0x0C6, 0x0C7, 0x0C8, 0x0DE, 0x0DF, 0x0E3, 0x0E4, 0x0E5, 0x0E6,
+                0x11C, 0x19D)
 
 
 def write(name, text):
@@ -85,6 +86,8 @@ def treasure(g):
 
 GBA_RAND_BATTLE_GROUP = 0x711190       # 8 bytes x 256 (formation words)
 GBA_SUB_BATTLE_GROUP = 0x712870        # 1 byte per map
+GBA_EVENT_BATTLE_GROUP = 0x7FF88E      # 4 bytes x 256 (formation words)
+EVENT_GROUPS_EX = range(0xA0, 0xD9)    # empty on the SNES
 
 
 def battle_groups(g):
@@ -98,6 +101,15 @@ def battle_groups(g):
     assert g[GBA_SUB_BATTLE_GROUP:GBA_SUB_BATTLE_GROUP + SNES_MAPS] == sub[:SNES_MAPS]
     with open(os.path.join(OUT, "sub_battle_group_ex.bin"), "wb") as f:
         f.write(g[GBA_SUB_BATTLE_GROUP + SNES_MAPS:GBA_SUB_BATTLE_GROUP + MAPS])
+    # event battle groups: Advance fills $a0-$d8 (bosses, Soul Shrine) and
+    # leaves the others as on the SNES
+    ev = open(os.path.join(d, "event_battle_group.bin"), "rb").read()
+    a, b = EVENT_GROUPS_EX[0] * 4, (EVENT_GROUPS_EX[-1] + 1) * 4
+    gba = g[GBA_EVENT_BATTLE_GROUP:GBA_EVENT_BATTLE_GROUP + len(ev)]
+    assert gba[:a] == ev[:a] and gba[b:] == ev[b:], "event battle groups not found"
+    assert not any(ev[a:b])
+    with open(os.path.join(OUT, "event_battle_group_ex.bin"), "wb") as f:
+        f.write(gba[a:b])
     return 0xFB - 0xF0
 
 
@@ -157,6 +169,10 @@ def snes_map_entries(tables, ref):
         write(f"snes_npc_{m:03x}.inc", "\n".join(npc) + "\n")
 
 
+# events the GBA runs from code, not from a map table
+CODE_EVENTS = (
+    0x2EA66,    # event command $86: after Crusader, the "eight dragons" tablet
+)
 GBA_MAP_INIT = 0x710B90               # the SNES startup table, 3 bytes per map
 GBA_SCRIPT = 0x7A0000                 # event script offset 0
 
@@ -205,6 +221,9 @@ def generate(gba_path=gd.GBA):
     dis = gd.Dis(g, s)
     for e in entries:
         dis.walk(e[3])
+    for ev in CODE_EVENTS:
+        dis.walk(ev)
+        dis.targets[ev].add(ev)              # gets a label
     if dis.unknown:
         raise SystemExit(f"unknown event commands at {sorted(dis.unknown)[:8]}")
 

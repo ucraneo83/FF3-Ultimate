@@ -239,14 +239,14 @@ MapInitEvent:
         map_init_ptr EventReturn        ; $00dc // 220
         map_init_ptr _caef85            ; $00dd // 221
         map_init_ptr MapInitEx_0de        ; $00de // 222 (ff6 advance; was EventReturn)
-        map_init_ptr EventReturn        ; $00df // 223
+        map_init_ptr MapInitEx_0df        ; $00df // 223 (ff6 advance; was EventReturn)
         map_init_ptr EventReturn        ; $00e0 // 224
         map_init_ptr _caefb8            ; $00e1 // 225
         map_init_ptr _caf004            ; $00e2 // 226
         map_init_ptr EventReturn        ; $00e3 // 227
         map_init_ptr MapInitEx_0e4        ; $00e4 // 228 (ff6 advance; was EventReturn)
-        map_init_ptr EventReturn        ; $00e5 // 229
-        map_init_ptr EventReturn        ; $00e6 // 230
+        map_init_ptr MapInitEx_0e5        ; $00e5 // 229 (ff6 advance; was EventReturn)
+        map_init_ptr MapInitEx_0e6        ; $00e6 // 230 (ff6 advance; was EventReturn)
         map_init_ptr _caf011            ; $00e7 // 231
         map_init_ptr _caf008            ; $00e8 // 232
         map_init_ptr _caf011            ; $00e9 // 233

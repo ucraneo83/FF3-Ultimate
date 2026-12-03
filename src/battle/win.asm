@@ -20,6 +20,7 @@ WinBattle:
         lda     #BTL_GFX::VICTORY
         jsr     ExecBtlGfx
         jsr     _c24903       ; init graphics for end of battle
+        jsl     KillCountEx_ext         ; ff6 advance: kill counters
         lda     near w7e3a97
         beq     @5d91       ; branch if not a colosseum battle
 
@@ -28,6 +29,7 @@ WinBattle:
         sta     near w7e2e75
         lda     $0207       ; variable 0 = item number
         sta     near w7e2f35
+        jsl     ColosseumPrizeHi_ext    ; ff6 advance: prize 9th bit
         jsr     LoadItemProp
         jsr     _c26279       ; add item to inventory
         lda     #ATTACK_MSG::WIN_ITEM

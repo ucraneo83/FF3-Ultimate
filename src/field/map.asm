@@ -167,7 +167,11 @@ LoadMapProp:
 ; ed/8f00
 MapProp:
         fixed_block $37b0
-        .incbin "assets/data/field/map_prop.bin"
+        ; ff6 advance: maps $0de-$0e6 take Advance's properties
+        ; (tools/gen_advance_maps.py)
+        .incbin "assets/data/field/map_prop.bin", 0, $0de * 33
+        .incbin "assets/data/field_ex/map_prop_snes.bin"
+        .incbin "assets/data/field/map_prop.bin", $0e7 * 33
         ; ff6 advance maps $19f-$1af (tools/gen_advance_maps.py)
         .incbin "assets/data/field_ex/map_prop_ex.bin"
         end_fixed_block

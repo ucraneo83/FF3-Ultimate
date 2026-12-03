@@ -967,7 +967,7 @@ set_item_add_data:
         cmp     #ITEM::EMPTY
         beq     @44a1       ; return if not valid
         ldx     #$0000
-@445e:  jsl     LootMatch_ext           ; same item (and not an item $100+)
+@445e:  jsl     LootMatch_ext           ; same item (incl. the 9th bit)
         bcs     @4484
         inx5
         cpx     #$0500
@@ -5499,6 +5499,7 @@ _c15f00:
 
 _c15f06:
 @5f06:  lda     near w7e2f35       ; variable 0
+        jsl     ColosseumMsgItemHi_ext  ; ff6 advance: 9-bit colosseum prize
         jmp     _c16048       ; write item name
 
 ; ------------------------------------------------------------------------------
@@ -5743,6 +5744,7 @@ _c16048:
         lda     f:hRDMPYL
         tax
         shorta0
+        jsl     AddListItemHiX_ext      ; ff6 advance: + 256 * 13 for items $100+
         dec     near w7e616d
 @6069:  lda     f:ItemName+1,x   ; item name
         cmp     #$ff

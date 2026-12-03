@@ -402,8 +402,12 @@ InitMonsters:
         asl
         lda     near w7e3f46,x     ; monster index
         bcc     @2f1a       ; branch if not in colosseum
+        xba
+        bne     @2f28       ; branch if monster slot is empty
+        lda     f:$00020c   ; ff6 advance: 9th bit of the colosseum monster
+        xba
         lda     $0206       ; monster number (colosseum)
-        bra     @2f1e
+        bra     @2f22
 @2f1a:  cmp     #$ff
         bne     @2f22       ; branch if monster slot is not empty
 @2f1e:  xba

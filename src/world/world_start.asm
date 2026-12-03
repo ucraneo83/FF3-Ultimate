@@ -479,7 +479,8 @@ WorldMain:
         clc
         adc     #$4a        ; interesting, they use $4a instead of $ca here
         sta     f:$0011ff
-@045c:  jmp     ReloadMap
+@045c:  jsl     WorldBattleEndEx_ext    ; ff6 advance: gigantuar -> map $1af
+        jmp     ReloadMap
 
 @045f:  longai
         lda     #$00e0

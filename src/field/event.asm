@@ -14,6 +14,7 @@
 .include "src/text/char_name.inc"
 
 .import MapSpritePal, EventScript, EventTriggerPtrs
+.import CrusaderTablet
 .import BushidoLevelTbl, BlitzLevelTbl, NaturalMagic
 .import LevelUpExp, LevelUpHP, LevelUpMP
 
@@ -3116,7 +3117,21 @@ EventCmd_86:
         lda     $1a69,y     ; set the appropriate esper bit
         ora     f:BitOrTbl,x
         sta     $1a69,y
-        lda     #2
+        lda     $eb
+        cmp     #$0f        ; ff6 advance: crusader calls the tablet event
+        bne     :+
+        lda     $1ebc
+        and     #$10        ; unless switch $1e4 is already set
+        bne     :+
+        lda     #.lobyte(CrusaderTablet - EventScript)
+        sta     $eb
+        lda     #.hibyte(CrusaderTablet - EventScript)
+        sta     $ec
+        lda     #.bankbyte(CrusaderTablet - EventScript)
+        sta     $ed
+        lda     #2          ; return to event pc + 2
+        jmp     _b1a3
+:       lda     #2
         jmp     IncEventPtrContinue
 
 ; ------------------------------------------------------------------------------
@@ -3585,6 +3600,7 @@ EventCmd_9a:
         sta     $11fa       ; map startup flags
         lda     #$01
         sta     $84         ; enable map load
+        jsl     ColosseumExcalipoor_ext ; ff6 advance: excalipoor -> gilgamesh
         lda     #1
         jmp     IncEventPtrReturn
 
@@ -5034,8 +5050,6 @@ EventCmd_fe:
 
 ; these will cause the game to lock up
 
-EventCmd_66:
-EventCmd_67:
 EventCmd_68:
 EventCmd_6d:
 EventCmd_6e:
@@ -5052,6 +5066,40 @@ EventCmd_ee:
 EventCmd_fc:
 EventCmd_ff:
 @b91a:  rts
+
+; ------------------------------------------------------------------------------
+
+; [ event command $66: return to the title screen (ff6 advance) ]
+
+EventCmd_66:
+        jmp     Reset
+
+; ------------------------------------------------------------------------------
+
+; [ event command $67: save menu (ff6 advance: save cleared game data) ]
+
+; Opens the main menu's save screen only (r020e, menu/menu_common.asm).
+
+EventCmd_67:
+        jsr     PushDP
+        jsr     DisableInterrupts
+        stz     $0200                   ; main menu
+        lda     #1
+        sta     $020e                   ; save screen only
+        php
+        phb
+        phd
+        jsl     OpenMenu_ext
+        pld
+        plb
+        plp
+        stz     $020e
+        jsr     DisableInterrupts
+        jsr     PopDP
+        jsr     InitInterrupts
+        jsr     EnableInterrupts
+        lda     #1
+        jmp     IncEventPtrContinue
 
 ; ------------------------------------------------------------------------------
 
@@ -5172,7 +5220,24 @@ EventCmd_aa:
         lda     #::MOVIE::ENDING
         jsl     PlayMovie_ext
 .endif
-        jml     TheEnd_ext
+        jsl     TheEndEx_ext            ; ff6 advance: returns after a button press
+        jsr     DisableInterrupts
+        jsr     InitInterrupts
+        jsr     EnableInterrupts
+        lda     #1                      ; as advance: load map $0df (7,32),
+        sta     $84                     ; "save cleared game data?"
+        stz     $58
+        lda     #$df
+        sta     $1f64
+        stz     $1f65
+        lda     #7
+        sta     $1fc0
+        lda     #32
+        sta     $1fc1
+        lda     #$e0                    ; startup event, no auto fade-in
+        sta     $11fa
+        lda     #1
+        jmp     IncEventPtrReturn
 .endproc  ; EventCmd_bb
 
 ; ------------------------------------------------------------------------------

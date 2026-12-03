@@ -113278,6 +113278,7 @@ DebugEvent:
         give_genju      BAHAMUT
         give_genju      PHOENIX
         give_genju      ALEXANDR
+        set_switch      $01e4   ; ff6 advance: skips the crusader tablet event
         give_genju      CRUSADER
         give_genju      RAIDEN
         give_genju      ODIN
@@ -113361,5 +113362,44 @@ _event_ex_mode .set 1
         .include "assets/data/field_ex/event_ex.asm"
 _event_ex_mode .set 0
         set_script_mode EVENT
+
+; ff6 advance: airship landing zones (ex/world_ex.asm LandAirshipEx_ext), run
+; as vehicle scripts like EnterPhoenixCave
+.export LandDragonsDen, LandSoulShrine
+
+LandDragonsDen:
+        set_script_mode WORLD
+        load_map $00e3, {15, 8}, LEFT, {Z_UPPER, SET_PARENT}
+        set_script_mode EVENT
+        return
+
+LandSoulShrine:
+        set_script_mode WORLD
+        load_map $00e5, {12, 8}, UP, {Z_UPPER, SET_PARENT}
+        set_script_mode EVENT
+        return
+
+; ff6 advance: the World of Ruin ferry ride is cut short by Leviathan
+; (ex/world_ex.asm FerryLeviathanEx_ext)
+.export FerryLeviathan
+FerryLeviathan:
+        set_script_mode WORLD
+        load_map $00e4, {14, 16}, UP, {Z_UPPER, STARTUP_EVENT}
+        set_script_mode EVENT
+        return
+
+; ff6 advance: Gigantuar beaten at world of ruin tile (63,192): map $1af,
+; whose trigger at (8,8) gives the Cactuar magicite (ex/cactuar_ex.asm)
+.export CactuarScene
+CactuarScene:
+        set_script_mode WORLD
+        load_map $01af, {8, 8}, DOWN, {Z_UPPER, SET_PARENT}
+        set_script_mode EVENT
+        return
+
+; ff6 advance: the "eight dragons" tablet (sets switch $1e4), called by event
+; command $86 when Crusader is given (GBA event $2ea66, tools/gen_advance_events.py)
+.export CrusaderTablet
+CrusaderTablet := Ev_2ea66
 
 ; ------------------------------------------------------------------------------

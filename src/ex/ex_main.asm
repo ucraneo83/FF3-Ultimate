@@ -18,6 +18,11 @@
 ; battle ram shared by the battle and battle graphics modules (wItemList, ...)
 .include "src/battle/battle_common.inc"
 
+; ff6 advance world-mode scripts (event/event_main.asm, segment event_ex)
+.import LandDragonsDen, LandSoulShrine, FerryLeviathan
+.import ColosseumProp, ColosseumPropEx
+.import CactuarScene
+
 ; ------------------------------------------------------------------------------
 
         .segment "ex_code"
@@ -33,3 +38,7 @@
         .include "save_ex.asm"
         .include "spells.asm"
         .include "event_ex.asm"
+        .include "world_ex.asm"
+        .include "colosseum_ex.asm"
+        .include "cactuar_ex.asm"
+        .include "ending_ex.asm"

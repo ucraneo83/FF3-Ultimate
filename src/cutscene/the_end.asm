@@ -637,12 +637,18 @@ TheEnd_ext:
         dec     $44                     ; decrement frame counter
         bne     @f91a
 
-; loop forever
+; loop until a button is pressed (ff6 advance; the snes loops forever)
 @f983:  lda     $38                     ; wait for vblank
         beq     @f983
         stz     $38
         jsr     ResetTheEndStars
-        bra     @f983                   ; infinite loop
+        jsl     TheEndExitEx_ext        ; carry set: faded out after a press
+        bcc     @f983
+        lda     #$80                    ; screen off
+        sta     hINIDISP
+        stz     hNMITIMEN
+        sei
+        rtl                             ; back to TheEndEx_ext
 
 ; ------------------------------------------------------------------------------
 

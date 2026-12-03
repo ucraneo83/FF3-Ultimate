@@ -278,8 +278,9 @@ UpdateSRAM:
         pha
         phy
         txy
-        jsl     InvItemHi_ext           ; skip items $100+
+        jsl     InvItemHi_ext           ; 9th bit must match the wager's
         ply
+        eor     f:$00020a
         lsr
         pla
         bcs     @49c1
@@ -289,6 +290,8 @@ UpdateSRAM:
 @49b9:  lda     #$ff
         sta     $1869,x     ; set empty if there are none remaining
         stz     $1969,x     ; set quantity to zero
+        lda     #0
+        jsl     InvSetHiX_ext           ; ff6 advance: clear the 9th bit
 @49c1:  dex
         bpl     @49ad
 @49c4:  shorti

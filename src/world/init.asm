@@ -1849,7 +1849,7 @@ LandAirship:
         lda     $e7
         ora     #$41
         sta     $e7
-        bra     @942c
+        jmp     @942c
 @93af:  bit     #$40
         beq     @93d4                   ; branch if not phoenix cave
         lda     f:VehicleEvent_03       ; ca/0088 (enter phoenix cave)
@@ -1868,7 +1868,9 @@ LandAirship:
         bra     @942c
 
 ; chocobo
-@93d4:  lda     $c3
+@93d4:  jsl     LandAirshipEx_ext       ; ff6 advance: den / soul shrine zones
+        jcs     @942c
+        lda     $c3
         bit     #$20
         beq     @93e2                   ; branch if not a veldt tile
         lda     $1eb7

@@ -881,7 +881,7 @@ MovePlayer:
         xba
         sta     $11f9                   ; battle bg index
         jsr     PushDP
-        jsl     CheckBattleWorld_ext
+        jsl     CheckBattleWorldEx_ext  ; ff6 advance: + gigantuar
         cmp     #$00
         beq     @1e1c                   ; branch if no random battle
         jsr     PopDP
@@ -921,7 +921,8 @@ MovePlayer:
         stz     $11fa
         jmp     @1eaa
 @1e1c:  jsr     PopDP
-@1e1f:  lda     $e7
+@1e1f:  jsl     FerryLeviathanEx_ext    ; ff6 advance: leviathan on the ferry
+        lda     $e7
         bit     #$01
         beq     @1e28
         jsr     ExecWorldCmd

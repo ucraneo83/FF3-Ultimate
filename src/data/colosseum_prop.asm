@@ -1,7 +1,7 @@
 
 ; ------------------------------------------------------------------------------
 
-.export ColosseumProp
+.export ColosseumProp, ColosseumPropEx
 
 ; ------------------------------------------------------------------------------
 
@@ -296,5 +296,17 @@ ColosseumProp:
 ; ------------------------------------------------------------------------------
 
 .delmac colosseum_prop
+
+; ------------------------------------------------------------------------------
+
+; ff6 advance: entries of items $100-$10e (from the user's GBA ROM, see
+; tools/gen_advance_maps.py).  Byte 1 bit 0 = prize 9th bit, bit 4 = monster
+; 9th bit.
+
+.segment "colosseum_prop_ex"
+
+ColosseumPropEx:
+        .incbin "assets/data/field_ex/colosseum_prop_ex.bin"
+        .assert * - ColosseumPropEx = 15 * 4, error, "colosseum_prop_ex.bin: 15 entries"
 
 ; ------------------------------------------------------------------------------

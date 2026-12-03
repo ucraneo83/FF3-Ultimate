@@ -140,7 +140,16 @@ OpenMenuTypeTbl:
 
 .proc FieldMenu
         array_label MENU_TYPE, MENU_TYPE::FIELD
+        lda     r020e
+        bne     SaveOnly                ; ff6 advance: event $67
         lda     #MENU_STATE::FIELD_MENU_INIT
+        sta     zMenuState
+        jmp     MenuLoop
+SaveOnly:
+        lda     #MENU_STATE::TERMINATE  ; after saving and on cancel
+        sta     zPrevMenuState
+        sta     z9f
+        lda     #MENU_STATE::SAVE_INIT
         sta     zMenuState
         jmp     MenuLoop
 .endproc  ; FieldMenu

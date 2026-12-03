@@ -14,7 +14,7 @@
 .include "src/gfx/battle_bg.inc"
 .include "src/gfx/monster_gfx.inc"
 
-.import MonsterAlign, ColosseumProp
+.import MonsterAlign
 
 .segment "menu_code"
 
@@ -65,9 +65,11 @@
         lda     $1869,x
         cmp     #$ff
         beq     @ad0e
-        jsr     SlotIsNewX              ; items $100+ have no colosseum data yet
-        bcs     @ad0e
+        jsr     SlotIsNewX              ; carry = 9th bit
         sta     r0205
+        lda     #0
+        rol
+        sta     f:$00020a               ; ff6 advance: wager 9th bit
         jsr     PlaySelectSfx
         lda     #MENU_STATE::COLOSSEUM_CHAR_INIT
         sta     zNextMenuState
@@ -273,6 +275,8 @@ CheckColosseumShadow:
 @ae93:  lda     r0205
         cmp     #ITEM::STRIKER
         bne     @aea6                   ; branch if not betting striker
+        lda     f:$00020a               ; ff6 advance: not item $100+
+        bne     @aea6
         lda     $1ebd
         and     #$80
         beq     @aea6
@@ -384,6 +388,7 @@ LoadMonsterGfx:
         sty     hVMADDL
         nop2
         ldx     hRDMPYL
+        jsl     ColosseumMonsterGfxX_ext ; ff6 advance: monsters $100+
         lda     f:MonsterGfxProp,x   ; monster graphics data
         sta     ze7
         lda     f:MonsterGfxProp+1,x
@@ -558,8 +563,12 @@ _c3b033:
 @b0b7:  clr_a
         lda     r0206       ; colosseum monster number
         tax
-        lda     f:MonsterAlign,x
-        longa
+        lda     f:$00020c   ; ff6 advance: MonsterAlign has 256 entries,
+        beq     :+          ; monsters $100+ (Prometheus) stand on the ground
+        lda     #MONSTER_ALIGN::GROUND
+        bra     :++
+:       lda     f:MonsterAlign,x
+:       longa
         asl
         tax
         shorta
@@ -835,18 +844,7 @@ SetColosseumCharPos:
 ; [ load colosseum item data ]
 
 LoadColosseumProp:
-@b22c:  clr_a
-        lda     r0205                   ; item wagered
-        longa
-        asl2
-        tax
-        shorta
-        lda     f:ColosseumProp,x
-        sta     r0206
-        lda     f:ColosseumProp+2,x     ; prize
-        sta     r0207
-        lda     f:ColosseumProp+3,x
-        sta     r0209
+@b22c:  jsl     LoadColosseumPropEx_ext ; ff6 advance: 9-bit (ex/colosseum_ex.asm)
         rts
 
 ; ------------------------------------------------------------------------------
@@ -854,7 +852,9 @@ LoadColosseumProp:
 ; [ draw wagered item name ]
 
 DrawWagerName:
-@b24d:  lda     r0205                   ; wagered item
+@b24d:  lda     f:$00020a               ; ff6 advance: wager 9th bit
+        sta     ITEM_HI_CUR
+        lda     r0205                   ; wagered item
 .if LANG_EN
         ldx_pos BG3A, {17, 3}
 .else
@@ -867,6 +867,8 @@ DrawWagerName:
 DrawPrizeName:
 @b255:  lda     r0209                   ; prize item
         jne     _b286                   ; branch if prize name is not shown
+        lda     f:$00020b               ; ff6 advance: prize 9th bit
+        sta     ITEM_HI_CUR
         lda     r0207
 .if LANG_EN
         ldx_pos BG3A, {2, 3}
@@ -910,6 +912,7 @@ _c3b28d:
         sta     $7e9e89
         shorta
         jsr     GetMonsterNamePtr
+        jsl     ColosseumMonsterNamePtr_ext ; ff6 advance: monsters $100+
         clr_a
         lda     r0206
         jsr     LoadArrayItem

@@ -30,6 +30,13 @@ CODE_EXT_INC = 1
 .global GenjuExLoadProp_ext, GenjuExAnim_ext
 .global SaveExNewGame_ext, SaveExLoad_ext, SaveExSave_ext
 .global EventBattleEx_ext, EventXbit_ext, GetXbit_ext
+.global LandAirshipEx_ext
+.global FerryLeviathanEx_ext
+.global LoadColosseumPropEx_ext, ColosseumMonsterGfxX_ext, ColosseumMonsterNamePtr_ext
+.global ColosseumPrizeHi_ext, ColosseumMsgItemHi_ext, ColosseumExcalipoor_ext
+.global KillCountEx_ext, CheckBattleWorldEx_ext, WorldBattleEndEx_ext
+.global MenuLockEx_ext
+.global TheEndEx_ext, TheEndExitEx_ext
 .global SpellExProp, SpellExOrderPos_ext, SpellExGetLearn_ext, SpellExRowLearn_ext
 .global SpellExIncLearn_ext, SpellExNextLearned_ext
 

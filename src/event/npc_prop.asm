@@ -9474,6 +9474,8 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_0df.inc"  ; ff6 advance
+
         array_label NPC_PROP, 224
 
 ; ------------------------------------------------------------------------------
@@ -9708,9 +9710,13 @@ NPCProp:
 
 ; ------------------------------------------------------------------------------
 
+        .include "assets/data/field_ex/snes_npc_0e5.inc"  ; ff6 advance
+
         array_label NPC_PROP, 230
 
 ; ------------------------------------------------------------------------------
+
+        .include "assets/data/field_ex/snes_npc_0e6.inc"  ; ff6 advance
 
         array_label NPC_PROP, 231
 

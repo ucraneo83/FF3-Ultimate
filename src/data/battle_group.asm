@@ -31,7 +31,10 @@ RandBattleGroup:
 
 ; cf/5000
 EventBattleGroup:
-        .incbin "assets/data/field/event_battle_group.bin"
+        .incbin "assets/data/field/event_battle_group.bin", 0, $a0 * 4
+        ; ff6 advance groups $a0-$d8 (tools/gen_advance_events.py)
+        .incbin "assets/data/field_ex/event_battle_group_ex.bin"
+        .incbin "assets/data/field/event_battle_group.bin", $d9 * 4
 
 ; ------------------------------------------------------------------------------
 

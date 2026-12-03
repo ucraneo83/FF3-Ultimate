@@ -113,7 +113,7 @@ The Soul Shrine uses Advance's "cleared game data" save (dialogue 3259–3260).
 | P2 | Per-map tables extended; NPCs, triggers and startup events imported with stub events | NPCs and sparkles appear where the GBA shows them | Sonnet · medium |
 | P3 ✓ | Events, dialogue, formations, treasure for Dragons' Den | Debug walkthrough: puzzles, the 8 dragons, Kaiser Dragon, chests | Opus · high |
 | P4 ✓ | Hooks on SNES maps: Dragons' Den entrance, esper acquisitions (Leviathan, Cactuar, Diabolos, Gilgamesh), Excalipoor auction, item placement | Each new esper and item can be obtained in a normal game | Opus · high |
-| P5 | Soul Shrine and cleared-game save | Soul Shrine reachable from a cleared save; battle chain works | Opus · high |
+| P5 ✓ | Soul Shrine and cleared-game save | Soul Shrine reachable from a cleared save; battle chain works | Opus · high |
 | P6 | Regression: vanilla maps unchanged, GBA reference traces | Pixel and trace comparisons pass | Sonnet · medium |
 
 Reference harness: the GBA ROM runs in `~/ff6-test/mesenh`, and
@@ -341,10 +341,191 @@ new items come from den chests (P3) and the Soul Shrine (P5). **To check:**
 whether any come from monster drops, steals or the Colosseum (the SNES item
 fields there are 1 byte).
 
+## P5 findings: how Advance enters its new maps (2026-12-03)
+
+Found by tracing the GBA game in Mesen with a cleared save (the user's), then
+reading the recompiled code. No event script or entrance table loads these
+maps: all entries are engine hooks. Each hook sets `$F4` = map, `$1F69` = map,
+`$F1` = `$80`, `$19` = `$FF` and points the vehicle script at `$FA:0000`
+(`$FF`, end), so the world module exits to the field. The field then forces
+the arrival position (GBA `0x0802D8xx`, after the world→field return).
+
+Advance's extended bits are stored at GBA RAM `0x02039250` (bit n = xbit n),
+written by event ops `$E5`/`$E6`.
+
+| Map | Trigger | GBA code | Arrival |
+|---|---|---|---|
+| `$0E3` den entrance | Land the airship in the WoR at tiles x 49–53, y 5–10, with switch `$1E4` set (the stone tablet after the eight dragons, event `2EA66`, called by event command `$86` give esper when the esper is Crusader, `0x0800B70C`) | `LandAirship` `0x080449E0` | (15,8) |
+| `$0E5` Soul Shrine island | Land at tiles x 229–233, y 132–137 with xbit `$08` set | `0x08044AD8` | (12,8) |
+| `$0E4` Leviathan | Ferry ride (world script): switch `$0CD` set, xbit `$64` clear, ship at tile (113,80). Passing (124,76) sets xbit `$65` | `0x0804AC26` | (14,16) |
+| `$0DE` Gilgamesh | Colosseum (event `$9A`): wager item `$10E` (Excalipoor). Sets `$11FA`=`$E0`, `$58`=0, `$1F64`=`$0DE`, `$1FC0/1`=(8,8); the script then runs the normal colosseum battle (Tomb Thumb `$9E`, hidden prize Merit Award `$DA`, wager lost), win or lose, and the map load lands on the Gilgamesh trigger | `0x0800C592` | (8,8), `$1EBD` bit 6 set |
+| `$1AF` Cactuar scene | World random battle: xbit `$61` clear, kill counter `0x02039800+$98` ≥ 10, at tile (63,192) → formation `$27F` (Gigantuar); after the battle the vehicle code loads `$1AF` | `0x08035708`, `0x0804AE78` | (8,8) |
+
+Also: the main menu is disabled on `$0DE`, `$0DF`, `$1AF` (`0x0801D4F4`).
+`LandAirship` has a second copy at `0x08049Dxx` (same zones).
+
+**SNES work this needs (P5):**
+- ~~map_prop for `$0DE`–`$0E6`~~, ~~`LandAirship` zones for `$0E3`/`$0E5`~~,
+  ~~the ferry ride check for `$0E4`~~, ~~arrival positions~~: done;
+- ~~the Colosseum~~, ~~the kill counter and the Gigantuar encounter~~, ~~the
+  menu lock~~, ~~the Crusader tablet~~, ~~the Soul Shrine~~, ~~the cleared-game
+  save~~: done (see below).
+
+### Colosseum (done, tested on the SNES debug ROM)
+
+Advance's table (GBA `0x62A618`) has 271 entries: `$00`–`$FF` are the SNES
+ones, `$100`–`$10E` are new. Byte 1 (always `$40` on the SNES) holds the
+prize's 9th bit (bit 0) and the monster's (bit 4). The 15 entries are copied
+at build time (`gen_advance_maps.py` → `field_ex/colosseum_prop_ex.bin`,
+`ColosseumPropEx` in bank F0: the SNES table can't grow in place).
+
+| Wager | Opponent | Prize |
+|---|---|---|
+| Apocalypse `$100` | Doom Drgn | Save the Queen `$106` |
+| Zwill `$101` | Pug | Oborozuki `$103` |
+| Zanmato `$102` | Retainer | Godhand `$105` |
+| Oborozuki `$103` | Outsider | Zwill `$101` |
+| Longinus `$104` | Prometheus `$105` | Gungnir `$10A` |
+| Godhand `$105` | GtBehemoth | Zanmato `$102` |
+| Save the Queen `$106` | Brachosaur | Apocalypse `$100` |
+| Stardust Rod `$107` | Dark Force | Angel Brush `$108` |
+| Angel Brush `$108` | Scullion | Stardust Rod `$107` |
+| Final Trump `$109` | Veteran | Scorpion Tail `$10C` |
+| Gungnir `$10A` | Steroidite | Longinus `$104` |
+| Dueling Mask `$10B` | Didalos | Bone Wrist `$10D` |
+| Scorpion Tail `$10C` | Vectagoyle | Final Trump `$109` |
+| Bone Wrist `$10D` | Dueller | Dueling Mask `$10B` |
+| Excalipoor `$10E` | Tomb Thumb | Merit Award (hidden) → Gilgamesh |
+
+9th bits in RAM: `$020A` wager, `$020B` prize, `$020C` monster, `$020D` prize
+in the victory message (`ex/colosseum_ex.asm`). Hooks: menu (item select,
+LoadColosseumProp, names, monster gfx/name, Striker check), battle (monster
+load in `init_2`, prize in `win`, wager removal in `battle_end` incl. clearing
+the slot's 9th bit), battle message item name, loot matching (`LootMatch_ext`
+now compares the 9th bit), event `$9A` (Excalipoor).
+`MonsterAlign` has 256 entries, so monsters `$100+` (Prometheus) use GROUND
+in the preview.
+
+Tests (debug ROM, warp to `$19D`): Excalipoor → Tomb Thumb → Merit Award,
+`$0DE`, Gilgamesh `$27E`, esper, xbits `$73`/`$74`, back to `$19D`;
+Longinus → Prometheus preview and battle, "Got Gungnir ×1", Gungnir `$10A`
+in its own slot; Striker (vanilla) unchanged.
+
+### Cactuar (done, tested on the SNES debug ROM)
+
+Advance (GBA `0x35708`, `0x4AE78`, kill counting `0xF4B90` called from the
+start of the victory routine `0x95EFC`):
+- Every won battle counts each monster slot whose status 1 has `$C2`
+  (wound/petrify/zombie) in a per-monster table (`0x02039800`, words, max
+  `$7FFF`). Only Cactrot (`$4C`) and Gigantuar (`$1A1`) are read.
+- World random-battle check, before the random roll: xbit `$61` clear,
+  Cactrot kills ≥ 10, tile (63,192) → formation `$27F`. No map check in
+  Advance; the SNES port checks the World of Ruin (the desert by Maranda).
+- After a world battle: if the formation was `$27F` and a Gigantuar was
+  killed, load `$1AF` (8,8) like a world entrance. Then, if Cactrot kills ≥
+  10, set xbit `$62`.
+- `$1AF`'s trigger at (8,8) (`Ev_32bb7`) gives Cactuar, sets xbit `$61` and
+  returns to (63,192).
+
+SNES (`ex/cactuar_ex.asm`): counters at `SAVE_EX_LIVE+$50` (Cactrot) and
+`+$52` (Gigantuar), saved with the slot. Hooks: `KillCountEx_ext` after
+`_c24903` in `WinBattle`; `CheckBattleWorldEx_ext` replaces the
+`CheckBattleWorld_ext` call in `world/move.asm`; `WorldBattleEndEx_ext`
+before `ReloadMap` in the world main loop sets the world script
+`$11FD`–`$11FF` (as the Gogo zone-eater case does) to `CactuarScene`
+(`load_map $1AF`).
+
+Tests (debug ROM, event `load_map $001 (63,191)`, walk down, monsters
+auto-killed): 10 kills → `$27F` → Gigantuar count 1 → `$1AF` → "Obtained
+Cactuar magicite!" (esper bit `$1A6C` bit 4) → xbits `$61`/`$62` → back on
+(63,192), no re-encounter. 9 kills → normal random battle. xbit `$61` set →
+normal random battle. Not tested: fleeing Gigantuar; a real Cactrot count
+(the same loop as Gigantuar's).
+
+### Menu lock (done, tested)
+
+Advance (`0x0801D4F4`) disables the main menu on `$0DE`, `$0DF` and `$1AF`
+(the first map of `$1F64`, so it also covers `$0DE` = Gilgamesh). SNES:
+`MenuLockEx_ext` (`ex/event_ex.asm`) replaces the `$1EB8` bit 2 check in
+`CheckMenu` (`field/menu.asm`). Test: X opens the menu on `$19D`, not on
+`$0DE` or `$1AF`.
+
+### Crusader tablet: switch `$1E4` (done, tested)
+
+The airship lands at the Dragons' Den only with switch `$1E4` set. Advance
+sets it in event `2EA66` (tablet text `DLG_3238`–`DLG_3241`, then
+`set_switch $01E4`), which no map table points to: the GBA's event command
+`$86` (give esper, handler `0x0800B70C`, table `0x08005208` = commands
+`$35`–`$FF`) calls it after setting the esper bit when the esper is Crusader
+(`$0F`). Crusader is the reward for the eight dragons.
+
+SNES: `tools/gen_advance_events.py` walks `CODE_EVENTS` (`2EA66`) and labels
+it; `event_main.asm` exports it as `CrusaderTablet`; `EventCmd_86` calls it
+(like `call`, return to pc + 2) when the esper is `$0F` and switch `$1E4` is
+clear. The debug start event (`_cc2048`, gives every esper) sets `$1E4` first
+so it does not show the tablet. Test (debug ROM, `$1EBC` poked to 0, script
+`86 45 FE`): the four tablet lines, then `$1EBC` = `$10`.
+
+### Soul Shrine (done, tested)
+
+- **Maps:** `$0DF`, `$0E5`, `$0E6` get their GBA triggers, NPCs and startup
+  events (`snes_trigger_XXX.inc`, `snes_npc_XXX.inc`, `MapInitEx_XXX`, from
+  the same generator as P4's maps).
+- **Entrances:** `gen_advance_maps.py` `long_entrance()` also takes the GBA
+  long entrances of SNES maps `$0DE`–`$0E6` whose SNES list is empty:
+  `$0E5` (7,7) → `$0E6` (10,13) and back (10,14) → `$0E5` (7,8). The short
+  entrances do not differ.
+- **Island:** landing at WoR tiles x 229–233, y 132–137 loads `$0E5` (12,8)
+  when xbit `$08` (Kaiser Dragon beaten) is set. Its door (`Ev_2ef66`) needs
+  `$08` and `$5E` (cleared game data); otherwise "The entrance is blocked by
+  an unseen force."
+- **Event battle groups:** the shrine fights groups `$A0`–`$D8`, empty on the
+  SNES. The generator writes them (GBA table `0x7FF88E`, 4 bytes each) to
+  `field_ex/event_battle_group_ex.bin`, and `data/battle_group.asm` splices
+  them into `EventBattleGroup`.
+- **Tests:** with `$2041`=`$01`, `$204B`=`$40` (xbits `$08`, `$5E`) the door
+  opens to `$0E6`. The NPC (`Ev_32dc8`) → set 1 (`Ev_32fca`): the 20 battles
+  (`$019` … `189`, event groups and 16-bit formations) run in order with
+  monsters auto-killed, then xbit `$76` is set and the party is back on `$0E6`
+  (`Ev_32fbf`). Talking to the NPC again starts set 2 (`$09F`, `$0A4`, …),
+  which needs xbit `$76`. Not tested: all 128 battles, losing (`Ev_31362`).
+
+### Cleared-game save (done, tested)
+
+Advance does not loop on "the end": a button press fades out and the game
+loads `$0DF` (7,32) (GBA `0x0800F8B2`, the tail of event command `$BB`:
+`$84`=1, `$58`=0, `$1F64`=`$DF`, `$1FC0/1`=(7,32), `$11FA`=`$E0`). The
+trigger there asks "Save cleared game data?"; Yes runs event command `$67`
+(save screen), then `$66` (title screen). The saved slot is on `$0DF` with
+xbit `$5E` set, which opens the Soul Shrine door.
+
+SNES:
+- `ex/ending_ex.asm`: `TheEndEx_ext` copies `$0000`–`$1FFF` to `$7FE000`
+  ("the end" uses `$0500`–`$1Bxx` and clears the item quantities at
+  `$1A00`), runs `TheEnd_ext`, then restores it. `TheEndExitEx_ext`, called
+  each frame by the old infinite loop in `cutscene/the_end.asm`, waits for
+  a new button press, fades out over 16 frames and returns.
+- `EventCmd_bb`: movie, "the end", then the map load above.
+- `EventCmd_66`: `jmp Reset`. `EventCmd_67`: opens the main menu with
+  `$020E` = 1; `FieldMenu` (`menu/menu_common.asm`) then goes straight to
+  the save screen and closes the menu after saving or on cancel.
+- Test (debug ROM, ferry harness with `APUFAKE=1` to fake the ending song's
+  sync bytes): "THE END" → A → fade → `$0DF` (7,32) → Yes → save screen →
+  slot 1 saved → title. SRAM slot 1: map `$0DF`, xbit `$5E` set. Not tested:
+  the real ending with the real song; loading that save from the title.
+
+### Test harness changes (`build/p5/ferry.lua`)
+
+`BTN`, `BTN2`/`PRESS2` (another button from a frame on), `LOGW` (work RAM
+each step), `APUFAKE`, `TIMEOUT` (default 600 s). Battles are detected by
+the CPU bank (`$C1`/`$C2`) at the end of each frame; an exec callback on bank
+`$C1` was too slow. It runs about 4 fps with battles: a full shrine set
+needs about an hour.
+
 ## Open questions
 
 - **The 177 rewritten vanilla events** (and `$052`/`$053`): not ported. To
   port any of them, diff each against vanilla to see what Advance changed.
-- **Event battle groups `$A0`–`$D8`:** only the Soul Shrine uses them, so P5.
+- ~~Event battle groups `$A0`–`$D8`~~: done in P5 (Soul Shrine).
 - ~~Extended bits~~: option A (16 saved bytes, real `$E5`/`$E6`), done in P3.
 - ~~The 201 changed SNES formations~~: positions only, not ported.

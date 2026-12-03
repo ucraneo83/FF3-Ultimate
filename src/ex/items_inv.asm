@@ -455,7 +455,12 @@ BTL_LIST_TEXT = $7e5755                 ; one row of list text (ItemListText tem
         rtl
 .endproc
 
-; [ carry set if battle list entry x is item a with no 9th bit (keeps a, x) ]
+; [ carry set if battle list entry x is obtained item y (keeps a, x, y) ]
+
+; a = obtained item's id; its usage flags (bit 0 = 9th bit) are at
+; BTL_LOOT_LIST+1,y (only colosseum prizes can be items $100+)
+
+BTL_LOOT_LIST = $7e602d                 ; w7e602d: items obtained in battle
 
 .proc LootMatch_ext
         php
@@ -464,7 +469,11 @@ BTL_LIST_TEXT = $7e5755                 ; one row of list text (ItemListText tem
         cmp     f:BTL_ITEM_LIST,x
         bne     No
         pha
-        lda     f:BTL_ITEM_LIST+1,x
+        phx
+        tyx
+        lda     f:BTL_LOOT_LIST+1,x     ; 9th bit of the obtained item
+        plx
+        eor     f:BTL_ITEM_LIST+1,x     ; must equal the slot's
         lsr
         pla
         bcs     No
