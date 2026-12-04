@@ -439,6 +439,10 @@ DrawItemList:
         lda     ze5                     ; position in inventory
         tay
         jsr     LoadListItemName
+.if LANG_EN
+        lda     #COLON_CHAR             ; ff6 advance: the colon is a column
+        sta     f:$7f0000+VWF_COLS
+.endif
         jsr     DrawPosTextBuf
 
 .if LANG_EN

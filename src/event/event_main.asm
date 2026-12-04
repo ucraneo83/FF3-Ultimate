@@ -113312,6 +113312,9 @@ DebugEvent:
 .if ::DEBUG_SHOP
         shop_menu NARSHE_WEAPONS_1      ; test harness: open a shop
 .endif
+.if ::DEBUG_PARTY
+        party_menu 3                    ; test harness: party menu
+.endif
 .if ::DEBUG_GIVE
         give_item_hi APOCALYPSE         ; test harness: event command $83
         dlg DLG_2949                    ; Received ``{item}''!

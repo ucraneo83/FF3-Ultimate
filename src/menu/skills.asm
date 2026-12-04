@@ -2799,6 +2799,10 @@ DrawItemMagicName:
         lda     zf9
         sta     hWMDATA
         stz     hWMDATA
+.if LANG_EN
+        lda     #COLON_CHAR             ; ff6 advance: the colon is a column
+        sta     f:$7f0000+VWF_COLS
+.endif
         jmp     DrawPosTextBuf
 
 ; empty magic slot

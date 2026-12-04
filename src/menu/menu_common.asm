@@ -28,6 +28,9 @@
 :       jsr     InitMenu
         jsr     OpenMenuType
         jsl     InitCtrl
+.if ::LANG_EN
+        jsl     VwfOff_ext              ; ff6 advance: menu closed
+.endif
         lda     #$8f
         sta     hINIDISP
         stz     hNMITIMEN
@@ -366,6 +369,10 @@ MenuStateTbl:
         sta     ze9
 
 ::DrawPosTextFar:
+.if ::LANG_EN
+        jsl     VwfDrawPos_ext          ; ff6 advance: GBA font (menu/vwf.asm)
+        rts
+.else
         ldx     zZero
         txy
         longa
@@ -390,6 +397,7 @@ Loop:   lda     [ze7],y
         iny
         bra     Loop
 Done:   rts
+.endif
 .endproc  ; DrawPosText
 
 ; ------------------------------------------------------------------------------
@@ -827,6 +835,10 @@ WindowTileTbl:
 ; $f7-$ff: text buffer
 
 .proc DrawNumText
+.if ::LANG_EN
+        jsl     VwfDrawNum_ext          ; ff6 advance: GBA font (vwf.asm)
+        rts
+.else
         stx     zeb
         lda     #$7e
         sta     zed
@@ -842,6 +854,7 @@ Loop:   lda     zf7,x
         cpx     ze0
         bne     Loop
         rts
+.endif
 .endproc  ; DrawNumText
 
 ; ------------------------------------------------------------------------------
@@ -3413,6 +3426,10 @@ WaitVblank:
         sei                             ; disable interrupts
         lda     zScreenBrightness
         sta     hINIDISP
+.if LANG_EN
+        lda     #0                      ; ff6 advance: screen on, text tiles
+        sta     f:$7f0000+VWF_DIRECT    ; go through the nmi (menu/vwf.asm)
+.endif
         lda     zEnableHDMA
         sta     hHDMAEN
         lda     zMosaic
@@ -3453,9 +3470,13 @@ MenuNMI:
 @13b1:  jsl     DecTimersMenuBattle_ext
         jsl     IncGameTime
         inc     zFrameCounter
+.if LANG_EN
+        lda     f:$7f0000+VWF_SKIP      ; ff6 advance: the tilemaps waited for
+        bne     :+                      ; text tiles: the menu waits a frame
+.endif                                  ; too (menu/vwf.asm)
         clr_a
         sta     zInterruptEnable
-        longai
+:       longai
         pld
         plb
         ply
@@ -3548,8 +3569,21 @@ UpdatePPU:
         jsr     UpdateMode7Regs
         jsr     TfrSprites
         jsr     TfrPal
+.if LANG_EN
+        jsl     VwfTfr_ext              ; ff6 advance: queued text tiles first
+        lsr                             ; tilemaps that would show tiles not
+        bcs     :+                      ; sent yet wait a frame
+        pha
+        jsr     TfrVRAM1
+        pla
+:       lsr
+        bcs     :+
+        jmp     TfrVRAM2
+:       rts
+.else
         jsr     TfrVRAM1
         jmp     TfrVRAM2
+.endif
 
 ; ------------------------------------------------------------------------------
 

@@ -11,6 +11,9 @@
 ; [ init graphics for colosseum character select ]
 
 LoadColosseumGfx:
+.if LANG_EN
+        jsl     VwfOff_ext              ; ff6 advance: its own vram layout
+.endif
 @6a66:  jsr     ClearPortraitGfx
         jsr     LoadFontGfx2bpp
         jsr     LoadFontPal
@@ -172,6 +175,9 @@ LoadFontGfx4bpp:
         cpx     #$1000
         bne     @6b8b
         shorta
+.if LANG_EN
+        jsl     VwfReset_ext            ; ff6 advance: GBA font (menu/vwf.asm)
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

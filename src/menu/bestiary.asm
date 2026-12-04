@@ -98,6 +98,16 @@ MONSTER_PROP_SIZE = 32
         array_label MENU_STATE, MENU_STATE::BESTIARY_INIT
 BestiaryInit:
         jsr     DisableInterrupts
+        jsl     VwfInvalidate_ext       ; the picture uses the text tiles' vram
+        lda     #1                      ; text in the GBA font (vwf.asm)
+        sta     f:$7f0000+VWF_BEST
+        lda     zBestMode               ; the picture page: its tiles are bg1
+        cmp     #1                      ; $1a0-$27f, the text only gets $08-$7f
+        beq     :+
+        lda     #0
+:       sta     f:$7f0000+VWF_LIM
+        lda     #0
+        sta     f:$7f0000+VWF_LIM+1
         ldy     zBKillOfs
         beq     @Config
         jsr     BestFromLoad            ; set up what the config menu sets up
@@ -798,6 +808,8 @@ LoadPickText:                           pos_text LOAD_PICK_TITLE
 
 BestDrawConfigRow_ext:
         phb
+        lda     #1                      ; text: GBA font (vwf.asm)
+        sta     f:$7f0000+VWF_BEST
         lda     #$7e                    ; data bank: the bg1 buffer
         pha
         plb
@@ -819,6 +831,8 @@ BestDrawConfigRow_ext:
         ldx     #best_pos_b 18, 17
         ldy     #3
         jsr     BestNum
+        lda     #0
+        sta     f:$7f0000+VWF_BEST
         plb
         rtl
 
@@ -828,6 +842,8 @@ BestDrawConfigRow_ext:
 
 BestDrawAutoDashRow_ext:
         phb
+        lda     #1                      ; text: GBA font (vwf.asm)
+        sta     f:$7f0000+VWF_BEST
         lda     #$7e                    ; data bank: the bg1 buffer
         pha
         plb
@@ -846,6 +862,8 @@ BestDrawAutoDashRow_ext:
         lda     #BG1_TEXT_COLOR::DEFAULT
 @Off:   sta     zTextColor
         best_label BestTxtOff, 22, 23
+        lda     #0
+        sta     f:$7f0000+VWF_BEST
         plb
         rtl
 @On:    sta     zTextColor
@@ -1584,7 +1602,10 @@ BestPutStrYLen:
         lda     #^BestiaryOrder
         sta     zBPtr+2
 BestPutStr:
-        ldy     zZero
+        lda     f:$7f0000+VWF_BEST      ; a config menu row: GBA font
+        beq     :+
+        jmp     VwfBestPutStr
+:       ldy     zZero
 @Loop:  lda     [zBPtr],y
         beq     @Done
         sta     a:0,x
@@ -1604,6 +1625,8 @@ BestPutStr:
 ; zBZero = $80 for leading zeros (else spaces)
 
 BestNum:
+        phx                             ; the digits go to VWF_BNUM, then
+        ldx     zZero                   ; BestPutStr
         stx     zBDest
         tya
         eor     #$ff
@@ -1642,16 +1665,25 @@ BestNum:
         adc     #$b4                    ; "0"
 @Put:   phx
         ldx     zBDest
-        sta     a:0,x
-        lda     zTextColor
-        sta     a:1,x
-        inx2
+        sta     f:$7f0000+VWF_BNUM,x
+        inx
         stx     zBDest
         plx
 @Next:  inx2
         cpx     #10
         bne     @Digit
-        rts
+        ldx     zBDest
+        lda     #0
+        sta     f:$7f0000+VWF_BNUM,x
+        ldx     #.loword($7f0000+VWF_BNUM)
+        stx     zBPtr
+        lda     #$7f
+        sta     zBPtr+2
+        lda     #$ff
+        sta     zBLen
+        stz     zBLen+1
+        plx
+        jmp     BestPutStr
 
 BestPow10:
         .word   10000, 1000, 100, 10, 1

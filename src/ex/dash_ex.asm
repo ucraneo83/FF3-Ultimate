@@ -13,7 +13,16 @@
 ;   - events can turn the sprint shoes off ($1eb8 bit 1): speed 2, no dash;
 ;   - otherwise speed 2, or 3 with the sprint shoes (they don't count on maps
 ;     $d9-$db, the cave to the Sealed Gate);
-;   - +1 while B is held or with auto-dash on, so 4 with both.
+;   - +1 while B is held or with auto-dash on, so 4 with the sprint shoes;
+;     not as Advance: with auto-dash on, holding B walks (the GBA keeps
+;     dashing);
+;   - while an event runs (GBA 0x081404E0) the speed is at most 3 on map
+;     $075 (Imperial Camp) and at most 2 on map $053 (South Figaro
+;     basement 1).
+
+.scope EventScript
+        .import NoEvent
+.endscope
 
 .a8
 .i16
@@ -38,16 +47,45 @@ Shoes:  lda     #3
 NoShoes:
         lda     #2
 Dash:   pha
-        lda     z:$07                   ; b button (current controller state)
-        bmi     Faster
         lda     f:SAVE_EX_FLAGS
         and     #SAVE_EX_FLAG_AUTODASH
-        bne     Faster
+        beq     :+
+        lda     #$80                    ; auto-dash: b walks
+:       eor     z:$07                   ; b button (current controller state)
+        bmi     Faster
         pla
-        rtl
+        bra     Cap
 Faster: pla
         inc
-        rtl
+        bra     Cap
 Walk:   lda     #2
+        rtl
+
+; a = speed; x and y are kept
+Cap:    pha                             ; speed
+        lda     z:$83
+        bne     Keep
+        lda     z:$82
+        cmp     #$75                    ; imperial camp: at most 3
+        bne     :+
+        lda     #3
+        bra     Limit
+:       cmp     #$53                    ; south figaro basement 1: at most 2
+        bne     Keep
+        lda     #2
+Limit:  pha                             ; the cap, while an event runs
+        lda     z:$e5
+        ora     z:$e6
+        bne     Event
+        lda     z:$e7
+        cmp     #^EventScript::NoEvent
+        bne     Event
+        pla                             ; no event: no cap
+        bra     Keep
+Event:  pla
+        cmp     1,s
+        bcs     Keep                    ; cap >= speed
+        sta     1,s
+Keep:   pla
         rtl
 .endproc

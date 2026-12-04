@@ -23,6 +23,13 @@
 .include "menu.mac"
 .include "assets/text/menu_text.inc"
 
+; ff6 advance: proportional menu text (vwf.asm)
+.if LANG_EN
+.global VwfDrawPos_ext: far, VwfDrawNum_ext: far, VwfTfr_ext: far
+.global VwfScreenOff_ext: far
+.global VwfReset_ext: far, VwfInvalidate_ext: far, VwfOff_ext: far
+.endif
+
 ; ------------------------------------------------------------------------------
 
 .a8
@@ -56,3 +63,6 @@
 .include "menu_init_2.asm"
 .include "bestiary.asm"
 .include "music.asm"
+.if LANG_EN
+.include "vwf.asm"
+.endif

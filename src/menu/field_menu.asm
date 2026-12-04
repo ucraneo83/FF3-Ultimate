@@ -4708,6 +4708,9 @@ InitTextBuf:
         stz     hNMITIMEN
         stz     hMDMAEN
         stz     hHDMAEN
+.if ::LANG_EN
+        jsl     VwfScreenOff_ext        ; ff6 advance: text tiles to vram now
+.endif
         rts
 
 .endproc  ; DisableInterrupts

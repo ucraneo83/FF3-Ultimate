@@ -406,3 +406,67 @@
 .endenum
 
 ; ------------------------------------------------------------------------------
+
+; ff6 advance: proportional menu text (menu/vwf.asm), work ram in bank $7f
+; (free while a menu is open: the field and the world map reload theirs)
+VWF_OWN         = $9000                 ; per slot: its cell, bit 15: may be taken
+VWF_FP          = $9400                 ; per slot: its run's fingerprint
+VWF_RUN         = $9800                 ; per slot: first slot of its run
+VWF_CELLMAP     = $5000                 ; per bg1/bg3 cell: last run drawn
+VWF_TXT         = $9c00                 ; the text being drawn (64 bytes)
+VWF_KEEP        = $9c40                 ; per character: cell kept (words)
+VWF_SEG         = $9cc0                 ; text pieces, 16 bytes each (24)
+VWF_GLY         = $9e40                 ; glyph being drawn (16 bytes + 2)
+VWF_ON          = $9e60                 ; VWF_ON_MAGIC = active
+VWF_LIM         = $9e62                 ; nonzero: bg1 slots 0-119 only
+VWF_DIRECT      = $9e64                 ; byte, nonzero: screen off
+VWF_QHEAD       = $9e66                 ; nmi queue: next entry to send
+VWF_QTAIL       = $9e68                 ; nmi queue: end
+VWF_ROVER       = $9e6a                 ; next slot to try, per region (3)
+VWF_L           = $9e70
+VWF_DEST        = $9e72
+VWF_ATTR        = $9e74
+VWF_BG          = $9e76
+VWF_NSEG        = $9e78
+VWF_K           = $9e7a
+VWF_J           = $9e7c
+VWF_I           = $9e7e
+VWF_PEN         = $9e80
+VWF_N           = $9e82
+VWF_SLOT        = $9e84
+VWF_FPV         = $9e86
+VWF_CELL        = $9e88
+VWF_CS          = $9e8a
+VWF_CE          = $9e8c
+VWF_W           = $9e8e
+VWF_SH          = $9e90
+VWF_DST         = $9e92
+VWF_S           = $9e94
+VWF_RA          = $9e96
+VWF_RB          = $9e98
+VWF_RX          = $9e9a
+VWF_T0          = $9e9c
+VWF_T1          = $9e9e
+VWF_T2          = $9ea0
+VWF_T3          = $9ea2
+VWF_USED        = $9ea4
+VWF_SKIP        = $9ea6
+VWF_MAPS        = $9ea8
+VWF_VADDR       = $9eaa
+VWF_SIZE        = $9eac
+VWF_SKIPPED     = $9eae                 ; tilemaps waited last frame
+VWF_EVICT       = $9eb0                 ; may take slots with old tiles
+VWF_NUM         = $9eb2                 ; piece of digits only
+VWF_X0          = $9eb4                 ; pen start of the run
+VWF_COLS        = $9eb6                 ; next string: COLON_CHAR is a column
+VWF_COLNOW      = $9eb8                 ; this string: COLON_CHAR or 0
+VWF_SEP         = $9eba                 ; '/' or ':' before this string
+VWF_BEST        = $9ebc                 ; bestiary code drawing a config row
+VWF_BNUM        = $9ebe                 ; BestNum's digits (6 bytes)
+VWF_QLAST       = $9ec4                 ; queue: offset of the last entry
+VWF_SCR         = $9f00                 ; 2bpp tiles of one run (65 x 16 bytes)
+VWF_QBUF        = $a400                 ; nmi queue: vram, size, data
+VWF_QSIZE       = $1c00
+VWF_ON_MAGIC    = $5657
+
+; ------------------------------------------------------------------------------

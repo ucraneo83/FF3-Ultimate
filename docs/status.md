@@ -36,6 +36,23 @@ Branch `advance`. `main` stays vanilla.
 - **Config page 2:** Bestiary row moved left of the window colour swatches.
 - **Bestiary picture frame:** one colour, the header window's blue, on all
   four sides (palette 6; the window gradient is off on that window).
+- **Dash changes:** with Auto-Dash on, holding B walks (your choice; on the
+  GBA B keeps dashing). Advance's speed caps while an event runs (GBA
+  0x081404E0): at most 2 (no dash) in South Figaro basement 1, at most 3
+  in the Imperial Camp. 13 cases tested. As on the GBA, the speed is picked
+  once per tile, so B takes effect at the next step.
+
+## Menus in the GBA look (2026-12-04)
+- **M1 windows:** SNES window design 1 with the GBA's navy colours and the
+  top-to-bottom darkening (colour math); no window colour choice.
+- **M2 font:** all field menu text (strings, numbers, lists, the bestiary,
+  music player and load screen) is drawn proportionally in the GBA menu
+  font (`src/menu/vwf.asm`; glyphs extracted from your GBA ROM at build by
+  `tools/gba_menu_font.py`). Tested: main menu, items and descriptions,
+  skills and magic lists, equip, relic, status, config, shop buy/sell, save,
+  party lineup, bestiary, music player, load screen.
+- **Next:** M3 GBA wording, Config help texts with SNES buttons, remove the
+  window colour rows; M4 regression.
 
 ## Missing
 | Area | What is left |
@@ -58,7 +75,7 @@ Branch `advance`. `main` stays vanilla.
 - Menus (main, items, skills, equip, relic, status, config): same apart from the added Bestiary row and blinking cursors.
 
 ## Not tested
-- Original story events compared run against run; deeper menus (spell and esper lists, picking equipment, save, shops).
+- Original story events compared run against run.
 - A real play-through: the den (puzzle order, after battles) and the P4 scenes in the right story state.
 - The ending movie and "the end" with the real ending song (tested with faked sound sync).
 - Loading a cleared-game save from the title screen; playing the Soul Shrine by hand through its NPC; losing there.
