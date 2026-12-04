@@ -112,6 +112,10 @@ BestiaryInit:
         ldy     zZero
         sty     zBG1HScroll
         jsr     ClearBG2ScreenA
+        lda     zBestMode
+        bpl     @Bestiary
+        jmp     MusicInitScreen         ; music.asm
+@Bestiary:
         ldy     #near BestHeaderWindow
         jsr     DrawWindow
         ldy     #near BestMainWindow
@@ -144,6 +148,9 @@ BestiarySelect:
         jsr     InitDMA1BG1ScreenAB
         lda     zBestMode
         beq     :+
+        bpl     @Detail
+        jmp     MusicInput              ; music.asm
+@Detail:
         jmp     BestDetailInput
 
 ; list: B returns to the config menu or the load screen
@@ -448,13 +455,8 @@ LoadDrawTop:
         jmp     DrawPosKana
 @Menu:  ldy     #near LoadExtraText
         jsr     DrawPosKana
-        lda     #BG3_TEXT_COLOR::GRAY   ; the music player isn't built yet
-        sta     zTextColor
         ldy     #near LoadMusicText
-        jsr     DrawPosKana
-        lda     #BG3_TEXT_COLOR::DEFAULT
-        sta     zTextColor
-        rts
+        jmp     DrawPosKana
 
 ; ------------------------------------------------------------------------------
 
@@ -541,8 +543,16 @@ LoadExtraCursorInit:
         lda     zLoadMode
         cmp     #2
         beq     @File
+        cmp     #1
+        beq     @Extra                  ; back from the music player
         lda     z4b
         bne     @Done
+        jmp     LoadTopCursor
+@Extra: ldy     #near LoadExtraCursorProp
+        jsr     LoadCursor
+        jsr     InitGameLoadCursor
+        stz     zSelSaveSlot            ; all characters gray
+        jsr     DrawSaveMenuChars
         jmp     LoadTopCursor
 @File:  jsr     LoadGameSaveCursor
         lda     zTopSel
@@ -586,7 +596,9 @@ LoadExtraSelect:
         bit     #JOY_A
         beq     @Done
         lda     zTopSel
-        bne     @Invalid                ; music player: not built yet
+        beq     @Bestiary
+        jmp     MusicOpen               ; music.asm
+@Bestiary:
         ldy     z91                     ; any saved file?
         bne     @Pick
         ldy     z93

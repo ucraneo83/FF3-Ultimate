@@ -450,6 +450,10 @@ MENU_TEXT_INC = 1
 
 ; ff6 advance: bestiary labels with the SNES wording (the labels only Advance
 ; has are generated from the user's GBA ROM: assets/data/battle_ex/bestiary_text.inc)
+.define MUSIC_TITLE                     {"Music Player{0}"}
+.define MUSIC_NOW                       {"Now Playing{0}"}
+.define MUSIC_NONE                      {"---{0}"}
+.define MUSIC_SLASH                     {"/{0}"}
 .define BESTIARY_LV                     {"LV{0}"}
 .define BESTIARY_HP                     {"HP{0}"}
 .define BESTIARY_MP                     {"MP{0}"}

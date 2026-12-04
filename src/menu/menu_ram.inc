@@ -185,6 +185,7 @@
                                         ; 2 choose a file for the bestiary
         ram_byte zTopSel                ; modes 0/1: choice in the title box,
                                         ; mode 2: file (0-2)
+        ram_byte zSong                  ; music player: song playing, 0 none
 
         .assert _ram_offset <= $e0, error, "Menu zero page RAM overfilled"
         _ram_offset .set $e0

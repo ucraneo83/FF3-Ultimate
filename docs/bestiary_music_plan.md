@@ -1,7 +1,8 @@
 # Bestiary and music player (P8)
 
-Date: 2026-12-03. P8a (data and counters), P8b (bestiary screens), P8c
-(monster picture) and P8d (load screen Extra) built; P8e planned.
+Date: 2026-12-04. P8a (data and counters), P8b (bestiary screens), P8c
+(monster picture), P8d (load screen Extra) and P8e (music player) built: P8
+is complete.
 
 ## How Advance does it
 
@@ -171,7 +172,7 @@ Checked by running the GBA ROM headless with the cleared save
 - **Load screen Extra (P8d, built):** the title box reads "New Game  Extra";
   left/right choose, the cursor points at the word.
   - **Extra:** the box becomes "Bestiary  Music Player" (Music Player is gray
-    and refused until P8e). B goes back.
+    and refused until P8e; enabled there). B goes back.
   - **Bestiary:** "Choose a file", the cursor moves over the three files
     (starting on the last one saved); empty files are refused; B goes back.
     The list opens with that file's counts, B in the list returns to the file
@@ -190,6 +191,23 @@ Checked by running the GBA ROM headless with the cleared save
     pixel-identical after a bestiary round trip and differs from the previous
     build only in the title row; the Config bestiary is pixel-identical.
 
+- **Music player (P8e, built):** load screen Extra → Music Player
+  (`src/menu/music.asm`). Works with or without saved files.
+  - 83 songs (SNES ids `$01`-`$54`; `$51` is skipped, it points at silence),
+    6 per page, 14 pages. Up/down move, L/R and left/right turn the page,
+    A plays, B returns to Extra. The song playing is teal in the list and
+    named in the "Now Playing" box.
+  - Leaving starts the title music again, only if a song was chosen.
+  - Titles are Advance's, extracted at build into the untracked
+    `assets/data/battle_ex/music_text.inc`. Own titles for the songs Advance
+    leaves unnamed and for `$3B`/`$3C`. "&" is written "and" (the menu font
+    has no ampersand).
+  - It shares the bestiary's menu states (`zBestMode` = `$80`); new variable
+    `zSong`.
+  - Tested headless: paging and wrap, play, exit and re-entry; all 83 songs
+    produce sound (DSP voices sampled); the sound commands show the title
+    music restored; the load bestiary differs from P8d only in the title row.
+
 ## Phases
 
 | Phase | Work | Test | Model |
@@ -198,7 +216,7 @@ Checked by running the GBA ROM headless with the cleared save
 | P8b (done) | Bestiary list and detail pages (text), Config entry | Screenshots of list, paging, 3 pages, L/R, unslain entries, 100%, Advance monsters | Opus · high |
 | P8c (done) | Monster picture on the detail page | Screenshots of small, large and new (Advance) monsters | Opus · high |
 | P8d (done) | Load screen Extra: Bestiary for a slot, Music Player entry | Load screen with and without saves; slot bestiary matches in-game | Sonnet · high |
-| P8e | Music player screen | Every listed song plays; exit restores the title | Sonnet · medium |
+| P8e (done) | Music player screen | Every listed song plays; exit restores the title | Sonnet · medium |
 
 Each phase is built, tested headless and committed on its own.
 
@@ -210,5 +228,6 @@ Each phase is built, tested headless and committed on its own.
   battle background is only drawn behind a slain monster's picture (it
   comes from the order table, per entry).
 - **Song ids:** for `$3B`/`$3C` Advance's titles ("From That Day On",
-  "Catastrophe") don't match the disassembly's names (DANCING_MAD_1_2_3,
-  TRAIN_BRAKING). Check by playing them.
+  "Catastrophe") don't match how the SNES code uses them (a boss battle
+  song, a train braking effect), so the player shows "Dancing Mad 1-3" and
+  "Train Braking". Worth confirming by ear.
