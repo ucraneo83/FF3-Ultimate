@@ -8,7 +8,7 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 | Base | 4 MB ROM, evade and Vanish/Doom fixes (Sketch was already fixed in v1.1), debug build and test harness |
 | Movies | PSX opening and ending through MSU-1 (the opera clip is a trailer, left out on purpose) |
 | GBA data tweaks | Advance's changes to items, magic, characters and monsters |
-| Items | 16-bit item ids; the 15 new items work in menus, shops, battle and events |
+| Items | 16-bit item ids; the 15 new items work in menus, shops, battle (Throw and Jump included), the colosseum and events |
 | Monsters | 39 new monsters with stats, AI and graphics (4 new sprites, 35 recoloured SNES ones) |
 | Espers | 4 new espers: data, menus, learning, summons |
 | Spells | Flood, Gravija, Valor |
@@ -33,7 +33,8 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 | Retranslation | By your rule, SNES text stays; GBA text only for new content |
 
 ## Known gaps in finished work
-- New items: cannot be thrown, no Jump animation, refused by the colosseum; new weapons reuse SNES animations.
+- New items: new weapons reuse the fight animation of a similar SNES weapon (Advance adds none); Gogo mimicking
+  a throw of an item `$100`+ throws the SNES item with the same low byte.
 - New espers reuse SNES summon animations.
 - New monsters: special attack names and AI dialogue (Gilgamesh, Glutturn, Malboro Menace, the Soul Shrine dragons: monster_dlg `$8D`-`$9F`) come from the GBA ROM at build (`tools/gba_text_import.py`); the new monsters use no battle events.
 - One den dialogue line (3251) is a placeholder.

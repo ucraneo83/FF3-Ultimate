@@ -83,6 +83,7 @@ InitBattle:
         bpl     @2498       ; branch if on
         stz     near wGaugeSetting       ; set atb gauge setting
 @2498:  stz     near w7e2f41       ; start battle time
+        jsl     ClearThrowHi_ext
         jsr     InitInventory
         jsr     InitSkills
         jsr     InitMonsters

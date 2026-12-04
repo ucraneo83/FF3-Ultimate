@@ -794,9 +794,8 @@ InitUmaroAttack:
 @1897:  stz     near w7e3414       ; disable damage modification
         lda     #$80
         trb     zb3
-_189e:  tyx
-        lda     #$01                    ; attack name type = 1 (item)
-        sta     near w7e3412
+_189e:  jsl     ThrowExecHi_ext         ; attack name type = 1 (item), 9th bit of a throw
+        tyx
         lda     near w7e3a7d
         jsr     InitCmdTarget
         lda     #$10

@@ -1014,8 +1014,7 @@ _c197a1:
         pla
         bpl     @97e3
         jsl     _c2bb11
-@97e3:  lda     #1
-        sta     near w7e62ac                 ; draw big text immediately
+@97e3:  jsl     AttackNameHi_ext             ; draw big text immediately (thrown items $100+)
         jsr     DrawLargeText
         jsr     _c19887
         jsr     TfrBG1Tiles

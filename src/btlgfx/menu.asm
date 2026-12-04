@@ -2355,8 +2355,7 @@ DrawThrowListText:
         lda     #$ff
         sta     near w7e5755+6
 @4c5a:  lda     near wToolsThrowItemList::ItemID,y
-        sta     near w7e5755+5
-        sta     near w7e5755+12
+        jsl     ThrowRowIds_ext         ; name/type label, items $100+
         jsr     InitListTextTfr
         jsr     DrawListText
         ply
@@ -4423,7 +4422,7 @@ set_buf_item:
         sta     $39
         ldx     near w7e7b9f
         ldy     near w7e7ba1
-@5800:  jsl     ThrowListCheck_ext      ; flags & $38, 0 for items $100+
+@5800:  jsl     ThrowListCheck_ext      ; flags & $38, saves the 9th bit
         beq     @581c
         lda     near wItemList::ItemID,y
         sta     near wToolsThrowItemList::ItemID,x

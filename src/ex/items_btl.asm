@@ -119,21 +119,395 @@ Found:  clc
         rtl
 .endproc
 
-; [ tools/throw list: a = usage flags of list entry y & $38, 0 for items $100+ ]
+; Throw and Jump for items $100+. The throw list, the queued action and the
+; battle core only carry the item's low byte, so the 9th bit travels beside it:
+;   THROW_LIST_HI: per throw/tools list entry (indexed like wToolsThrowItemList)
+;   THROW_SEL:     per character, 9th bit of the item picked in the throw list
+;   THROW_HI:      per character * 2, 9th bit of the queued throw (until the
+;                  thrown or returned item is settled by the battle core)
+;   THROW_CORE_HI: 9th bit for the item properties of the current item command
+;   THROW_GFX_HI:  9th bit for the attack name and the throw animation
+; (free bank $7e ram above the battle graphics variables)
 
-; Items $100+ are left out of the throw list for now (the list has no room for
-; the 9th bit). Keeps X, Y; sets the zero flag from the result.
+THROW_LIST_HI = $7eed00                 ; 768 bytes
+THROW_SEL = $7ef000                     ; 4 bytes
+THROW_HI = $7ef004                      ; 8 bytes
+THROW_CORE_HI = $7ef00c
+THROW_GFX_HI = $7ef00d
+
+BTL_CUR_CHAR = $7e62ca                  ; w7e62ca: character using the menu
+BTL_THROW_ITEM = $7e7a85                ; w7e7a85: item picked for throw/tools
+BTL_ATTACK_NAME = $7e57d5               ; w7e57d5: attack name (escape, index)
+BTL_BIG_TEXT_NOW = $7e62ac              ; w7e62ac: draw big text immediately
+BTL_ATTACK_NAME_TYPE = $7e3412          ; w7e3412: attack name type
+BTL_ITEM_OBTAINED = $7e32f4             ; w7e32f4: item obtained/returned (char * 2)
+
+; GBA jump/throw animation bytes of items $100-$10e (djjjtttt, like
+; ItemJumpThrowAnim), extracted from the Advance ROM at build
+ItemJumpThrowEx:
+        .incbin "assets/data/battle_ex/item_jump_throw_ex.bin"
+
+; [ clear the 9th bits at battle start ]
+
+.proc ClearThrowHi_ext
+        php
+        sep     #$20
+        .a8
+        lda     #0
+        sta     f:THROW_SEL
+        sta     f:THROW_SEL+1
+        sta     f:THROW_SEL+2
+        sta     f:THROW_SEL+3
+        sta     f:THROW_HI
+        sta     f:THROW_HI+2
+        sta     f:THROW_HI+4
+        sta     f:THROW_HI+6
+        sta     f:THROW_CORE_HI
+        sta     f:THROW_GFX_HI
+        plp
+        rtl
+.endproc
+
+; [ tools/throw list: a = usage flags of item list entry y & $38 ]
+
+; X = tools/throw list offset; saves the 9th bit at THROW_LIST_HI,x.
+; Keeps X, Y; sets the zero flag from the result.
 
 .proc ThrowListCheck_ext
         phx
         tyx
         lda     f:BTL_ITEM_LIST+1,x
         plx
-        bit     #$01
-        bne     Zero
+        pha
+        and     #$01
+        sta     f:THROW_LIST_HI,x
+        pla
         and     $38
         rtl
-Zero:   lda     #0
+.endproc
+
+; [ throw/tools list row: a = item id, y = list offset ]
+
+; (replaces the item id writes of DrawThrowListText)
+
+.proc ThrowRowIds_ext
+        sta     f:BTL_LIST_TEXT+5       ; item name
+        sta     f:BTL_LIST_TEXT+12      ; item type label
+        cmp     #ITEM::EMPTY
+        beq     Done
+        phx
+        tyx
+        lda     f:THROW_LIST_HI,x
+        plx
+        lsr
+        bcc     Done
+        lda     #$07                    ; name of an item $100+
+        sta     f:BTL_LIST_TEXT+4
+        lda     #$ff                    ; no type label
+        sta     f:BTL_LIST_TEXT+12
+Done:   rtl
+.endproc
+
+; [ throw/tools item picked: a = item id, x = list offset ]
+
+.proc ThrowSelHi_ext
+        sta     f:BTL_THROW_ITEM
+        phx
+        lda     f:THROW_LIST_HI,x
+        pha
+        rep     #$20
+        .a16
+        lda     f:BTL_CUR_CHAR
+        and     #$0003
+        tax
+        sep     #$20
+        .a8
+        pla
+        sta     f:THROW_SEL,x
+        plx
+        rtl
+.endproc
+
+; [ find the inventory slot of a confirmed item/throw action ]
+
+; In:  a = item id (low byte), b = battle command
+; Out: carry set and x = item list offset if found. Keeps Y.
+; Also saves the 9th bit of a throw for the battle core (THROW_HI).
+
+.proc FindActionItem_ext
+        pha                             ; item
+        xba
+        cmp     #BATTLE_CMD::THROW
+        php
+        rep     #$20
+        .a16
+        lda     f:BTL_CUR_CHAR
+        and     #$0003
+        tax
+        sep     #$20
+        .a8
+        lda     #0
+        plp
+        bne     :+
+        lda     f:THROW_SEL,x
+:       pha                             ; 9th bit
+        rep     #$20
+        .a16
+        txa
+        asl
+        tax
+        sep     #$20
+        .a8
+        lda     1,s
+        sta     f:THROW_HI,x
+        ldx     #0
+Loop:   lda     f:BTL_ITEM_LIST,x
+        cmp     2,s
+        bne     Next
+        lda     f:BTL_ITEM_LIST+1,x
+        and     #$01
+        cmp     1,s
+        beq     Found
+Next:   inx
+        inx
+        inx
+        inx
+        inx
+        cpx     #$0500
+        bne     Loop
+        pla
+        pla
+        clc
+        rtl
+Found:  pla
+        pla
+        sec
+        rtl
+.endproc
+
+; [ item command starts: attack name type = item, 9th bit of a throw ]
+
+; Y = attacker; zb5 = battle command. Keeps X, Y.
+
+.proc ThrowExecHi_ext
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        phx
+        lda     #1
+        sta     f:BTL_ATTACK_NAME_TYPE
+        lda     $b5
+        cmp     #BATTLE_CMD::THROW
+        bne     Lo
+        cpy     #8
+        bcs     Lo                      ; monster
+        tyx
+        lda     f:THROW_HI,x
+        bra     Set
+Lo:     lda     #0
+Set:    sta     f:THROW_CORE_HI
+        sta     f:THROW_GFX_HI
+        plx
+        plp
+        rtl
+.endproc
+
+; [ battle core item properties pointer, 9th bit from THROW_CORE_HI ]
+
+; (replaces GetItemPropPtr) In: a = item id (8-bit).
+; Out: c (16-bit) = 30 * (item + 256 * 9th bit). Keeps the flags, X, Y.
+; The Clr entry also clears THROW_CORE_HI (last use of the item command).
+
+ItemPropPtrHiClr_ext:
+        php
+        sep     #$20
+        .a8
+        xba
+        lda     f:THROW_CORE_HI
+        pha
+        lda     #0
+        sta     f:THROW_CORE_HI
+        pla
+        bra     ItemPropMul
+
+ItemPropPtrHi_ext:
+        php
+        sep     #$20
+        .a8
+        xba
+        lda     f:THROW_CORE_HI
+ItemPropMul:
+        and     #$01
+        xba                             ; c = item + 256 * 9th bit
+        rep     #$20
+        .a16
+        asl
+        pha                             ; 2x
+        asl
+        asl
+        asl
+        asl
+        sec
+        sbc     1,s                     ; 32x - 2x
+        sta     1,s
+        pla
+        plp
+        rtl
+        .a8
+
+; [ item returned/obtained: a = item of character x (x = char * 2) ]
+
+; (replaces lda w7e32f4,x) Settles a queued throw: sets ITEM_HI_CUR for a
+; returned item $100+ and clears THROW_HI. Keeps X, Y.
+
+.proc ThrowReturnHi_ext
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        phx
+        rep     #$20
+        .a16
+        txa
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        lda     f:THROW_HI,x
+        xba                             ; b = 9th bit of a queued throw
+        lda     #0
+        sta     f:THROW_HI,x
+        lda     f:BTL_ITEM_OBTAINED,x
+        cmp     #ITEM::EMPTY
+        beq     Done
+        xba
+        sta     f:ITEM_HI_CUR
+        xba
+Done:   plx
+        plp
+        rtl
+.endproc
+
+; [ attack name: draw immediately, 9th bit of a thrown item's name ]
+
+.proc AttackNameHi_ext
+        lda     f:BTL_ATTACK_NAME
+        cmp     #$0e                    ; item name
+        bne     :+
+        lda     f:THROW_GFX_HI
+        beq     :+
+        lda     #1
+        sta     f:ITEM_HI_CUR
+:       lda     #1
+        sta     f:BTL_BIG_TEXT_NOW
+        rtl
+.endproc
+
+; [ throw animation: a = item id (low byte) ]
+
+; Out: x = item + 1 (for items $100+, the SNES weapon whose fight animation
+; they borrow + 1), a = jump/throw animation byte, n flag set from it.
+
+.proc ThrowAnimHi_ext
+        php
+        rep     #$30
+        .a16
+        .i16
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        lda     f:THROW_GFX_HI
+        bne     New
+        txa
+        inc                             ; item + 1 ($ff -> 0)
+        rep     #$20
+        .a16
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        lda     f:ItemJumpThrowAnim,x
+        bra     Done
+New:    lda     f:ItemJumpThrowEx,x
+        pha
+        lda     f:NewWeaponAnimItem,x
+        inc
+        rep     #$20
+        .a16
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        pla
+Done:   plp
+        pha
+        pla
+        rtl
+.endproc
+
+; [ jump animation: a = attacker (character slot) ]
+
+; Out: a = jump/throw animation byte of the hand item used with jump.
+
+.proc JumpAnimHi_ext
+        php
+        rep     #$30
+        .a16
+        .i16
+        and     #$0003
+        pha
+        asl
+        asl
+        clc
+        adc     1,s                     ; * 5 (entry size)
+        sta     1,s
+        pla
+        clc
+        adc     #256 * 5                ; right-hand list entry
+        tax
+        sep     #$20
+        .a8
+        lda     f:BTL_ITEM_LIST+1,x
+        and     #$10                    ; can be used with jump
+        bne     Hand
+        rep     #$20
+        .a16
+        txa
+        clc
+        adc     #4 * 5                  ; left-hand list entry
+        tax
+        sep     #$20
+        .a8
+        lda     f:BTL_ITEM_LIST+1,x
+        and     #$10
+        bne     Hand
+        ldx     #ITEM::UNARMED
+        bra     Tbl
+Hand:   lda     f:BTL_ITEM_LIST+1,x
+        lsr                             ; 9th bit -> carry
+        lda     f:BTL_ITEM_LIST,x
+        rep     #$20
+        .a16
+        and     #$00ff
+        bcs     New
+        inc                             ; item + 1 ($ff -> $100: unarmed is 0)
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+Tbl:    lda     f:ItemJumpThrowAnim,x
+        plp
+        rtl
+New:    .a16
+        tax
+        sep     #$20
+        .a8
+        lda     f:ItemJumpThrowEx,x
+        plp
         rtl
 .endproc
 

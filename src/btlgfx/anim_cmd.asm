@@ -440,9 +440,7 @@ CheckNullTarget:
         jsr     InitCmdAnim
         ldy     #2
         lda     (z76),y     ; item number
-        inc
-        tax
-        lda     f:ItemJumpThrowAnim,x
+        jsl     ThrowAnimHi_ext         ; x = item + 1, a = anim (items $100+)
         bpl     @b9df
         clr_a
         sta     (z76),y
@@ -501,24 +499,7 @@ CheckNullTarget:
         jmp     _c1bbe1
 @ba27:  ldy     #1
         lda     (z78),y     ; attacker
-        tax
-        lda     f:CharEquipPtrs,x
-        tax
-        lda     near wRHandItemList::UsageFlags,x     ; branch if right-hand item can be used with jump
-        and     #$10
-        bne     @ba4a
-        lda     near wLHandItemList::UsageFlags,x     ; branch if left-hand item can be used with jump
-        and     #$10
-        bne     @ba44
-        lda     #ITEM::UNARMED
-        bra     @ba4e
-@ba44:  lda     near wLHandItemList::ItemID,x
-        inc
-        bra     @ba4e
-@ba4a:  lda     near wRHandItemList::ItemID,x     ; right-hand item
-        inc
-@ba4e:  tax
-        lda     f:ItemJumpThrowAnim,x
+        jsl     JumpAnimHi_ext          ; anim of the hand item used with jump
         and     #$7f
         lsr4
         clc

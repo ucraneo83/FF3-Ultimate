@@ -532,13 +532,11 @@ set_target_data:
         rts
 
 ; decrement inventory item quantity
-@7167:  clr_ax
+@7167:  lda     near wPlayerActionBuf::BattleCmd,y
+        xba
         lda     near wPlayerActionBuf::Attack,y
-@716c:  cmp     near wItemList::ItemID,x
-        beq     @717c
-        inx5
-        cpx     #$0500
-        bne     @716c
+        jsl     FindActionItem_ext      ; matches the 9th bit of a throw
+        bcs     @717c
         rts
 @717c:  lda     near wItemList::Qty,x
         cmp     #2
@@ -3740,7 +3738,7 @@ _85a9:  lda     #$03
         bne     @871f
         inc     z95
         bra     @872b
-@871f:  sta     near w7e7a85
+@871f:  jsl     ThrowSelHi_ext          ; sta w7e7a85, 9th bit of the item
         lda     near wToolsThrowItemList::Targeting,x
         sta     near w7e7a84
         jmp     InitTargetSelect

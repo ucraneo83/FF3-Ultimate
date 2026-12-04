@@ -107,6 +107,26 @@ def formation_reward(g):
     return (p - GBA_FORMATION_REWARD) // 4
 
 
+GBA_ITEM_JUMP_THROW = 0x629CAA       # 1 + 256 SNES entries, then items $100-$10E
+SNES_ITEM_JUMP_THROW = 0x110040       # d1/0040 in ff3us 1.1
+NEW_ITEMS = 15
+
+
+def item_jump_throw(g):
+    """Jump/throw animation bytes of Advance's items $100-$10E."""
+    van = os.path.join(HERE, "..", "vanilla", "ff3us-1.1.sfc")
+    if os.path.exists(van):
+        s = open(van, "rb").read()
+        assert (g[GBA_ITEM_JUMP_THROW:GBA_ITEM_JUMP_THROW + 257]
+                == s[SNES_ITEM_JUMP_THROW:SNES_ITEM_JUMP_THROW + 257]), "jump/throw table moved"
+    p = GBA_ITEM_JUMP_THROW + 257
+    d = os.path.join(HERE, "..", "assets", "data", "battle_ex")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "item_jump_throw_ex.bin"), "wb") as f:
+        f.write(g[p:p + NEW_ITEMS])
+    return NEW_ITEMS
+
+
 GBA_BESTIARY = 0x15CCC0                # 384 x (monster, battle bg, ...), display order
 BESTIARY_COUNT, BESTIARY_ID_COUNT = 384, 0x200
 
@@ -373,6 +393,7 @@ def generate(gba_path=gd.GBA):
     g, s = gd.load()
     print(f"{formation_reward(g)} formation prizes")
     print(f"{bestiary(g)} bestiary entries")
+    print(f"{item_jump_throw(g)} item jump/throw animations")
     print(f"{bestiary_text(g)} bestiary labels")
     print(f"{music_text(g)} music player titles")
     print(f"{formations(g)} formations, {treasure(g)} chests, "

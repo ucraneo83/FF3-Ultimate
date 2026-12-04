@@ -49,7 +49,7 @@ _writeinhand:
 @62c9:  lda     near wTargetMask,x     ; character mask
         trb     near w7e3a8c       ; clear "character obtained an item" flag
         beq     @62ea       ; skip if character didn't obtain an item
-        lda     near wTargetProp1::w7e32f4,x     ; item obtained
+        jsl     ThrowReturnHi_ext       ; item obtained (9th bit of a returned throw)
         cmp     #ITEM::EMPTY
         beq     @62ea       ; skip if empty
         jsr     LoadItemProp

@@ -85,7 +85,7 @@ _2707:  rts
 InitItemTarget:
 ; itemcursor:
 @271a:  sta     near w7e3411
-        jsr     GetItemPropPtr
+        jsl     ItemPropPtrHi_ext       ; items $100+ thrown
         longi
         tax
         lda     f:ItemProp+14,x   ; targetting

@@ -481,7 +481,7 @@ _magicitem:
         sta     $11ae
         jsr     InitAttackerLevel
 @2a5e:  lda     1,s
-        jsr     GetItemPropPtr
+        jsl     ItemPropPtrHiClr_ext    ; items $100+ thrown
         longi
         tax
         lda     f:ItemProp+20,x   ; battle/defense power
