@@ -66,6 +66,8 @@ for k, (enum, disp) in enumerate(NEW):
 os.makedirs(os.path.join(root, "assets/text_ex"), exist_ok=True)
 open(os.path.join(root, "src/data/item_prop_advance.inc"), "w").write("\n".join(prop_lines))
 open(os.path.join(root, "assets/text_ex/item_name.en.txt"), "w").write("\n".join(names) + "\n")
-open(os.path.join(root, "assets/text_ex/item_desc.en.txt"), "w").write("\n".join(descs) + "\n")
+open(os.path.join(root, "assets/text_ex/item_desc.en.txt"), "w").write(
+    # dried meat has no terminator of its own (it ran into the first new item)
+    "#fix:Eat when hungry=Eat when hungry{0}\n" + "\n".join(descs) + "\n")
 print("icons used:", sorted(set(icon_map.values())))
 print("wrote 15 items")

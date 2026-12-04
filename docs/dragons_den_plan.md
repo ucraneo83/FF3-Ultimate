@@ -114,7 +114,7 @@ The Soul Shrine uses Advance's "cleared game data" save (dialogue 3259–3260).
 | P3 ✓ | Events, dialogue, formations, treasure for Dragons' Den | Debug walkthrough: puzzles, the 8 dragons, Kaiser Dragon, chests | Opus · high |
 | P4 ✓ | Hooks on SNES maps: Dragons' Den entrance, esper acquisitions (Leviathan, Cactuar, Diabolos, Gilgamesh), Excalipoor auction, item placement | Each new esper and item can be obtained in a normal game | Opus · high |
 | P5 ✓ | Soul Shrine and cleared-game save | Soul Shrine reachable from a cleared save; battle chain works | Opus · high |
-| P6 | Regression: vanilla maps unchanged, GBA reference traces | Pixel and trace comparisons pass | Sonnet · medium |
+| P6 ✓ | Regression: vanilla maps unchanged, GBA reference traces | Pixel and trace comparisons pass | Sonnet · medium |
 
 Reference harness: the GBA ROM runs in `~/ff6-test/mesenh`, and
 `build/gba_newmap.sh` boots it, ends the opening event and loads any map:
@@ -521,6 +521,46 @@ each step), `APUFAKE`, `TIMEOUT` (default 600 s). Battles are detected by
 the CPU bank (`$C1`/`$C2`) at the end of each frame; an exec callback on bank
 `$C1` was too slow. It runs about 4 fps with battles: a full shrine set
 needs about an hour.
+
+## P6 results: regression against the original game (2026-12-03)
+
+Scripts: `build/p6/` (`symdiff.py`, `segdiff.py`, `data.py`, `data2.py`,
+`gbacheck.py`, `sweep.lua` + `sw2.sh`, `sweep2.py` + `cmp2.py`).
+
+**Baseline.** A fresh `git archive` of `main` + `make rip` + the first build
+is byte-identical to the 1.1 ROM (CRC32 `C0FA0464`). The ripped data keeps the
+original compressed streams in `build/`; after `rm -rf build` the build
+recompresses them and no longer matches (`~/ff6-main` is in that state, so do
+not use it as a baseline).
+
+**Data, record by record** (original vs advance): tilemaps, map titles, short
+entrances, treasure, formations, names, graphics, text: equal. Differences,
+all intended: map properties (`$0DE`, `$0DF`, `$0E3`-`$0E6`), appended
+triggers / NPCs / long entrances (the original entries stay first), startup
+events of the hooked maps, Advance's data tweaks (53 monsters, 4 spells, 4
+items, 1 character, 2 AI scripts), random battle groups `$F0`-`$FA`, event
+groups `$A0`-`$D8`, the esper bonus name typo fix. The `menu_data` and
+`ending_anim2` byte differences are all moved pointers.
+
+**Two bugs found and fixed:**
+- Dried Meat's description ran into the first new item's (`#fix` in
+  `text_ex/item_desc.en.txt` restores its terminator).
+- Five dialogue lines showed a closing quote as two apostrophes (a dte pair
+  such as `n'` took its first half; `tools/encode_text.py`).
+
+**All 415 original maps**, loaded from one savestate in both ROMs (new game,
+headless Mesen): 297 pixel-identical at the same frame, 106 more identical one
+frame earlier or later. The rest: `$0DE`, `$0E3`-`$0E6`, `$19D` (changed on
+purpose), and `$08D`, `$164`, `$169`, `$16B`, `$185`, whose animated layers
+differ between two runs of the same ROM. `$7F2000` buffer differences on
+`$076`, `$08A`-`$08F` are unused leftover memory (they differ run to run).
+
+**New maps vs the GBA ROM:** map properties (17 new + 6), tilemaps 350-388,
+long entrances, 198 trigger positions and 77 NPC records: equal.
+
+**Not covered:** battles, menus and story events of the original game were not
+compared run against run; Advance's maps were not compared pixel by pixel with
+the GBA (different screen size).
 
 ## Open questions
 

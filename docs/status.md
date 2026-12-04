@@ -1,6 +1,6 @@
-# FF6 Advance port: status after P5 (2026-12-03)
+# FF6 Advance port: status after P6 (2026-12-03)
 
-Branch `advance` (P4 and P5 committed, not pushed). `main` stays vanilla.
+Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla.
 
 ## Done
 | Area | What works |
@@ -15,11 +15,11 @@ Branch `advance` (P4 and P5 committed, not pushed). `main` stays vanilla.
 | Dragons' Den (P0-P3) | 16 maps, events, dialogue, 69 formations, random battles, 26 chests |
 | Original maps (P4) | Den entrance, Leviathan and Gilgamesh scenes, esper rumors, Excalipoor auction |
 | P5 | Airship landings at the den and the Soul Shrine island, Leviathan ferry, Colosseum (15 Advance entries, Excalipoor → Gilgamesh), Cactuar (kill counter, Gigantuar), menu lock, Crusader tablet (opens the den landing), Soul Shrine (maps, entrances, battle sets), "the end" → save cleared game data |
+| P6: regression | All 415 original maps and the original data tables checked against the 1.1 ROM; two text bugs fixed; new map data equals the GBA's |
 
 ## Missing
 | Area | What is left |
 |---|---|
-| P6: regression | Check that the original game is unchanged; compare against the GBA |
 | Bestiary and music player | Not started, and not yet in a phase |
 | Advance's 177 rewritten original events | Not ported (your choice: new content only) |
 | Retranslation | By your rule, SNES text stays; GBA text only for new content |
@@ -32,10 +32,10 @@ Branch `advance` (P4 and P5 committed, not pushed). `main` stays vanilla.
 - One den dialogue line (3251) is a placeholder.
 
 ## Not tested
+- Original battles, menus and story events compared run against run.
 - A real play-through: the den (puzzle order, after battles) and the P4 scenes in the right story state.
 - The ending movie and "the end" with the real ending song (tested with faked sound sync).
 - Loading a cleared-game save from the title screen; all 128 Soul Shrine battles; losing there.
 - Fleeing Gigantuar; counting real Cactrot kills.
 - Real hardware (FXPak).
 
-Suggested for P6 (regression): Sonnet, medium.

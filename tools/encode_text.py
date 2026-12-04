@@ -60,6 +60,12 @@ if __name__ == '__main__':
         elif str_index >= 0:
             str_list[str_index] += line
 
+    # a closing quote ('') is one character: keep a dte pair such as n' from
+    # taking its first half (the rebuilt text would differ from the original)
+    quote = codec.encoding_table.get("''")
+    if quote is not None:
+        str_list = [item.replace("''", '{0x%02X}' % quote) for item in str_list]
+
     # encode each string
     item_list = [codec.encode(item) for item in str_list]
 
