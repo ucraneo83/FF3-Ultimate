@@ -37,7 +37,6 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
   a throw of an item `$100`+ throws the SNES item with the same low byte.
 - New espers reuse SNES summon animations.
 - New monsters: special attack names and AI dialogue (Gilgamesh, Glutturn, Malboro Menace, the Soul Shrine dragons: monster_dlg `$8D`-`$9F`) come from the GBA ROM at build (`tools/gba_text_import.py`); the new monsters use no battle events.
-- One den dialogue line (3251) is a placeholder.
 
 ## Not tested
 - Original battles, menus and story events compared run against run.
