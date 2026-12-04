@@ -107,6 +107,26 @@ def formation_reward(g):
     return (p - GBA_FORMATION_REWARD) // 4
 
 
+GBA_BESTIARY = 0x15CCC0                # 384 x (monster, bg, x, y), display order
+BESTIARY_COUNT, BESTIARY_ID_COUNT = 384, 0x200
+
+
+def bestiary(g):
+    """Advance's bestiary order (monster ids) and the reverse table."""
+    ids = [g[p] | g[p + 1] << 8
+           for p in range(GBA_BESTIARY, GBA_BESTIARY + 8 * BESTIARY_COUNT, 8)]
+    assert len(set(ids)) == BESTIARY_COUNT and max(ids) < BESTIARY_ID_COUNT
+    rev = [0xFFFF] * BESTIARY_ID_COUNT
+    for n, i in enumerate(ids):
+        rev[i] = n
+    d = os.path.join(HERE, "..", "assets", "data", "battle_ex")
+    os.makedirs(d, exist_ok=True)
+    for name, words in (("bestiary.bin", ids), ("bestiary_rev.bin", rev)):
+        with open(os.path.join(d, name), "wb") as f:
+            f.write(b"".join(w.to_bytes(2, "little") for w in words))
+    return len(ids)
+
+
 def battle_groups(g):
     """Advance's random battle groups $f0-$fa and the new maps' group ids."""
     d = os.path.join(HERE, "..", "assets", "data", "field")
@@ -231,6 +251,7 @@ def generate(gba_path=gd.GBA):
     gd.GBA = gba_path
     g, s = gd.load()
     print(f"{formation_reward(g)} formation prizes")
+    print(f"{bestiary(g)} bestiary entries")
     print(f"{formations(g)} formations, {treasure(g)} chests, "
           f"{battle_groups(g)} random battle groups")
     tables = gd.ext_tables(g)

@@ -12,8 +12,8 @@
 ; (63,192) starts formation $27f (Gigantuar) until extended bit $61 is set
 ; (by the magicite event on map $1af).  Winning that battle loads map $1af
 ; (8,8), whose trigger gives the Cactuar magicite.  Advance keeps a kill
-; counter per monster (bestiary); only the two used here are kept, in the
-; extended save block.
+; counter per monster; the SNES port keeps these two by id and the bestiary
+; counters by entry, in the extended save block.
 
 KILL_EX_CACTROT   = SAVE_EX_LIVE + $50  ; word, saturates at $7fff
 KILL_EX_GIGANTUAR = SAVE_EX_LIVE + $52
@@ -25,8 +25,14 @@ CACTUAR_TILE_Y  = 192
 
 ; [ count killed monsters (start of the victory routine) ]
 
-; Advance counts each monster slot whose status 1 has wound, petrify or
-; zombie ($c2) when the battle is won (colosseum battles included).
+; As Advance (GBA $0f4b90, $0f4c30): each monster slot whose status 1 has
+; wound, petrify or zombie ($c2) is counted when the battle is won (colosseum
+; battles included).  Some formations also count slots that don't end that way
+; (KillFormTbl), two count slot 1 as monster $119, and the last battle's first
+; tier also counts monsters $157-$15f.  Not ported: Advance also counts slots
+; 1-2 of formations $1b7 and $1dd from a battle graphics script command.
+; Only the Cactrot and Gigantuar counters (by id) and the bestiary counters
+; (by entry) are kept.  Both stop at $7fff.
 
 .proc KillCountEx_ext
         php
@@ -35,33 +41,148 @@ CACTUAR_TILE_Y  = 192
         .i16
         pha
         phx
-        ldx     #10
-Loop:   lda     f:$7e3eec,x             ; monster status 1
-        and     #$00c2
-        beq     Next
-        lda     f:$7e2001,x             ; monster id ($ffff = empty slot)
-        cmp     #MONSTER::CACTROT
+        phy
+        phb
+        sep     #$20
+        .a8
+        lda     #$7e
+        pha
+        plb
+        rep     #$20
+        .a16
+
+; look up the formation: y = forced slot mask (low byte), flags (high byte)
+        ldy     #0
+        ldx     #0
+Find:   lda     f:KillFormTbl,x
+        cmp     #$ffff
+        beq     Found
+        cmp     a:$3ed4                 ; battle index
         bne     :+
-        lda     f:KILL_EX_CACTROT
-        cmp     #$7fff
-        bcs     Next
-        inc     a
-        sta     f:KILL_EX_CACTROT
-        bra     Next
-:       cmp     #MONSTER::GIGANTUAR
-        bne     Next
-        lda     f:KILL_EX_GIGANTUAR
-        cmp     #$7fff
-        bcs     Next
-        inc     a
-        sta     f:KILL_EX_GIGANTUAR
-Next:   dex2
-        bpl     Loop
+        lda     f:KillFormTbl+2,x
+        tay
+        bra     Found
+:       inx4
+        bra     Find
+Found:  tya
+        bit     #KILL_FORM_TIER
+        beq     :+
+        ldx     #$0157
+Tier:   phx
+        phy
+        txa
+        jsr     CountMonster
+        ply
+        plx
+        inx
+        cpx     #$0160
+        bne     Tier
+:       ldx     #0                      ; monster slot * 2
+Loop:   lda     a:$3eec,x               ; monster status 1
+        and     #$00c2
+        bne     Count
+        tya
+        and     f:SlotBitTbl,x
+        beq     Next
+Count:  cpx     #0                      ; slot 1 as monster $119, even if empty
+        bne     :+
+        tya
+        bit     #KILL_FORM_SUBST
+        beq     :+
+        lda     #$0119
+        bra     Kill
+:       lda     a:$2001,x               ; monster id ($ffff = empty slot)
+        cmp     #$ffff
+        beq     Next
+Kill:   phx
+        phy
+        jsr     CountMonster
+        ply
+        plx
+Next:   inx2
+        cpx     #12
+        bne     Loop
+        plb
+        ply
         plx
         pla
         plp
         rtl
 .endproc
+
+; [ count one kill of monster a ]
+
+.a16
+.i16
+.proc CountMonster
+        cmp     #MONSTER::CACTROT
+        bne     :+
+        ldx     #KILL_EX_CACTROT - SAVE_EX_LIVE
+        jsr     IncCounter
+        lda     #MONSTER::CACTROT
+        bra     Entry
+:       cmp     #MONSTER::GIGANTUAR
+        bne     Entry
+        ldx     #KILL_EX_GIGANTUAR - SAVE_EX_LIVE
+        jsr     IncCounter
+        lda     #MONSTER::GIGANTUAR
+Entry:  cmp     #BESTIARY_ID_COUNT
+        bcs     Done
+        asl
+        tax
+        lda     f:BestiaryRev,x         ; bestiary entry ($ffff = not listed)
+        cmp     #BESTIARY_COUNT
+        bcs     Done
+        asl
+        clc
+        adc     #BESTIARY_KILLS - SAVE_EX_LIVE
+        tax
+        jsr     IncCounter
+Done:   rts
+.endproc
+
+; [ add 1 to the counter at SAVE_EX_LIVE + x, up to $7fff; bit 15 is kept ]
+
+.a16
+.i16
+.proc IncCounter
+        lda     f:SAVE_EX_LIVE,x
+        and     #$7fff
+        cmp     #$7fff
+        beq     :+
+        lda     f:SAVE_EX_LIVE,x
+        inc     a
+        sta     f:SAVE_EX_LIVE,x
+:       rts
+.endproc
+
+; formation, then forced slots (bit n = slot n+1) and KILL_FORM_* flags
+KILL_FORM_SUBST = $0100                 ; slot 1 counts as monster $119
+KILL_FORM_TIER  = $0200                 ; also count monsters $157-$15f
+
+KillFormTbl:
+        .word   $0183, %000001
+        .word   $01a8, KILL_FORM_SUBST
+        .word   $01b0, %000011
+        .word   $01b1, %000011
+        .word   $01b3, %000111
+        .word   $01ba, %001011
+        .word   $01c4, KILL_FORM_SUBST
+        .word   $01cb, %011101
+        .word   $01ce, %011001
+        .word   $01d7, KILL_FORM_TIER | %000001
+        .word   $01db, %000001
+        .word   $01e4, %001011
+        .word   $0273, %000011
+        .word   $0275, %000001
+        .word   $ffff
+
+SlotBitTbl:
+        .word   $01, $02, $04, $08, $10, $20
+
+; monster id -> bestiary entry (tools/gen_advance_events.py)
+BestiaryRev:
+        .incbin "assets/data/battle_ex/bestiary_rev.bin"
 
 ; ------------------------------------------------------------------------------
 

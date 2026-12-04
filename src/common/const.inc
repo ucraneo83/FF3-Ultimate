@@ -452,6 +452,11 @@ FORMATION_COUNT = 645                   ; ff6 advance: $240-$284 added
 XBIT_EX = SAVE_EX_LIVE + $40            ; 16 bytes: ff6 advance extended event bits
                                         ; $00-$7f (event $e5/$e6, switch $4000+nn)
 
+BESTIARY_COUNT = 384                    ; ff6 advance: bestiary entries
+BESTIARY_KILLS = SAVE_EX_LIVE + $80     ; 384 words (to $37f), by entry: kills in
+                                        ; bits 0-14 (bit 15 is an Advance flag)
+BESTIARY_ID_COUNT = $200                ; size of the monster id -> entry table
+
 ; ------------------------------------------------------------------------------
 
 ; character/actor ids

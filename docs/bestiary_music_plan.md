@@ -1,6 +1,6 @@
 # Bestiary and music player (P8)
 
-Date: 2026-12-03. Plan only; nothing built yet.
+Date: 2026-12-03. P8a (data and counters) built; P8b-P8e planned.
 
 ## How Advance does it
 
@@ -56,10 +56,26 @@ Checked by running the GBA ROM headless with the cleared save
   id → entry) is built at the same time.
 - **Slain counters:** 384 words at `SAVE_EX_LIVE + $80` (to `$37F`). They
   are saved per slot with the rest of SAVE_EX, and old saves start at 0.
-- **Counting:** in `KillCountEx_ext`, which already runs at victory for the
-  Cactrot counters. It adds 1 per killed monster and saturates at 9999.
-  When Advance counts (colosseum, escapes) is still to be checked in its
-  code, per the rule.
+- **Counting (as Advance, GBA `$0F4B90` and `$0F4C30`):** in
+  `KillCountEx_ext` at victory, colosseum included. Each slot with wound,
+  petrify or zombie status adds 1. Counters stop at 32767 (bit 15 is an
+  Advance flag and is kept). Formations that count extra slots:
+
+  | Formation | Extra |
+  |---|---|
+  | `$183`, `$1DB`, `$275` | slot 1 |
+  | `$1B0`, `$1B1`, `$273` | slots 1-2 |
+  | `$1B3` | slots 1-3 |
+  | `$1BA`, `$1E4` | slots 1, 2, 4 |
+  | `$1CB` | slots 1, 3, 4, 5 |
+  | `$1CE` | slots 1, 4, 5 |
+  | `$1A8`, `$1C4` | slot 1 counts as monster `$119` |
+  | `$1D7` | slot 1, and monsters `$157`-`$15F` |
+
+  Not ported: Advance also counts slots 1-2 of formations `$1B7` and `$1DD`
+  from a battle graphics script command (`$0F4ED0`).
+- **Order table:** `bestiary.bin` and `bestiary_rev.bin`, made by
+  `tools/gen_advance_events.py`.
 - **Percentage:** entries slain at least once, out of 384.
 
 ### Text
@@ -101,7 +117,8 @@ Checked by running the GBA ROM headless with the cleared save
 Each phase is built, tested headless and committed on its own.
 
 ## Open questions
-- **Counting:** does Advance count colosseum kills and escaped battles?
+- **Counting:** formations `$1B7`/`$1DD` (see above). Escaped battles don't
+  count: the routine runs at victory.
 - **Unslain entries:** are they hidden ("??????") and locked?
 - **Location text:** what is menu text 2000–2464 used for? It looks like a
   location per entry but was not seen on the screens.
