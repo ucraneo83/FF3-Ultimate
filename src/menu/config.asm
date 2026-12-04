@@ -36,11 +36,8 @@ InitConfigPage1Cursor:
 
 ; ------------------------------------------------------------------------------
 
-.if LANG_EN
-        CONFIG_PAGE_1_NUM_ROWS = 9
-.else
+; English: the 10th row is the bestiary (ff6 advance)
         CONFIG_PAGE_1_NUM_ROWS = 10
-.endif
 
 ConfigPage1CursorProp:
         cursor_prop {0, 0}, {1, CONFIG_PAGE_1_NUM_ROWS}, NO_XY_WRAP
@@ -131,6 +128,8 @@ DrawConfigMenu:
         jsr     DrawReequipConfigText
 .if !LANG_EN
         jsr     _c33dda
+.else
+        jsl     BestDrawConfigRow_ext   ; ff6 advance: bestiary row
 .endif
         jsr     DrawCtrlConfigText
         lda     #BG1_TEXT_COLOR::TEAL
@@ -341,11 +340,7 @@ ShowConfigPage1:
         ldy     #$fffb
         sty     zBG1VScroll
         jsr     LoadConfigPage1Cursor
-.if LANG_EN
-        lda     #$08
-.else
-        lda     #$09
-.endif
+        lda     #CONFIG_PAGE_1_NUM_ROWS - 1
         sta     z4e
         jsr     InitConfigPage1Cursor
 @3a47:  lda     #MENU_STATE::CONFIG_SELECT
@@ -871,6 +866,9 @@ ChangeConfigOptionTbl1:
         .addr   ChangeConfigOption_08j
 .endif
         .addr   ChangeConfigOption_08
+.if LANG_EN
+        .addr   SelectConfigOptionReturn ; ff6 advance: bestiary (no setting)
+.endif
 
 ; page 2
 ChangeConfigOptionTbl2:

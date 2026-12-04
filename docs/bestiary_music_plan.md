@@ -1,6 +1,7 @@
 # Bestiary and music player (P8)
 
-Date: 2026-12-03. P8a (data and counters) built; P8b-P8e planned.
+Date: 2026-12-03. P8a (data and counters) and P8b (bestiary screens) built;
+P8c-P8e planned.
 
 ## How Advance does it
 
@@ -81,20 +82,47 @@ Checked by running the GBA ROM headless with the cleared save
 ### Text
 - **Monster names:** SNES names (Advance names only for its new monsters,
   as now).
-- **Stat labels:** SNES wording where the SNES has a label (Level, HP, MP,
-  Defense, Evade, Mag.Def…). Advance's labels, extracted at build and
-  abbreviated, for the ones only Advance has (Bestiary, Monsters Slain,
-  Number Slain, Steal, Drops, elements, Type, Status Immunity).
+- **SNES wording** where the SNES has a label (`src/menu/menu_text.en.inc`):
+  LV, HP, MP, Bat.Pwr, Defense, Evade %, Mag.Pwr, Mag.Def, MBlock%, GP,
+  Exp.; the element categories No Effect, Weak pt, Absorb HP (the SNES
+  item menu's); the status names (the SNES battle menu's, e.g. Psyche,
+  Muddled, Wound).
+- **Advance's labels** for the ones only Advance has: Bestiary, Monsters
+  Slain, Number Slain (abbreviated to "No.Slain"), Steal, Drops, Elemental
+  Attributes, the element names, Type, Humanoid, Undead, Status Immunity,
+  "---", "??????". `tools/gen_advance_events.py` extracts them from the
+  GBA ROM into `assets/data/battle_ex/bestiary_text.inc` (untracked).
 - **Song titles:** Advance's titles (Advance-only text), extracted at build,
   never committed.
 
 ### Screens
-- **Bestiary list and detail:** a new menu state.
-  - Unslain entries show "??????" and have no detail pages (to confirm on
-    the GBA).
-  - Monster stats come from the monster's properties; steal and drops
-    from the monster item table; element and status data from the
-    monster's properties.
+- **Bestiary (built in P8b):** `src/menu/bestiary.asm`. Menu states
+  `$7B`/`$7C` (unused in the SNES) hold the input code in bank `$C3`
+  (415 bytes); the drawing code and data are in their own bank (`$F4`,
+  segment `bestiary_code`).
+  - **Config:** page 1 has a 10th row, "Bestiary" (as the Japanese
+    version's 10 rows). A opens it; B in the list returns to Config.
+  - **List:** header "Bestiary  Monsters Slain NNN%", then 9 rows: number,
+    name, number slain (shown up to 999, as Advance). Up/down move the
+    cursor and turn the page at the ends; L/R and left/right turn the
+    page (43 pages, wrapping).
+  - **Unslain entries:** "??????", no count, and A is refused (the GBA
+    save at hand has everything slain, so Advance's own behavior was not
+    seen).
+  - **Detail:** header "NNN Name  p/3". A turns the page; L/R and
+    left/right go to the previous/next slain monster; B returns to the
+    list with the cursor on that monster.
+    1. LV, HP, MP, Bat.Pwr, Mag.Pwr, Defense, Mag.Def, Evade %, MBlock%,
+       GP, Exp. (monster properties); Steal and Drops (rare, then
+       common; empty slots skipped, "---" if none).
+    2. Elements: No Effect (null), Weak pt, Absorb HP, two names per line.
+    3. Type: Humanoid and/or Undead (monster flags `$10`/`$80`); status
+       immunity for the 11 statuses Advance lists (Dark, Poison, Imp,
+       Petrify, Wound, Mute, Berserk, Muddled, Psyche, Slow, Stop).
+  - **Checked in the GBA code:** the type page draws Undead for bit 0 and
+    Humanoid for bit 1 of a monster record built from Advance's monster
+    data, which has the SNES 32-byte layout; its only type flags are
+    human and undead.
 - **Picture:** the battle graphic (3bpp/4bpp with its stencil) is decoded
   into menu VRAM with its palette. The largest monsters may need
   scaling or cropping; to check against VRAM in the phase.
@@ -109,7 +137,7 @@ Checked by running the GBA ROM headless with the cleared save
 | Phase | Work | Test | Model |
 |---|---|---|---|
 | P8a | Order table + reverse table, slain counters, counting hook | Kill monsters (headless); counters rise; save/load keeps them; old save reads 0 | Sonnet · high |
-| P8b | Bestiary list and detail pages (text), Config entry | Screenshots of list, paging, 3 pages, L/R, unslain entries | Opus · high |
+| P8b (done) | Bestiary list and detail pages (text), Config entry | Screenshots of list, paging, 3 pages, L/R, unslain entries, 100%, Advance monsters | Opus · high |
 | P8c | Monster picture on the detail page | Screenshots of small, large and new (Advance) monsters | Opus · high |
 | P8d | Load screen Extra: Bestiary for a slot, Music Player entry | Load screen with and without saves; slot bestiary matches in-game | Sonnet · high |
 | P8e | Music player screen | Every listed song plays; exit restores the title | Sonnet · medium |
@@ -119,9 +147,8 @@ Each phase is built, tested headless and committed on its own.
 ## Open questions
 - **Counting:** formations `$1B7`/`$1DD` (see above). Escaped battles don't
   count: the routine runs at victory.
-- **Unslain entries:** are they hidden ("??????") and locked?
-- **Location text:** what is menu text 2000–2464 used for? It looks like a
-  location per entry but was not seen on the screens.
+- **Unslain entries:** shown as "??????" and locked here; Advance's own
+  behavior not seen (the GBA save has everything slain).
 - **Song ids:** for `$3B`/`$3C` Advance's titles ("From That Day On",
   "Catastrophe") don't match the disassembly's names (DANCING_MAD_1_2_3,
   TRAIN_BRAKING). Check by playing them.

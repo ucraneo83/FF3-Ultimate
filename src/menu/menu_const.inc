@@ -222,8 +222,8 @@
         RELIC_SLOT_CHAR_CHANGE          ; = $79 // 121
         RELIC_REMOVE_CHAR_CHANGE        ; = $7a // 122
 
-        MENU_STATE_7B                   ; = $7b // 123
-        MENU_STATE_7C                   ; = $7c // 124
+        BESTIARY_INIT                   ; = $7b // 123 (ff6 advance; unused in Japanese)
+        BESTIARY_SELECT                 ; = $7c // 124
 
         PARTY_STATUS_RETURN             ; = $7d // 125
 

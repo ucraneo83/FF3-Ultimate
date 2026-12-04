@@ -322,9 +322,11 @@ MenuStateTbl:
 
 .endproc  ; MenuLoop
 
-; unused menu states
-        array_item MENU_STATE, {MENU_STATE::MENU_STATE_7B} = 0
-        array_item MENU_STATE, {MENU_STATE::MENU_STATE_7C} = 0
+; unused menu states (ff6 advance: the bestiary in English, menu/bestiary.asm)
+.if !LANG_EN
+        array_item MENU_STATE, {MENU_STATE::BESTIARY_INIT} = 0
+        array_item MENU_STATE, {MENU_STATE::BESTIARY_SELECT} = 0
+.endif
 
 ; ------------------------------------------------------------------------------
 

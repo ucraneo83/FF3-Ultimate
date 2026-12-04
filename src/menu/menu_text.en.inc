@@ -442,6 +442,25 @@ MENU_TEXT_INC = 1
 .define FINAL_ORDER_RESET               BG1A, {4, 5}, {"Reset{0}"}
 .define FINAL_ORDER_MSG                 BG1A, {10, 3}, {"Determine order{0}"}
 
+
+; ff6 advance: bestiary labels with the SNES wording (the labels only Advance
+; has are generated from the user's GBA ROM: assets/data/battle_ex/bestiary_text.inc)
+.define BESTIARY_LV                     {"LV{0}"}
+.define BESTIARY_HP                     {"HP{0}"}
+.define BESTIARY_MP                     {"MP{0}"}
+.define BESTIARY_BAT_PWR                {"Bat.Pwr{0}"}
+.define BESTIARY_DEFENSE                {"Defense{0}"}
+.define BESTIARY_EVADE                  {"Evade %{0}"}
+.define BESTIARY_MAG_PWR                {"Mag.Pwr{0}"}
+.define BESTIARY_MAG_DEF                {"Mag.Def{0}"}
+.define BESTIARY_MBLOCK                 {"MBlock%{0}"}
+.define BESTIARY_GP                     {"GP{0}"}
+.define BESTIARY_EXP                    {"Exp.{0}"}
+.define BESTIARY_NULL                   {"No Effect{0}"}
+.define BESTIARY_WEAK                   {"Weak pt{0}"}
+.define BESTIARY_ABSORB                 {"Absorb HP{0}"}
+.define BESTIARY_PERCENT                {"%{0}"}
+.define BESTIARY_SLASH                  {"/{0}"}
 ; ------------------------------------------------------------------------------
 
 .endif

@@ -54,3 +54,4 @@
 .include "shop.asm"
 .include "ending.asm"
 .include "menu_init_2.asm"
+.include "bestiary.asm"

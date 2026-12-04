@@ -1515,11 +1515,7 @@ InitMagicMenu:
         bit     #>JOY_DOWN
         beq     @22e0
         lda     z4e
-.if LANG_EN
-        cmp     #$08
-.else
-        cmp     #$09
-.endif
+        cmp     #CONFIG_PAGE_1_NUM_ROWS - 1
         bne     @22e0
         lda     #MENU_STATE::CONFIG_SCROLL_DOWN
         sta     zMenuState
@@ -1619,6 +1615,9 @@ SelectConfigOptionTbl1:
         .addr   SelectConfigOption_08j
 .endif
         .addr   SelectConfigOption_08
+.if LANG_EN
+        .addr   SelectConfigOptionBestiary ; ff6 advance (menu/bestiary.asm)
+.endif
 
 ; config option jump table (page 2)
 SelectConfigOptionTbl2:
