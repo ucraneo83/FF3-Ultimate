@@ -86,6 +86,9 @@ Fade:   sta     f:hINIDISP
         dec
         sta     f:THE_END_STATE
         bpl     :+
+        lda     f:SAVE_EX_FLAGS         ; game cleared: the music player
+        ora     #SAVE_EX_FLAG_CLEARED   ; unlocks once this is saved
+        sta     f:SAVE_EX_FLAGS
         plp
         sec
         rtl

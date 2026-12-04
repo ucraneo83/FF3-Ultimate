@@ -161,7 +161,7 @@ BESTIARY_TEXT = (("BestTxtTitle", "menu", 226), ("BestTxtSlainAll", "main", 6094
                  ("BestTxtNone", "menu", 2497),
                  ("BestTxtType", "menu", 2498), ("BestTxtHuman", "menu", 2499),
                  ("BestTxtUndead", "menu", 2500), ("BestTxtStatus", "menu", 2501),
-                 ("BestTxtUnknown", "menu", 2513))
+                 ("BestTxtUnknown", "menu", 2513), ("CfgTxtAutoDash", "menu", 217))
 BESTIARY_ELEM = range(2496, 2488, -1)   # element bits 0-7: fire ... water
 # abbreviations (SNES style) for labels too wide for their place
 BESTIARY_ABBREV = {"Number Slain": "No.Slain"}

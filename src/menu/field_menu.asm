@@ -388,10 +388,25 @@ InitStatusCursor:
         stz     z4a         ; set page to 0
         jsr     InitWindow2PosHDMA
         jsr     DrawConfigMenu
+.if LANG_EN
+        lda     z5f         ; ff6 advance: bit 7 = back on page 2 (bestiary)
+        bpl     @Page1
+        and     #$7f
+        sta     z5f
+        lda     #1
+        sta     z4a
+        jsr     LoadConfigPage2Cursor
+        lda     z5f
+        sta     z4e
+        jsr     ShowConfigPage2Pos
+        bra     @Cursor
+@Page1:
+.endif
         jsr     LoadConfigPage1Cursor
         lda     z5f         ; restore cursor position
         sta     z4e
         jsr     InitConfigPage1Cursor
+@Cursor:
         jsr     CreateCursorTask
         lda     #MENU_STATE::FADE_IN
         sta     zMenuState
@@ -1622,7 +1637,7 @@ SelectConfigOptionTbl1:
 .endif
         .addr   SelectConfigOption_08
 .if LANG_EN
-        .addr   SelectConfigOptionBestiary ; ff6 advance (menu/bestiary.asm)
+        .addr   SelectConfigOptionReturn ; ff6 advance: auto-dash
 .endif
 
 ; config option jump table (page 2)
@@ -1630,6 +1645,9 @@ SelectConfigOptionTbl2:
 @235c:  .addr   SelectConfigOptionReturn
         .addr   SelectConfigOptionReturn
         .addr   SelectConfigOption_0b
+.if LANG_EN
+        .addr   SelectConfigOptionBestiary ; ff6 advance (menu/bestiary.asm)
+.endif
         .addr   SelectConfigOption_0c
         .addr   SelectConfigOption_0d
         .addr   SelectConfigOption_0e

@@ -1089,6 +1089,9 @@ CheckPlayerMove:
         tax
         lda     $a3,x       ; bg1 tile
         tax
+.if LANG_EN
+        jsl     PlayerSpeed_ext ; ff6 advance: sprint shoes + dash (b / auto-dash)
+.else
         lda     $1eb8       ; branch if sprint shoes effect is disabled
         and     #$02
         bne     @4e33
@@ -1098,6 +1101,7 @@ CheckPlayerMove:
         lda     #$03        ; object speed = 3 (sprint shoes)
         bra     @4e35
 @4e33:  lda     #$02        ; object speed = 2 (normal)
+.endif
 @4e35:  sta     $0875,y
         lda     #$7e
         pha

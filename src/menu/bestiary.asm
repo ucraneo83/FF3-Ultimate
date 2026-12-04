@@ -381,6 +381,9 @@ SelectConfigOptionBestiary:
         stz     zBestMode               ; open the list on its first page
         stz     zBestPage
         stz     z4e
+        lda     z5f                     ; come back to config page 2
+        ora     #$80
+        sta     z5f
         lda     #MENU_STATE::BESTIARY_INIT
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT
@@ -455,7 +458,10 @@ LoadDrawTop:
         jmp     DrawPosKana
 @Menu:  ldy     #near LoadExtraText
         jsr     DrawPosKana
-        ldy     #near LoadMusicText
+        jsr     MusicUnlocked
+        bcs     :+
+        rts
+:       ldy     #near LoadMusicText
         jmp     DrawPosKana
 
 ; ------------------------------------------------------------------------------
@@ -587,6 +593,8 @@ LoadExtraSelect:
         lda     zNewCtrlState_H
         bit     #>(JOY_LEFT | JOY_RIGHT)
         beq     @Place
+        jsr     MusicUnlocked           ; only Bestiary until the game is cleared
+        bcc     @Place
         lda     zTopSel
         eor     #1
         sta     zTopSel
@@ -659,6 +667,48 @@ LoadExtraSelect:
 
 ; ------------------------------------------------------------------------------
 
+; [ carry set if a saved file has cleared the game (music player) ]
+
+; Advance lists the Music Player under Extra only then.
+
+MusicUnlocked:
+        phx
+        ldx     zZero
+@Slot:  ldy     z91,x                   ; saved file?
+        beq     @Next
+        phx
+        txa
+        lsr
+        inc
+        longa
+        and     #$0003
+        xba                             ; slot * $400 (SAVE_EX_SIZE)
+        asl
+        asl
+        tax
+        lda     f:SAVE_EX_MAGIC,x
+        cmp     #SAVE_EX_MAGIC_VALUE
+        bne     @No
+        lda     f:SAVE_EX_FLAGS,x
+        and     #SAVE_EX_FLAG_CLEARED
+        beq     @No
+        shorta
+        plx
+        plx
+        sec
+        rts
+@No:    shorta
+        plx
+@Next:  inx
+        inx
+        cpx     #6
+        bne     @Slot
+        plx
+        clc
+        rts
+
+; ------------------------------------------------------------------------------
+
 ; [ kill count source for save slot A (1-3) ]
 
 ; a file saved before the extended save block existed has nothing slain
@@ -705,10 +755,17 @@ LoadPickText:                           pos_text LOAD_PICK_TITLE
 
 ; bg1 buffer address of a tile
 .define best_pos(xx, yy) near (BG_SCREEN::BG1A + (xx) * 2 + (yy) * 64)
+.define best_pos_b(xx, yy) near (BG_SCREEN::BG1B + (xx) * 2 + (yy) * 64)
 
 ; draw a label (text color already set)
 .mac best_label label, xx, yy
         ldx     #best_pos xx, yy
+        ldy     #near label
+        jsr     BestPutStrY
+.endmac
+
+.mac best_label_b label, xx, yy
+        ldx     #best_pos_b xx, yy
         ldy     #near label
         jsr     BestPutStrY
 .endmac
@@ -748,22 +805,55 @@ BestDrawConfigRow_ext:
         stx     zBKillOfs               ; the live kill counts
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
-        best_label BestTxtTitle, 3, 23
+        best_label_b BestTxtTitle, 3, 17
         lda     #BG1_TEXT_COLOR::DEFAULT ; monsters slain / entries
         sta     zTextColor
         jsr     BestCountSlain
         stz     zBZero
-        ldx     #best_pos 14, 23
+        ldx     #best_pos_b 14, 17
         ldy     #3
         jsr     BestNum
-        best_label BestTxtSlash, 17, 23
+        best_label_b BestTxtSlash, 17, 17
         ldx     #BESTIARY_COUNT
         stx     zBNum
-        ldx     #best_pos 18, 23
+        ldx     #best_pos_b 18, 17
         ldy     #3
         jsr     BestNum
         plb
         rtl
+
+; ------------------------------------------------------------------------------
+
+; [ config menu: draw the auto-dash row (page 1, last row) ]
+
+BestDrawAutoDashRow_ext:
+        phb
+        lda     #$7e                    ; data bank: the bg1 buffer
+        pha
+        plb
+        lda     #BG1_TEXT_COLOR::TEAL
+        sta     zTextColor
+        best_label CfgTxtAutoDash, 3, 23
+        lda     f:SAVE_EX_FLAGS
+        and     #SAVE_EX_FLAG_AUTODASH
+        beq     :+
+        lda     #BG1_TEXT_COLOR::DEFAULT ; on
+        jsr     @On
+        lda     #BG1_TEXT_COLOR::GRAY
+        bra     @Off
+:       lda     #BG1_TEXT_COLOR::GRAY    ; off
+        jsr     @On
+        lda     #BG1_TEXT_COLOR::DEFAULT
+@Off:   sta     zTextColor
+        best_label BestTxtOff, 22, 23
+        plb
+        rtl
+@On:    sta     zTextColor
+        best_label BestTxtOn, 14, 23
+        rts
+
+BestTxtOn:      .byte   $8e,$a7,$00             ; On (the SNES config text)
+BestTxtOff:     .byte   $8e,$9f,$9f,$00         ; Off
 
 ; ------------------------------------------------------------------------------
 
@@ -1972,6 +2062,8 @@ BestTierCursor:
 
 BEST_BG_ROWS = 19                       ; tilemap rows shown in battle
 BEST_BG_PAL = 2                         ; battle palettes 5-7 -> 2-4
+BEST_FRAME_PAL = 6                      ; main window on the picture page
+BEST_FRAME_ADD = 9                      ; the header window's gradient (middle)
 BEST_BG_BLANK = $17f                    ; tile index never loaded
 BEST_BG_GFX = wBG1Tiles::ScreenC        ; decompressed graphics (4 KB)
 BEST_BG_MAP = wBG2Tiles::ScreenC        ; decompressed tilemap (2 KB)
@@ -2215,6 +2307,75 @@ BestDrawBG:
         cpy     #96
         bne     :-
 
+; the main window's frame: the window palette (7) as bright as the header
+; window's gradient makes it, in palette 6 (the gradient is off down there)
+        lda     #7 * 16
+        sta     f:hCGADD
+        ldx     zZero
+:       lda     f:hRCGDATA
+        sta     near wPalBuf::BGPal6,x
+        inx
+        cpx     #32
+        bne     :-
+        longa
+        ldx     #2                      ; color 0 stays transparent
+@Bright:
+        lda     near wPalBuf::BGPal6,x
+        and     #$7c00                  ; blue
+        clc
+        adc     #BEST_FRAME_ADD << 10
+        cmp     #$8000
+        bcc     :+
+        lda     #$7c00
+:       sta     zGSrc
+        lda     near wPalBuf::BGPal6,x
+        and     #$03e0                  ; green
+        clc
+        adc     #BEST_FRAME_ADD << 5
+        cmp     #$0400
+        bcc     :+
+        lda     #$03e0
+:       tsb     zGSrc
+        lda     near wPalBuf::BGPal6,x
+        and     #$001f                  ; red
+        clc
+        adc     #BEST_FRAME_ADD
+        cmp     #$0020
+        bcc     :+
+        lda     #$001f
+:       ora     zGSrc
+        sta     near wPalBuf::BGPal6,x
+        inx
+        inx
+        cpx     #32
+        bne     @Bright
+        shorta
+        lda     #BEST_FRAME_PAL * 16
+        sta     f:hCGADD
+        ldx     zZero
+:       lda     near wPalBuf::BGPal6,x
+        sta     f:hCGDATA
+        inx
+        cpx     #32
+        bne     :-
+        longa
+        ldx     #near BG_SCREEN::BG2A + (BEST_PIC_Y - 1) * 64
+@Frame: lda     a:$0000,x
+        and     #$03ff
+        cmp     #$0180
+        bcc     :+
+        cmp     #$019c
+        bcs     :+
+        lda     a:$0000,x
+        and     #$e3ff
+        ora     #BEST_FRAME_PAL << 10   ; window tiles use palette 7
+        sta     a:$0000,x
+:       inx
+        inx
+        cpx     #near BG_SCREEN::BG2A + (BEST_PIC_Y + BEST_PIC_H + 1) * 64
+        bne     @Frame
+        shorta
+
 ; no window gradient on the background
         longa
         lda     #.loword(BestAddSubHDMATbl)
@@ -2312,12 +2473,13 @@ BestBGVram:
 
         .a8
 
-; window gradient off on the main window's inside
+; window gradient off on the main window (its frame is palette 6, as bright
+; as the header window, so the whole frame is one color)
 BestAddSubHDMATbl:
-        hdma_byte BEST_PIC_Y * 8, $02
-        hdma_byte 112 - BEST_PIC_Y * 8, $00
-        hdma_byte (BEST_PIC_Y + BEST_PIC_H) * 8 - 112, $00
-        hdma_byte 224 - (BEST_PIC_Y + BEST_PIC_H) * 8, $82
+        hdma_byte (BEST_PIC_Y - 1) * 8, $02
+        hdma_byte 112 - (BEST_PIC_Y - 1) * 8, $00
+        hdma_byte (BEST_PIC_Y + BEST_PIC_H + 1) * 8 - 112, $00
+        hdma_byte 224 - (BEST_PIC_Y + BEST_PIC_H + 1) * 8, $00
         hdma_end
 
 ; ------------------------------------------------------------------------------

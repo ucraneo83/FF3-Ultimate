@@ -43,3 +43,4 @@
         .include "reward_ex.asm"
         .include "cactuar_ex.asm"
         .include "ending_ex.asm"
+        .include "dash_ex.asm"

@@ -25,10 +25,22 @@ Branch `advance`. `main` stays vanilla.
 - **Soul Shrine run:** all 128 battles won in order on the debug ROM with
   monsters auto-killed; all 11 prize battles checked.
 
+## Added during the play-through (2026-12-04)
+- **Dash (as Advance, GBA 0x081403C0):** on field maps (not the world map)
+  holding B, or the new Config option Auto-Dash (page 1, last row), adds one
+  speed step: walk 2 → 3, Sprint Shoes 3 → 4. Events that turn the shoes off
+  turn dash off too. All 9 cases tested on the debug ROM.
+- **Music Player unlock (as Advance):** Extra on the load screen shows the
+  Music Player only when a save file has cleared the game (flag set by "the
+  end"); other saves show the Bestiary only. Old saves start with it locked.
+- **Config page 2:** Bestiary row moved left of the window colour swatches.
+- **Bestiary picture frame:** one colour, the header window's blue, on all
+  four sides (palette 6; the window gradient is off on that window).
+
 ## Missing
 | Area | What is left |
 |---|---|
-| Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture on its battle background; tier parts show the tier art with the hand cursor; Config row shows slain/total), P8d done (load screen Extra: bestiary per save file), P8e done (music player under Extra, 83 songs); complete (docs/bestiary_music_plan.md) |
+| Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture on its battle background; tier parts show the tier art with the hand cursor; Config row shows slain/total), P8d done (load screen Extra: bestiary per save file), P8e done (music player under Extra, 83 songs, unlocked by a cleared save); complete (docs/bestiary_music_plan.md) |
 | Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
 | Retranslation | By your rule, SNES text stays; GBA text only for new content |
 

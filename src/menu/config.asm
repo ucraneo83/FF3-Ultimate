@@ -36,7 +36,7 @@ InitConfigPage1Cursor:
 
 ; ------------------------------------------------------------------------------
 
-; English: the 10th row is the bestiary (ff6 advance)
+; English: the 10th row is auto-dash (ff6 advance)
         CONFIG_PAGE_1_NUM_ROWS = 10
 
 ConfigPage1CursorProp:
@@ -68,13 +68,22 @@ InitConfigPage2Cursor:
 
 ; ------------------------------------------------------------------------------
 
+.if LANG_EN
+        CONFIG_PAGE_2_NUM_ROWS = 7      ; ff6 advance: + bestiary
+.else
+        CONFIG_PAGE_2_NUM_ROWS = 6
+.endif
+
 ConfigPage2CursorProp:
-        cursor_prop {0, 0}, {1, 6}, NO_XY_WRAP
+        cursor_prop {0, 0}, {1, CONFIG_PAGE_2_NUM_ROWS}, NO_XY_WRAP
 
 ConfigPage2CursorPos:
 @3892:  cursor_pos {96, 41}
         cursor_pos {96, 105}
         cursor_pos {96, 121}
+.if LANG_EN
+        cursor_pos {96, 137}            ; bestiary (ff6 advance)
+.endif
         cursor_pos {96, 153}
         cursor_pos {96, 169}
         cursor_pos {96, 185}
@@ -129,7 +138,8 @@ DrawConfigMenu:
 .if !LANG_EN
         jsr     _c33dda
 .else
-        jsl     BestDrawConfigRow_ext   ; ff6 advance: bestiary row
+        jsl     BestDrawConfigRow_ext   ; ff6 advance: bestiary row (page 2)
+        jsl     BestDrawAutoDashRow_ext ; ff6 advance: auto-dash row (page 1)
 .endif
         jsr     DrawCtrlConfigText
         lda     #BG1_TEXT_COLOR::TEAL
@@ -286,6 +296,14 @@ ShowConfigPage2:
         sty     zBG1VScroll
         jsr     LoadConfigPage2Cursor
         jmp     InitConfigPage2Cursor
+
+.if LANG_EN
+; page 2 with the cursor already loaded and z4e set (ff6 advance)
+ShowConfigPage2Pos:
+        ldy     #$00fb
+        sty     zBG1VScroll
+        jmp     InitConfigPage2Cursor
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -867,7 +885,7 @@ ChangeConfigOptionTbl1:
 .endif
         .addr   ChangeConfigOption_08
 .if LANG_EN
-        .addr   SelectConfigOptionReturn ; ff6 advance: bestiary (no setting)
+        .addr   ChangeConfigOptionAutoDash ; ff6 advance
 .endif
 
 ; page 2
@@ -875,11 +893,34 @@ ChangeConfigOptionTbl2:
 @3d55:  .addr   ChangeConfigOption_09
         .addr   ChangeConfigOption_0a
         .addr   ChangeConfigOption_0b
+.if LANG_EN
+        .addr   SelectConfigOptionReturn ; ff6 advance: bestiary (no setting)
+.endif
         .addr   ChangeConfigOption_0c
         .addr   ChangeConfigOption_0d
         .addr   ChangeConfigOption_0e
 
 ; ------------------------------------------------------------------------------
+
+.if LANG_EN
+
+; [ change auto-dash setting (ff6 advance) ]
+
+ChangeConfigOptionAutoDash:
+        jsr     PlayMoveSfx
+        lda     zRepCtrlState_H
+        bit     #>JOY_RIGHT
+        bne     @Off
+        lda     f:SAVE_EX_FLAGS
+        ora     #SAVE_EX_FLAG_AUTODASH
+        bra     @Set
+@Off:   lda     f:SAVE_EX_FLAGS
+        and     #<~SAVE_EX_FLAG_AUTODASH
+@Set:   sta     f:SAVE_EX_FLAGS
+        jsl     BestDrawAutoDashRow_ext
+        rts
+
+.endif
 
 ; [ change active/wait setting ]
 

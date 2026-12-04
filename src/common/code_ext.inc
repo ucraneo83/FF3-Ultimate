@@ -24,6 +24,7 @@ CODE_EXT_INC = 1
 .global InvSetHiX_ext, InvSwapHiXY_ext, ItemHiClearInv_ext
 .global SetCurHi1_ext, AddListItemHiX_ext, WriteItemRowIds_ext, LootMatch_ext
 .global WeaponAnimNum_ext, FindInvSnes_ext, ThrowListCheck_ext
+.global PlayerSpeed_ext
 .global ClearThrowHi_ext, ThrowRowIds_ext, ThrowSelHi_ext, FindActionItem_ext
 .global ThrowExecHi_ext, ItemPropPtrHi_ext, ItemPropPtrHiClr_ext, ThrowReturnHi_ext
 .global AttackNameHi_ext, ThrowAnimHi_ext, JumpAnimHi_ext
