@@ -89,13 +89,16 @@ LISTS.update({
 # entries apart from the SNES-equivalent ones (menu bank 2648-2661: new spells/espers)
 EXCLUSIVE = ["item_name", "item_desc", "magic_name", "magic_desc", "monster_name",
              "monster_special_name", "genju_attack_name", "genju_attack_desc",
-             "map_title"]
+             "map_title", "monster_dlg"]
 LISTS["magic_desc"].update(new_base=2655, count=99)
 # the GBA prefixes each esper attack description with its name ("Tidal Wave:{09D}..."),
 # which the SNES descriptions don't; Gilgamesh's attack is "???" in the GBA menus, so its
 # name stays the text_ex one (keep)
 LISTS["genju_attack_desc"].update(new_base=2658, count=99, strip_name=True)
 LISTS["genju_attack_name"].update(new_base=5392, count=99, keep={30})
+# new_ids: Advance-only entries that sit in slots the SNES list leaves empty (the new
+# monsters' AI dialogue: Gilgamesh, Glutturn, Malboro Menace, the Soul Shrine dragons)
+LISTS["monster_dlg"].update(new_ids=range(0x8D, 0xA0))
 NEW_ONLY = True
 DESC_WIDTH = 223
 MENU_CODES = {"09D": " ", "0A1": "``"}
@@ -413,6 +416,8 @@ def convert(text, kind, where):
                 quote_open = True
         else:
             out.append(ASCII_FIX.get(t, t))
+    if kind == "msg":
+        return "".join(out).replace("...", "_")     # the SNES font's ellipsis
     return "".join(out)
 
 
@@ -511,7 +516,7 @@ def import_list(g, banks, name):
     item_size = int(next((h.split(":")[1] for h in header if h.startswith("#item_size")), 0))
     too_long = []
     for k, (label, old) in enumerate(entries):
-        if k < first_new or k in cfg.get("keep", ()) or k >= cfg.get("count", len(entries)):
+        if (k < first_new and k not in cfg.get("new_ids", ())) or k in cfg.get("keep", ())                 or k >= cfg.get("count", len(entries)):
             out.extend([label, old, ""])  # no GBA string for this entry: keep it
             continue
         if cfg["kind"] == "dlg":

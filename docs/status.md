@@ -35,7 +35,7 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 ## Known gaps in finished work
 - New items: cannot be thrown, no Jump animation, refused by the colosseum; new weapons reuse SNES animations.
 - New espers reuse SNES summon animations.
-- New monsters: special attack names are placeholders; their battle dialogue is missing.
+- New monsters: special attack names and AI dialogue (Gilgamesh, Glutturn, Malboro Menace, the Soul Shrine dragons: monster_dlg `$8D`-`$9F`) come from the GBA ROM at build (`tools/gba_text_import.py`); the new monsters use no battle events.
 - One den dialogue line (3251) is a placeholder.
 
 ## Not tested
