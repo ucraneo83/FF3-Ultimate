@@ -1,6 +1,6 @@
-# FF6 Advance port: status after P6 (2026-12-03)
+# FF6 Advance port: status (2026-12-04)
 
-Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla.
+Branch `advance`. `main` stays vanilla.
 
 ## Done
 | Area | What works |
@@ -17,7 +17,7 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 | P5 | Airship landings at the den and the Soul Shrine island, Leviathan ferry, Colosseum (15 Advance entries, Excalipoor → Gilgamesh), Cactuar (kill counter, Gigantuar), menu lock, Crusader tablet (opens the den landing), Soul Shrine (maps, entrances, battle sets), "the end" → save cleared game data |
 | P6: regression | All 415 original maps and the original data tables checked against the 1.1 ROM; two text bugs fixed; new map data equals the GBA's |
 
-## Added after P6 (2026-12-03, not committed)
+## Added after P6 (2026-12-03)
 - **Formation prizes:** 11 Soul Shrine formations (`$271`-`$27C` except `$274`)
   give a new item on every win, as Advance does. Without this, 10 of the 15
   new items could not be obtained. 8 come from the den's dragons (and their
@@ -38,8 +38,15 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 - New espers reuse SNES summon animations.
 - New monsters: special attack names and AI dialogue (Gilgamesh, Glutturn, Malboro Menace, the Soul Shrine dragons: monster_dlg `$8D`-`$9F`) come from the GBA ROM at build (`tools/gba_text_import.py`); the new monsters use no battle events.
 
+## Compared with the unmodified ROM (2026-12-04)
+- Build with the intentional bug fixes and GBA data changes off, same start state, random numbers pinned to the call count.
+- Found and fixed: monster physical attacks could load a garbage weapon animation (`WeaponAnimNum_ext` read a hand list entry for monsters).
+- 22 battles with no player input: same random-number calls and outcomes.
+- 88 battles with scripted input: 79 identical up to the end of the battle; 6 more once input was counted from the first random number; 1 differs only in the frame a change was sampled; 1 (Jump) identical with extra CPU time; 1 (Steal, formation `$100`) matches with extra CPU time only for its opening, and differs later at normal speed (probably input timing, not proven).
+- Menus (main, items, skills, equip, relic, status, config): same apart from the added Bestiary row and blinking cursors.
+
 ## Not tested
-- Original battles, menus and story events compared run against run.
+- Original story events compared run against run; deeper menus (spell and esper lists, picking equipment, save, shops).
 - A real play-through: the den (puzzle order, after battles) and the P4 scenes in the right story state.
 - The ending movie and "the end" with the real ending song (tested with faked sound sync).
 - Loading a cleared-game save from the title screen; playing the Soul Shrine by hand through its NPC; losing there.

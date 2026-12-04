@@ -41,6 +41,7 @@ NewWeaponAnimItem:
 
 ; In:  A = hand item id (low byte), X = attacker index (+1 for the left hand)
 ; Out: A = item + 1, or the borrowed animation for items $100+. Keeps X, Y.
+; Monsters (X >= 8) have no hand list entry: always item + 1, as on the SNES.
 
 .proc WeaponAnimNum_ext
         php
@@ -51,7 +52,11 @@ NewWeaponAnimItem:
         pha                             ; item (low byte)
         txa
         and     #$00ff
-        lsr                             ; character, carry = left hand
+        cmp     #8
+        bcc     :+
+        clc                             ; monster: no 9th bit
+        bra     Item
+:       lsr                             ; character, carry = left hand
         bcc     :+
         adc     #3                      ; + 4 entries: left-hand list
 :       clc
@@ -68,7 +73,7 @@ NewWeaponAnimItem:
         lsr                             ; 9th bit -> carry
         rep     #$20
         .a16
-        pla                             ; item
+Item:   pla                             ; item (keeps carry = 9th bit)
         sep     #$20
         .a8
         bcs     New
