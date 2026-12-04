@@ -310,6 +310,7 @@ setup:
 # rip data from ROMs
 rip: setup
 	$(PYTHON) tools/extract_assets.py
+	$(PYTHON) tools/splice_vi_logo.py
 
 # shuffle the RNG table
 rng:
