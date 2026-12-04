@@ -8,6 +8,10 @@
 ; | description: bestiary (config menu): monster list and detail pages         |
 ; +----------------------------------------------------------------------------+
 
+; It opens from the config menu (live kill counts) or from the load screen's
+; Extra choice (the counts of a chosen save slot, read from its SAVE_EX
+; copy without loading the game).
+;
 ; The menu states (bank $c3) handle the input; the drawing code and the data
 ; are in their own bank (segment bestiary_code), called with jsl.
 ;
@@ -94,6 +98,10 @@ MONSTER_PROP_SIZE = 32
         array_label MENU_STATE, MENU_STATE::BESTIARY_INIT
 BestiaryInit:
         jsr     DisableInterrupts
+        ldy     zBKillOfs
+        beq     @Config
+        jsr     BestFromLoad            ; set up what the config menu sets up
+@Config:
         jsr     DisableWindow2PosHDMA   ; the config menu's text mask
         lda     #$06                    ; no cursor (the tasks were reset)
         trb     z46
@@ -138,13 +146,16 @@ BestiarySelect:
         beq     :+
         jmp     BestDetailInput
 
-; list: B returns to the config menu
+; list: B returns to the config menu or the load screen
 :       lda     zNewCtrlState_H
         bit     #>JOY_B
         beq     :+
         jsr     PlayCancelSfx
         lda     #MENU_STATE::CONFIG_INIT
-        sta     zNextMenuState
+        ldy     zBKillOfs
+        beq     @Leave
+        lda     #MENU_STATE::LOAD_INIT
+@Leave: sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT
         rts
 
@@ -358,6 +369,8 @@ BestNextPage:
 
 SelectConfigOptionBestiary:
         jsr     PlaySelectSfx
+        ldy     zZero
+        sty     zBKillOfs               ; the live kill counts
         stz     zBestMode               ; open the list on its first page
         stz     zBestPage
         stz     z4e
@@ -389,6 +402,285 @@ BestCursorPos:
 
 BestHeaderWindow:                       window_pos BG2A, {1, 1}, {28, 2}
 BestMainWindow:                         window_pos BG2A, {1, 5}, {28, 20}
+
+; ------------------------------------------------------------------------------
+
+; [ the screen setup the config menu already has (opened from the load screen) ]
+
+BestFromLoad:
+        lda     #BIT_0 | BIT_1 | BIT_5 | BIT_6 | BIT_7
+        trb     zEnableHDMA             ; the load screen's scroll tables
+        lda     #0
+        jsl     InitGradientHDMA        ; field menu window gradient
+        lda     #$02
+        sta     hBG1SC
+        ldy     zZero
+        sty     zBG2VScroll
+        ldy     #$fffb
+        sty     zBG3VScroll
+        rts
+
+; [ load screen init: undo what the bestiary changes ]
+
+LoadExtraRestore:
+        lda     #$03
+        sta     hBG1SC
+        ldy     zZero
+        sty     zBG2VScroll
+        sty     zBG3VScroll
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ load screen title box: "New Game  Extra", extra menu or file prompt ]
+
+LoadDrawTop:
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        lda     zLoadMode
+        beq     @Normal
+        cmp     #1
+        beq     @Menu
+        ldy     #near LoadPickText
+        jmp     DrawPosKana
+@Normal:
+        ldy     #near LoadTopText
+        jmp     DrawPosKana
+@Menu:  ldy     #near LoadExtraText
+        jsr     DrawPosKana
+        lda     #BG3_TEXT_COLOR::GRAY   ; the music player isn't built yet
+        sta     zTextColor
+        ldy     #near LoadMusicText
+        jsr     DrawPosKana
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ cursor on a title box choice (modes 0 and 1) ]
+
+LoadTopCursor:
+        clr_a
+        lda     zLoadMode
+        asl
+        ora     zTopSel
+        tax
+        lda     f:LoadTopCursorX,x
+        sta     z55
+        stz     z56
+        lda     #28                     ; same line as the list's first row
+        sta     z57
+        stz     z58
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ plain list, title box row: left/right choose New Game or Extra ]
+
+; carry set if Extra was chosen (the input is used up)
+
+LoadTopRow:
+        lda     z4b
+        bne     @No                     ; a save slot
+        lda     zNewCtrlState_H
+        bit     #>(JOY_LEFT | JOY_RIGHT)
+        beq     @Place
+        lda     zTopSel
+        eor     #1
+        sta     zTopSel
+        jsr     PlayMoveSfx
+@Place: jsr     LoadTopCursor
+        lda     zNewCtrlState_L
+        bit     #JOY_A
+        beq     @No
+        lda     zTopSel
+        beq     @No                     ; New Game: the caller handles it
+        jsr     PlaySelectSfx
+        stz     zTopSel                 ; Bestiary
+        lda     #1
+        jsr     LoadSetMode
+        sec
+        rts
+@No:    clc
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ change the load screen mode (A), screen on ]
+
+LoadSetMode:
+        sta     zLoadMode
+        cmp     #1
+        beq     @Menu
+        bcs     @File
+        jsr     LoadGameLoadCursor      ; the list: title box and 3 files
+        jsr     InitGameLoadCursor
+        bra     @Draw
+@Menu:  ldy     #near LoadExtraCursorProp
+        jsr     LoadCursor
+        jsr     InitGameLoadCursor
+        bra     @Draw
+@File:  jsr     LoadGameSaveCursor      ; the 3 files
+        lda     zTopSel
+        sta     z4e
+        jsr     InitGameSaveCursor
+@Draw:  jsr     LoadDrawTop
+        jsr     InitDMA1BG3ScreenA
+        lda     zLoadMode
+        cmp     #2
+        beq     @Done
+        jsr     LoadTopCursor
+@Done:  rts
+
+; ------------------------------------------------------------------------------
+
+; [ load screen init: put the cursor back on the file after the bestiary ]
+
+LoadExtraCursorInit:
+        lda     zLoadMode
+        cmp     #2
+        beq     @File
+        lda     z4b
+        bne     @Done
+        jmp     LoadTopCursor
+@File:  jsr     LoadGameSaveCursor
+        lda     zTopSel
+        sta     z4e
+        jsr     InitGameSaveCursor
+        lda     z4b
+        inc
+        sta     zSelSaveSlot
+@Done:  rts
+
+; ------------------------------------------------------------------------------
+
+; [ load screen, extra menu (mode 1) and file choice (mode 2) ]
+
+LoadExtraSelect:
+        lda     zLoadMode
+        cmp     #2
+        beq     @File
+
+; extra menu: Bestiary | Music Player
+        stz     zSelSaveSlot            ; all characters gray
+        jsr     DrawSaveMenuChars
+        lda     zNewCtrlState_H
+        bit     #>JOY_B
+        beq     @NotBack
+        jsr     PlayCancelSfx
+        lda     #1                      ; back on Extra
+        sta     zTopSel
+        lda     #0
+        jmp     LoadSetMode
+@NotBack:
+        lda     zNewCtrlState_H
+        bit     #>(JOY_LEFT | JOY_RIGHT)
+        beq     @Place
+        lda     zTopSel
+        eor     #1
+        sta     zTopSel
+        jsr     PlayMoveSfx
+@Place: jsr     LoadTopCursor
+        lda     zNewCtrlState_L
+        bit     #JOY_A
+        beq     @Done
+        lda     zTopSel
+        bne     @Invalid                ; music player: not built yet
+        ldy     z91                     ; any saved file?
+        bne     @Pick
+        ldy     z93
+        bne     @Pick
+        ldy     z95
+        beq     @Invalid
+@Pick:  jsr     PlaySelectSfx
+        lda     $307ff0                 ; start on the last file saved
+        dec
+        cmp     #3
+        bcc     :+
+        clr_a
+:       sta     zTopSel
+        lda     #2
+        jmp     LoadSetMode
+@Invalid:
+        jmp     PlayInvalidSfx
+@Done:  rts
+
+; choose a file
+@File:  jsr     UpdateGameSaveCursor
+        lda     z4b
+        inc
+        sta     zSelSaveSlot
+        jsr     DrawSaveMenuChars
+        lda     zNewCtrlState_H
+        bit     #>JOY_B
+        beq     @NotCancel
+        jsr     PlayCancelSfx
+        stz     zTopSel                 ; back on Bestiary
+        lda     #1
+        jmp     LoadSetMode
+@NotCancel:
+        lda     zNewCtrlState_L
+        bit     #JOY_A
+        beq     @Done2
+        clr_a
+        lda     z4b
+        asl
+        tax
+        ldy     z91,x                   ; saved file?
+        beq     @Empty
+        jsr     PlaySelectSfx
+        lda     z4b
+        sta     zTopSel                 ; come back to this file
+        inc
+        jsr     LoadBestiaryOfs
+        stz     zBestMode               ; open the list on its first page
+        stz     zBestPage
+        stz     z4e
+        lda     #MENU_STATE::BESTIARY_INIT
+        sta     zNextMenuState
+        lda     #MENU_STATE::SAVE_FADE_OUT
+        sta     zMenuState
+@Done2: rts
+@Empty: jsr     PlayInvalidSfx
+        jmp     CreateMosaicTask
+
+; ------------------------------------------------------------------------------
+
+; [ kill count source for save slot A (1-3) ]
+
+; a file saved before the extended save block existed has nothing slain
+
+LoadBestiaryOfs:
+        longa
+        and     #$0003
+        xba                             ; slot * $400 (SAVE_EX_SIZE)
+        asl
+        asl
+        sta     zBKillOfs
+        tax
+        lda     f:SAVE_EX_MAGIC,x
+        cmp     #SAVE_EX_MAGIC_VALUE
+        beq     :+
+        lda     #$ffff
+        sta     zBKillOfs
+:       shorta
+        rts
+
+; ------------------------------------------------------------------------------
+
+LoadExtraCursorProp:
+        cursor_prop {0, 0}, {1, 1}, NO_XY_WRAP
+
+; cursor x of the title box choices: modes 0 and 1, left and right
+LoadTopCursorX:
+        .byte   40, 152                 ; New Game, Extra
+        .byte   32, 120                 ; Bestiary, Music Player
+
+LoadTopText:                            pos_text LOAD_TOP_TITLE
+LoadExtraText:                          pos_text LOAD_EXTRA_TITLE
+LoadMusicText:                          pos_text LOAD_MUSIC_TITLE
+LoadPickText:                           pos_text LOAD_PICK_TITLE
 
 ; ==============================================================================
 
@@ -440,6 +732,8 @@ BestDrawConfigRow_ext:
         lda     #$7e                    ; data bank: the bg1 buffer
         pha
         plb
+        ldx     zZero
+        stx     zBKillOfs               ; the live kill counts
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
         best_label BestTxtTitle, 3, 23
@@ -499,9 +793,9 @@ BestStepSlain_ext:
         txa
         asl
         tax
-        lda     f:BESTIARY_KILLS,x
+        jsr     BestReadKills
         plx
-        and     #$7fff
+        and     #$7fff                  ; (flags again)
         shorta
         bne     @Found
         dey
@@ -556,11 +850,34 @@ BestLoadEntry:
         tax
         lda     f:BestiaryOrder,x
         sta     zBId
-        lda     f:BESTIARY_KILLS,x
-        and     #$7fff
+        jsr     BestReadKills
         sta     zBKills
         shorta
         rts
+
+; ------------------------------------------------------------------------------
+
+; [ A (16-bit) = number slain of the entry at X (entry * 2), X kept ]
+
+; z flag set if zero
+
+        .a16
+BestReadKills:
+        lda     zBKillOfs
+        cmp     #$ffff
+        beq     @None
+        phx
+        txa
+        clc
+        adc     zBKillOfs
+        tax
+        lda     f:BESTIARY_KILLS,x
+        plx
+        and     #$7fff
+        rts
+@None:  lda     #0
+        rts
+        .a8
 
 ; ------------------------------------------------------------------------------
 
@@ -694,8 +1011,7 @@ BestCountSlain:
         longa
         stz     zBNum
         ldx     zZero
-@Loop:  lda     f:BESTIARY_KILLS,x
-        and     #$7fff
+@Loop:  jsr     BestReadKills
         beq     :+
         inc     zBNum
 :       inx2

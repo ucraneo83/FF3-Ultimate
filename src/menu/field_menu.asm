@@ -458,6 +458,9 @@ InitStatusCursor:
 
         array_label MENU_STATE, MENU_STATE::LOAD_INIT
 @1d03:  jsr     DisableInterrupts
+.if LANG_EN
+        jsr     LoadExtraRestore        ; the bestiary changes these
+.endif
         ldy     #$0002
         sty     zBG1VScroll
         jsr     InitMainMenuBG3VScrollHDMA
@@ -485,6 +488,9 @@ InitStatusCursor:
         jsr     CreateCursorTask
         lda     z4b
         sta     zSelSaveSlot
+.if LANG_EN
+        jsr     LoadExtraCursorInit     ; back from the bestiary
+.endif
         lda     #MENU_STATE::LOAD_SELECT
         sta     zNextMenuState
         lda     #MENU_STATE::SAVE_FADE_IN
@@ -2717,10 +2723,20 @@ ReloadSkillsMenu:
 ; [ menu state $21: restore saved game (init) ]
 
         array_label MENU_STATE, MENU_STATE::LOAD_SELECT
+.if LANG_EN
+        lda     zLoadMode
+        beq     :+
+        jmp     LoadExtraSelect         ; extra menu, choose a file
+:
+.endif
 @29c2:  lda     z4b
         sta     zSelSaveSlot
         jsr     DrawSaveMenuChars
         jsr     UpdateGameLoadCursor
+.if LANG_EN
+        jsr     LoadTopRow              ; carry set: Extra was chosen
+        bcs     @2a06
+.endif
         lda     zNewCtrlState_L
         bit     #JOY_A
         beq     @2a06

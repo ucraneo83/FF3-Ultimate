@@ -416,6 +416,11 @@ MENU_TEXT_INC = 1
 
 .define SAVE_TITLE                      BG3A, {15, 4}, {"Save{0}"}
 .define NEW_GAME_TITLE                  BG3A, {13, 4}, {"New Game{0}"}
+; ff6 advance: title box of the load screen (26 wide, drawn over each other)
+.define LOAD_TOP_TITLE                  BG3A, {3, 4}, {"    New Game      Extra   {0}"}
+.define LOAD_EXTRA_TITLE                BG3A, {3, 4}, {"   Bestiary               {0}"}
+.define LOAD_MUSIC_TITLE                BG3A, {17, 4}, {"Music Player{0}"}
+.define LOAD_PICK_TITLE                 BG3A, {3, 4}, {"       Choose a file      {0}"}
 
 ; ------------------------------------------------------------------------------
 

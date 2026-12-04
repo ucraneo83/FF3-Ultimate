@@ -255,6 +255,10 @@ SaveOnly:
         jsl     InitCtrl
         jsr     CheckSRAM
         bcc     SRAMInvalid             ; branch if sram is invalid
+.if ::LANG_EN
+        stz     zLoadMode               ; the plain list (see bestiary.asm)
+        stz     zTopSel
+.endif
         lda     #SONG::PRELUDE
         sta     $1301
         lda     #$10

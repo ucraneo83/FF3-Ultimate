@@ -242,8 +242,12 @@ DrawGameLoadMenu:
         jsr     DrawSaveSlotWindows
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
+.if LANG_EN
+        jsr     LoadDrawTop             ; New Game | Extra (bestiary.asm)
+.else
         ldy     #near NewGameText
         jsr     DrawPosKana
+.endif
         jmp     TfrSaveSlotWindows
 
 ; ------------------------------------------------------------------------------

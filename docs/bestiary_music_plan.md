@@ -1,7 +1,7 @@
 # Bestiary and music player (P8)
 
-Date: 2026-12-03. P8a (data and counters), P8b (bestiary screens) and P8c
-(monster picture) built; P8d-P8e planned.
+Date: 2026-12-03. P8a (data and counters), P8b (bestiary screens), P8c
+(monster picture) and P8d (load screen Extra) built; P8e planned.
 
 ## How Advance does it
 
@@ -44,10 +44,9 @@ Checked by running the GBA ROM headless with the cleared save
   - The Bestiary goes in the Config menu.
   - The SNES load screen gets an **Extra** choice with Bestiary (for a
     chosen save slot) and Music Player.
-- **Picture:** the monster's battle graphic on a plain window, without the
-  battle background.
-  Confirmed again (2026-12-03): Advance draws the background only behind a
-  slain monster, so it gives no hint for unseen ones; not worth porting.
+- **Picture:** the monster's battle graphic over its battle background, as
+  in Advance. (First decided as a plain window; changed after the tier
+  part crops made the missing backgrounds stand out.)
 - **Music player:** song list and now-playing title; no visualizer or meters.
 
 ## Design
@@ -169,11 +168,27 @@ Checked by running the GBA ROM headless with the cleared save
   - Tested headless: all 384 pictures (contact sheet), the tier parts,
     page cycle and fades, L/R, return to Config and the main menu, and
     the Item menu afterwards.
-- **Load screen Extra:** a new line under New Game.
-  - **Bestiary:** reads the slot's SAVE_EX copy
-    (`$31:6000 + slot × $400`) without loading the game.
-  - **Music Player:** plays songs with the normal sound command and
-    restores the title music on exit.
+- **Load screen Extra (P8d, built):** the title box reads "New Game  Extra";
+  left/right choose, the cursor points at the word.
+  - **Extra:** the box becomes "Bestiary  Music Player" (Music Player is gray
+    and refused until P8e). B goes back.
+  - **Bestiary:** "Choose a file", the cursor moves over the three files
+    (starting on the last one saved); empty files are refused; B goes back.
+    The list opens with that file's counts, B in the list returns to the file
+    choice with the cursor on the same file.
+  - The counts are read from the slot's SAVE_EX copy (`$31:6000 + slot ×
+    $400`); the live block and the game data are never written, so New Game
+    or loading a file afterwards is unaffected. A file saved before the
+    extended block existed shows 0%.
+  - `BestiaryInit` sets up what the config menu would have (window gradient,
+    BG1 layout, scrolls) when opened from the load screen, and the load
+    screen init restores its own.
+  - New variables: `zBKillOfs`, `zLoadMode`, `zTopSel` (zero page `$D2`).
+  - Tested headless with a real cleared-game-era save: every step above, an
+    empty file, an old save (0%, locked), New Game after viewing, loading the
+    file afterwards (Config shows the loaded counts); the load screen is
+    pixel-identical after a bestiary round trip and differs from the previous
+    build only in the title row; the Config bestiary is pixel-identical.
 
 ## Phases
 
@@ -182,7 +197,7 @@ Checked by running the GBA ROM headless with the cleared save
 | P8a | Order table + reverse table, slain counters, counting hook | Kill monsters (headless); counters rise; save/load keeps them; old save reads 0 | Sonnet · high |
 | P8b (done) | Bestiary list and detail pages (text), Config entry | Screenshots of list, paging, 3 pages, L/R, unslain entries, 100%, Advance monsters | Opus · high |
 | P8c (done) | Monster picture on the detail page | Screenshots of small, large and new (Advance) monsters | Opus · high |
-| P8d | Load screen Extra: Bestiary for a slot, Music Player entry | Load screen with and without saves; slot bestiary matches in-game | Sonnet · high |
+| P8d (done) | Load screen Extra: Bestiary for a slot, Music Player entry | Load screen with and without saves; slot bestiary matches in-game | Sonnet · high |
 | P8e | Music player screen | Every listed song plays; exit restores the title | Sonnet · medium |
 
 Each phase is built, tested headless and committed on its own.
