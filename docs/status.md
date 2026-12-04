@@ -20,7 +20,10 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 ## Added after P6 (2026-12-03, not committed)
 - **Formation prizes:** 11 Soul Shrine formations (`$271`-`$27C` except `$274`)
   give a new item on every win, as Advance does. Without this, 10 of the 15
-  new items could not be obtained.
+  new items could not be obtained. 8 come from the den's dragons (and their
+  shrine rematch); 3 from random Soul Shrine battles (1/4 per run each).
+- **Soul Shrine run:** all 128 battles won in order on the debug ROM with
+  monsters auto-killed; all 11 prize battles checked.
 
 ## Missing
 | Area | What is left |
@@ -39,7 +42,7 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 - Original battles, menus and story events compared run against run.
 - A real play-through: the den (puzzle order, after battles) and the P4 scenes in the right story state.
 - The ending movie and "the end" with the real ending song (tested with faked sound sync).
-- Loading a cleared-game save from the title screen; all 128 Soul Shrine battles; losing there.
+- Loading a cleared-game save from the title screen; playing the Soul Shrine by hand through its NPC; losing there.
 - Fleeing Gigantuar; counting real Cactrot kills.
 - Real hardware (FXPak).
 

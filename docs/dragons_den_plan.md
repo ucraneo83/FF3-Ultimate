@@ -343,8 +343,10 @@ Sources of the 15 new items (checked 2026-12-03):
   Advance uses code instead: after a victory (not colosseum), after the lore,
   dance and cursed shield messages, it looks the formation up in a table at GBA
   `0x0967E4` (formation word, item word, formation 0 ends; read by `0x08096814`)
-  and gives the item with "Got <item> x 1", every time. All 11 formations are
-  in the Soul Shrine's event battle groups.
+  and gives the item with "Got <item> x 1", every time. The 8 dragon
+  formations are the Dragons' Den dragons, fought again in the last Soul
+  Shrine set. `$271`-`$273` are only in the shrine, as the 1/4 second choice
+  of event battle groups 211, 209 and 216.
 
 | Formation | Prize | Formation | Prize |
 |---|---|---|---|
@@ -361,6 +363,13 @@ The message's 9th item bit uses `$020D` = `$A5`, cleared after the message.
 Tested on the debug ROM: `$271`, `$275` (once and twice, quantity 2) and
 `$274` (no prize). Test note: `ferry.lua`'s `WIN` also marks empty monster
 slots dead, which adds random drops; kill only slots with a monster id.
+
+Full Soul Shrine run (2026-12-03, debug ROM, the 10 set scripts called in
+order, monsters auto-killed): 128 of 128 battles won, xbits `$76`-`$7F` set,
+the 8 dragon weapons and Gungnir (`$273` rolled) each in the inventory once.
+`$271` and `$272` did not roll and were tested as single battles. Not covered:
+starting each set by talking to the NPC (only sets 1 and 2 were, in P5) and
+losing.
 
 ## P5 findings: how Advance enters its new maps (2026-12-03)
 
