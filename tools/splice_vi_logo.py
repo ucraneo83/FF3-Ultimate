@@ -25,11 +25,14 @@ JP_GFX_OFF, JP_GFX_SIZE = 0x8ce0, 0xc00
 
 EN_FILE_SIZE = 44712
 
-# local tile index (within the logo's own 136-tile VRAM slot) used to fill
-# the tilemap rows the JP logo doesn't need; must land in the zero/blank
-# tail of the graphics region (96..135 are unused once only JP's 96 real
-# tiles are copied in).
-BLANK_LOCAL_TILE = 110
+# The logo's tile 0 is not transparent: it is the solid dark fill that the
+# rest of the title screen's BG1 is made of (a transparent tile shows the white
+# layer below). The US logo keeps that fill in tile 0, the JP logo in tile 7,
+# so JP tiles 0 and 7 are swapped. The JP logo is 5 rows tall, the US slot 8:
+# the JP rows go in rows 1-5 (centred like the US logo), the rest is fill.
+JP_FILL_TILE = 7
+JP_ROWS = 5
+TOP_ROW = 1
 
 
 def main():
@@ -52,15 +55,28 @@ def main():
     if len(jp_tilemap) != JP_TM_SIZE or len(jp_gfx) != JP_GFX_SIZE:
         raise SystemExit('splice_vi_logo: %s is too small for the JP logo offsets' % JP_PATH)
 
-    # tilemap: JP's real rows, then blank-fill the rest (zero would repoint
-    # at tile 0, i.e. a real JP glyph, so it must not just be zeroed)
-    word = bytes([BLANK_LOCAL_TILE & 0xff, (BLANK_LOCAL_TILE >> 8) & 0xff])
-    pad = word * ((EN_TM_SIZE - JP_TM_SIZE) // 2)
-    en[EN_TM_OFF:EN_TM_OFF + EN_TM_SIZE] = jp_tilemap + pad
+    # tilemap: swap tile numbers 0 and 7 (flip bits kept), centre the rows
+    def swap(n):
+        return {0: JP_FILL_TILE, JP_FILL_TILE: 0}.get(n, n)
 
-    # graphics: JP's real tiles, zero-padded tail (genuinely blank, matches
-    # the BLANK_LOCAL_TILE index above)
-    en[EN_GFX_OFF:EN_GFX_OFF + EN_GFX_SIZE] = jp_gfx + b'\x00' * (EN_GFX_SIZE - JP_GFX_SIZE)
+    words = []
+    for i in range(0, JP_TM_SIZE, 2):
+        w = jp_tilemap[i] | jp_tilemap[i + 1] << 8
+        words.append((w & ~0x3ff) | swap(w & 0x3ff))
+    row = 32
+    assert len(words) == JP_ROWS * row
+    fill = [0] * row
+    rows = [fill] * TOP_ROW + [words[r * row:(r + 1) * row] for r in range(JP_ROWS)]
+    rows += [fill] * (EN_TM_SIZE // 2 // row - len(rows))
+    tm = bytearray()
+    for w in sum(rows, []):
+        tm += bytes([w & 0xff, w >> 8])
+    en[EN_TM_OFF:EN_TM_OFF + EN_TM_SIZE] = tm
+
+    # graphics: JP's tiles with 0 and 7 swapped, zero-padded tail (unused)
+    tiles = [jp_gfx[i:i + 32] for i in range(0, JP_GFX_SIZE, 32)]
+    tiles[0], tiles[JP_FILL_TILE] = tiles[JP_FILL_TILE], tiles[0]
+    en[EN_GFX_OFF:EN_GFX_OFF + EN_GFX_SIZE] = b''.join(tiles) + b'\x00' * (EN_GFX_SIZE - JP_GFX_SIZE)
 
     with open(EN_PATH, 'wb') as f:
         f.write(en)
