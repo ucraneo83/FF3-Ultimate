@@ -57,6 +57,7 @@ zBBits := $fa                           ; element or item bits
 zBDir := $fb                            ; 0: next, $ff: previous
 zBDrawn := $fb                          ; two-column lists: entries drawn
 zBProp := $fc                           ; +offset in MonsterProp (id * 32)
+zBShowCursor := $ff                     ; $80: detail page shows the cursor
 
 MONSTER_PROP_SIZE = 32
 
@@ -92,6 +93,8 @@ MONSTER_PROP_SIZE = 32
 BestiaryInit:
         jsr     DisableInterrupts
         jsr     DisableWindow2PosHDMA   ; the config menu's text mask
+        lda     #$06                    ; no cursor (the tasks were reset)
+        trb     z46
         lda     zBestMode               ; back from a fade to the picture page
         bne     :+
         stz     zBestPage
@@ -116,9 +119,7 @@ BestiaryInit:
         jsr     BestShowDetail          ; picture page: loads the graphics
         bra     @Show
 @List:  jsr     BestShowList
-        lda     #$06                    ; cursor 1 is active
-        tsb     z46
-        jsr     CreateCursorTask
+        jsr     BestCursorOn
 @Show:  jsr     TfrBG1ScreenAB
         lda     #MENU_STATE::FADE_IN
         sta     zMenuState
@@ -214,9 +215,7 @@ BestDetailInput:
         beq     :+
         jsr     PlayCancelSfx
         jsr     BestShowList
-        lda     #$06                    ; show the cursor
-        tsb     z46
-        jmp     CreateCursorTask
+        jmp     BestCursorOn
 
 ; A: next page
 :       lda     zNewCtrlState_L
@@ -289,8 +288,27 @@ BestShowList:
 
 BestShowDetail:
         jsr     ClearBG1ScreenA
-        jsl     BestDrawDetail_ext
+        jsl     BestDrawDetail_ext      ; carry set: the cursor points at a part
+        bcs     BestCursorOn
+        lda     #$06                    ; hide the cursor (ends its task)
+        trb     z46
         rts
+
+; ------------------------------------------------------------------------------
+
+; [ show the cursor ]
+
+; The cursor task ends itself when the cursor is hidden, so it is only
+; created when the cursor is off.
+
+BestCursorOn:
+        lda     z46
+        and     #$06
+        bne     :+
+        lda     #$06                    ; cursor 1 is active
+        tsb     z46
+        jmp     CreateCursorTask
+:       rts
 
 ; ------------------------------------------------------------------------------
 
@@ -670,13 +688,18 @@ BestKillsNum:
 
 ; [ draw the current detail page ]
 
+; carry set on return: show the cursor at z55/z57 (tier parts)
+
 BestDrawDetail_ext:
         phb
         lda     #$7e                    ; data bank: the bg1 buffer
         pha
         plb
+        stz     zBShowCursor
         jsr     BestDrawDetail
         plb
+        lda     zBShowCursor
+        asl
         rtl
 
 BestDrawDetail:
@@ -1221,16 +1244,14 @@ zPMaxCol := $fd                         ; last column used
 BestDrawPicture:
         longa
         lda     zBId
-; the final battle's tier parts ($157-$15f) are part of the battle background
-; and have a placeholder sprite: Advance shows a crop of the tier art instead,
-; this shows no picture
+; the final battle's tier parts ($157-$15f) are drawn by the battle
+; background and have a placeholder sprite: show a crop of the tier art
         cmp     #$0157
         bcc     :+
         cmp     #$0160
         bcs     :+
-        shorta
-        rts
-:       .a16
+        jmp     BestDrawTier
+:
         jsl     MonsterGfxOfs_ext       ; * 5 (monsters $180+ use entries 416+)
         tax
         lda     f:MonsterGfxProp,x      ; graphics index, bit 15: 3bpp
@@ -1521,12 +1542,151 @@ BestPicTile:
 
 ; ------------------------------------------------------------------------------
 
+; [ detail page 1 of a final battle tier part: crop of the tier art ]
+
+; A (16-bit): monster id ($157-$15f).  The tiles the crop uses go to the
+; same vram as a sprite's, the tier's 2 palettes to bg palettes 5 and 6,
+; and the cursor points at the part, as in Advance (data from
+; tools/gen_bestiary_tier.py).
+
+zTGfx := $ea                            ; +tier graphics
+zTRows := $ec                           ; +tilemap rows left
+zTCols := $ee                           ; +tilemap columns left
+zTList := $f2                           ; ++tile list ($f2-$f4)
+zTMap := $f5                            ; ++tilemap ($f5-$f7)
+zTCount := $f8                          ; +tiles used
+zTTier := $fa                           ; +tier (0-2)
+; zBPtr ($e7-$e9): current tile
+
+        .a16
+BestDrawTier:
+        sec
+        sbc     #$0157
+        asl
+        asl
+        asl
+        tax                             ; part * 8
+        lda     f:BestTierParts+2,x
+        sta     zTList
+        lda     f:BestTierParts+4,x
+        sta     zTMap
+        lda     f:BestTierParts+1,x
+        and     #$00ff
+        sta     zTCount
+        lda     f:BestTierParts,x
+        and     #$00ff
+        sta     zTTier
+        lda     f:BestTierParts+6,x     ; cursor x, y
+        shorta
+        sta     z55
+        stz     z56
+        xba
+        sta     z57
+        stz     z58
+        lda     #$80
+        sta     zBShowCursor
+        lda     #^BestTierParts
+        sta     zTList+2
+        sta     zTMap+2
+        sta     zBPtr+2
+
+; palettes: 2 x 16 colors to bg palettes 5 and 6
+        longa
+        lda     zTTier
+        asl
+        asl
+        asl
+        asl
+        asl
+        asl                             ; tier * 64
+        tax
+        shorta
+        lda     #BEST_PIC_PAL
+        sta     f:hCGADD
+        ldy     zZero
+@Pal:   lda     f:BestTierPal,x
+        sta     near wPalBuf::BGPal5,y  ; data bank $7e
+        sta     f:hCGDATA
+        inx
+        iny
+        cpy     #64
+        bne     @Pal
+
+; graphics: the tiles the crop uses, in the order of the tile list
+        longa
+        lda     zTTier
+        xba
+        asl
+        asl
+        asl
+        asl
+        asl                             ; tier * 8192
+        clc
+        adc     #.loword(BestTierGfx)
+        sta     zTGfx
+        lda     #BEST_PIC_VRAM
+        sta     f:hVMADDL
+        ldy     zZero
+@Tile:  lda     [zTList],y
+        and     #$00ff
+        asl
+        asl
+        asl
+        asl
+        asl                             ; tile * 32
+        clc
+        adc     zTGfx
+        sta     zBPtr
+        phy
+        ldy     zZero
+        ldx     #16
+@Word:  lda     [zBPtr],y
+        sta     f:hVMDATAL
+        iny
+        iny
+        dex
+        bne     @Word
+        ply
+        iny
+        cpy     zTCount
+        bne     @Tile
+
+; tilemap, centred in the main window
+        lda     #BEST_TIER_H
+        sta     zTRows
+        ldx     #best_pos BEST_TIER_X, BEST_TIER_Y
+        ldy     zZero
+@Row:   phx
+        lda     #BEST_TIER_W
+        sta     zTCols
+@Col:   lda     [zTMap],y
+        sta     a:0,x
+        iny
+        iny
+        inx
+        inx
+        dec     zTCols
+        bne     @Col
+        pla
+        clc
+        adc     #64
+        tax
+        dec     zTRows
+        bne     @Row
+        shorta
+        rts
+
+; ------------------------------------------------------------------------------
+
 ; Advance's order: monster id per entry (generated from the user's GBA ROM)
 BestiaryOrder:
         .incbin "assets/data/battle_ex/bestiary.bin"
 
 ; labels only Advance has (generated from the user's GBA ROM)
 .include "assets/data/battle_ex/bestiary_text.inc"
+
+; final battle tier part pictures (generated from the SNES tier backgrounds)
+.include "assets/data/battle_ex/bestiary_tier.inc"
 
 ; labels with the SNES wording
 BestTxtLv:      raw_text BESTIARY_LV

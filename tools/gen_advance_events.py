@@ -317,6 +317,8 @@ def generate(gba_path=gd.GBA):
     print(f"{formation_reward(g)} formation prizes")
     print(f"{bestiary(g)} bestiary entries")
     print(f"{bestiary_text(g)} bestiary labels")
+    import gen_bestiary_tier
+    print(f"{gen_bestiary_tier.generate()} bestiary tier part pictures")
     print(f"{formations(g)} formations, {treasure(g)} chests, "
           f"{battle_groups(g)} random battle groups")
     tables = gd.ext_tables(g)

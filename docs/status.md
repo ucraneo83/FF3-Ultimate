@@ -28,7 +28,7 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 ## Missing
 | Area | What is left |
 |---|---|
-| Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture; tier parts blank); P8d-P8e planned (docs/bestiary_music_plan.md) |
+| Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture; tier parts show crops of the tier art with the hand cursor); P8d-P8e planned (docs/bestiary_music_plan.md) |
 | Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
 | Retranslation | By your rule, SNES text stays; GBA text only for new content |
 

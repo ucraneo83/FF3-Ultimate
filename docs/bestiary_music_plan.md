@@ -140,9 +140,17 @@ Checked by running the GBA ROM headless with the cleared save
   - **Final battle tier parts** (`$157-$15F`, entries 356-364): their
     sprite entry is a placeholder (the sprite of monster `$26`, on SNES
     and GBA alike). Advance flags these entries (order table bytes 4-7 =
-    `00 0N 80 01`) and shows a crop of the tier battle art instead. For
-    now they show no picture; porting the crops from the SNES tier
-    backgrounds is a possible follow-up.
+    `00 0N 80 01`) and shows a crop of the tier battle art instead, with
+    the hand cursor pointing at the part. The SNES does the same from its
+    own tier backgrounds: a 20x14-tile crop centred where Advance's crop
+    is, only the tiles it uses uploaded to the same picture VRAM, the two
+    tier palettes in palettes 5-6, and the menu cursor at the hand
+    position measured on the GBA (within about 2 px). The cursor is shown
+    on page 1 only and hidden on pages 2-4.
+  - The crop data is generated at build time by `tools/gen_bestiary_tier.py`
+    (called from `gen_advance_events.py`) into untracked
+    `assets/data/battle_ex/bestiary_tier*`, from the tier graphics
+    extracted from the user's ROM.
   - Tested headless: all 384 pictures (contact sheet), page cycle, L/R,
     return to Config and the main menu; the Item menu is pixel-identical
     to a run without the picture page.
