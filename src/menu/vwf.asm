@@ -16,6 +16,9 @@
 ;   slots 120-287  bg1 tiles $1d8-$27f (vram $6d80-$77ff, unused by the menus;
 ;                  the item menu's element symbols are tiles $1c0-$1d6)
 ;   slots 288-413  bg3 tiles $002-$07f (vram $6010-$63ff, blank in the EN font)
+;   slots 414-429  bg3 tiles $170-$17f (vram $6b80-$6bff, after the big text
+;                  gfx $6800-$6b7f; not on the bestiary picture page (VWF_LIM)
+;                  or in the colosseum menu, whose gfx go to $6800-$77ff)
 ; A slot belongs to the buffer cell it was drawn for (VWF_OWN: the cell's
 ; VWF_CELLMAP offset + $4000, as bg3 cells go past $8000).  When that
 ; cell is redrawn or shows something else the slot keeps its tiles but may be
@@ -36,6 +39,10 @@
 ; string's first piece of digits is left-aligned at the string's first cell
 ; when the cell before the string shows '/' or ':' (63/63, 0:00).
 ; Digits with one space between them are pieces of their own (1 2 3 4 5 6).
+; A positioned string may start with VWF_FIT, n (tools/encode_menu_text.py,
+; for the GBA menu labels): it covers n cells, which may be fewer than its
+; characters (Magic Defense in 8 cells) or more (a message blanking the
+; rest of its line); the cells past the text are blanked.
 ; A piece equal to a name shortened for its SNES field (Blzard) is drawn as
 ; the full GBA name (Blizzard) when that fits before the next piece
 ; (VwfLongName; assets/data/vwf/long_names.bin from tools/gba_text_import.py).
@@ -52,10 +59,12 @@
 .a8
 .i16
 
-VWF_SLOTS       = 414
+VWF_SLOTS       = 430
 VWF_A_END       = 120                   ; bg1 slots 0-119
 VWF_B_END       = 288                   ; bg1 slots 120-287
+VWF_C_END       = 414                   ; bg3 slots 288-413, then 414-429
 VWF_B_TILE      = $01d8                 ; bg1 tile of slot 120
+VWF_C_TILE      = $0170                 ; bg3 tile of slot 414
 VWF_MAX_LEN     = 63
 VWF_MAX_SEG     = 24
 VWF_DMA_LIMIT   = $1300                 ; bytes per vblank, all transfers
@@ -98,6 +107,19 @@ SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
         pea     $7f7f
         plb
         plb
+        stz     VWF_LC
+        stz     VWF_LC+1
+        ldy     #0
+        lda     [ze7]
+        cmp     #VWF_FIT
+        bne     @Copy
+        iny
+        lda     [ze7],y                 ; cells
+        sta     VWF_LC
+        rep     #$20
+        inc     ze7
+        inc     ze7
+        sep     #$20
         ldy     #0
 @Copy:  lda     [ze7],y
         beq     @Len
@@ -181,6 +203,12 @@ SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
 
         .a16
 .proc VwfDrawText
+        lda     VWF_LC                  ; cells covered: VWF_FIT's, or the length
+        stz     VWF_LC
+        and     #$00ff
+        bne     :+
+        lda     VWF_L
+:       sta     VWF_LB
         lda     VWF_COLS                ; colons as columns: this string only
         and     #$00ff
         sta     VWF_COLNOW
@@ -403,7 +431,7 @@ SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
 
 ; cells kept: those of unchanged runs
 Pass2:  ldx     #0
-        ldy     VWF_L
+        ldy     VWF_LB
         beq     @Mark
 :       stz     VWF_KEEP,x
         inx
@@ -440,7 +468,7 @@ Pass2:  ldx     #0
 @Blank: ldy     #0
 @Bl:    tya
         lsr
-        cmp     VWF_L
+        cmp     VWF_LB
         bcs     Pass3
         lda     VWF_KEEP,y
         bne     @BlNext
@@ -909,8 +937,15 @@ Pass3:  stz     VWF_K
         cmp     #$0002
         bcc     @None
         cmp     #$0080
-        bcs     @None
+        bcs     :+
         adc     #VWF_B_END - 2          ; carry clear
+        clc
+        rts
+:       cmp     #VWF_C_TILE
+        bcc     @None
+        cmp     #VWF_C_TILE + VWF_SLOTS - VWF_C_END
+        bcs     @None
+        adc     #VWF_C_END - VWF_C_TILE ; carry clear
         clc
         rts
 @None:  sec
@@ -930,7 +965,11 @@ Pass3:  stz     VWF_K
         bcs     :+
         adc     #VWF_B_TILE - VWF_A_END ; carry clear
         rts
-:       sbc     #VWF_B_END - 2          ; carry set
+:       cmp     #VWF_C_END
+        bcs     :+
+        sbc     #VWF_B_END - 2          ; carry set
+        rts
+:       sbc     #VWF_C_END - VWF_C_TILE ; carry set
         rts
 .endproc
 
@@ -1037,10 +1076,25 @@ Pass3:  stz     VWF_K
 @Done:  rts
 @BG3:   lda     #VWF_B_END
         sta     VWF_RA
-        lda     #VWF_SLOTS
+        lda     #VWF_C_END
         sta     VWF_RB
         ldx     #4
+        jsr     VwfAllocRegion
+        bcc     @Done
+        lda     VWF_LIM                 ; tiles $170-$17f: not on the
+        bne     @No                     ; bestiary picture page,
+        lda     f:r0200
+        and     #$00ff
+        cmp     #MENU_TYPE::COLOSSEUM   ; nor in the colosseum menu
+        beq     @No
+        lda     #VWF_C_END
+        sta     VWF_RA
+        lda     #VWF_SLOTS
+        sta     VWF_RB
+        ldx     #6
         jmp     VwfAllocRegion
+@No:    sec
+        rts
 .endproc
 
 ; next fit from the region's rover (x = region * 2), then from its start
@@ -1649,6 +1703,7 @@ Pass3:  stz     VWF_K
         beq     @Done
         jsr     VwfClear
         stz     VWF_LIM
+        stz     VWF_LC
         lda     #VWF_ON_MAGIC
         sta     VWF_ON
 @Done:  ply
@@ -1707,6 +1762,8 @@ Pass3:  stz     VWF_K
         sta     VWF_ROVER+2
         lda     #VWF_B_END
         sta     VWF_ROVER+4
+        lda     #VWF_C_END
+        sta     VWF_ROVER+6
         stz     VWF_QHEAD
         stz     VWF_QTAIL
         stz     VWF_COLS

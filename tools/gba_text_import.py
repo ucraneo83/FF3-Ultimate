@@ -128,11 +128,6 @@ DLG_GBA_CONTROLS = re.compile(r"\{24[5-9]\}|Button|\bSelect\b|\bStart\b| L | R |
 DLG_SNES_CONTROLS = {3129: ("Press Select", "Press the Y Button")}
 
 
-def gil_to_gp(text):
-    """The port keeps the SNES currency name: GBA "gil"/"Gil" -> "GP" (Gilgamesh untouched)."""
-    return re.sub(r"\b[Gg]il\b", "GP", text)
-
-
 DLG_MAX_X = 0xE0      # field text engine: new line when x + word width >= $e0 (x starts at 4)
 
 
@@ -204,7 +199,6 @@ def dlg_balance(text):
 
 def dlg_convert(text, where):
     """GBA field dialogue -> SNES dlg escapes (soft line breaks left to the engine)."""
-    text = gil_to_gp(text)
     toks = re.findall(r"\{[0-9A-F]{3}\}|.", text)
     centered = "{140}" in text
     out = []          # list of lines; each line a list of strings
@@ -397,7 +391,6 @@ ASCII_FIX = {"&": "and", "*": "", "[": "(", "]": ")"}
 
 
 def convert(text, kind, where):
-    text = gil_to_gp(text)
     out = []
     toks = re.findall(r"\{[0-9A-F]{3}\}|.", text)
     i = 0
@@ -503,7 +496,7 @@ def snes_list(name):
 
 def desc_convert(raw, lines, where):
     """Menu-bank description -> SNES desc text wrapped to <lines> lines; None if it doesn't fit."""
-    text = re.sub(r"\{([0-9A-F]{3})\}", lambda m: MENU_CODES[m.group(1)], gil_to_gp(raw))
+    text = re.sub(r"\{([0-9A-F]{3})\}", lambda m: MENU_CODES[m.group(1)], raw)
     text = re.sub(r" +", " ", "".join(ASCII_FIX.get(c, c) for c in text)).strip()
     text = re.sub(r'"', "''", text)
     pieces = [text] if line_width(text) <= DESC_WIDTH else split_balanced(text, DESC_WIDTH)
@@ -713,8 +706,119 @@ def import_list(g, banks, name, write=True):
     print(f"{dst}: {len(entries)} entries{note}")
 
 
+# field menu labels in the GBA wording, currency Gil (user, 2026-12-04): src/menu/menu_text.en.inc
+# string -> GBA menu bank string (a tuple: joined with double spaces, which keep
+# the 8x8 columns), and the cells the label may cover up to the next thing drawn
+# (0: no limit, not a positioned string). menu/vwf.asm draws it in the GBA font.
+# A label wider than its cells keeps the SNES text (printed).
+MENU_LABELS = [
+    # main menu
+    ("MAIN_MENU_ITEM", 1, 7), ("MAIN_MENU_SKILLS", 2, 7), ("MAIN_MENU_RELIC", 4, 7),
+    ("MAIN_MENU_GIL", 11, 4), ("BESTIARY_GP", 11, 0),
+    # skills
+    ("SKILLS_LIST_BUSHIDO", 50, 7), ("SKILLS_BUSHIDO_TITLE", 50, 7),
+    ("GENJU_AT_LEVEL_UP", 55, 0),
+    # items
+    ("ITEM_TITLE", 1, 7), ("ITEM_OPTION_USE", 45, 5), ("ITEM_OPTION_ARRANGE", 46, 9),
+    ("ITEM_OPTION_RARE", 47, 6),
+    ("ITEM_STRENGTH", 56, 8), ("ITEM_SPEED", 57, 8), ("ITEM_STAMINA", 58, 8),
+    ("ITEM_MAG_PWR", 59, 8), ("ITEM_ATTACK_PWR", 79, 8), ("ITEM_DEFENSE", 80, 8),
+    ("ITEM_EVADE", 81, 8), ("ITEM_MAG_DEF", 82, 8), ("ITEM_MAG_EVADE", 83, 8),
+    ("ITEM_ELEMENT_HALF", 257, 14), ("ITEM_ELEMENT_ABSORB", 258, 14),
+    ("ITEM_ELEMENT_NULL", 259, 14), ("ITEM_ELEMENT_WEAK", 260, 14),
+    ("ITEM_BUSHIDO", 50, 11), ("ITEM_RUNIC", 357, 11), ("ITEM_2HAND", 254, 11),
+    # equip, relic
+    ("EQUIP_RHAND", 75, 7), ("EQUIP_LHAND", 76, 7), ("EQUIP_HEAD", 77, 7),
+    ("EQUIP_BODY", 78, 7), ("EQUIP_RELIC1", 276, 7), ("EQUIP_RELIC2", 276, 7),
+    ("EQUIP_TITLE_EQUIP", 3, 7), ("EQUIP_TITLE_REMOVE", 73, 7),
+    ("EQUIP_OPTION_EQUIP", 3, 7), ("EQUIP_OPTION_OPTIMUM", 72, 9),
+    ("EQUIP_OPTION_REMOVE", 73, 7), ("EQUIP_OPTION_EMPTY", 74, 6),
+    ("RELIC_OPTION_EQUIP", 3, 7), ("RELIC_OPTION_REMOVE", 73, 7),
+    ("EQUIP_STRENGTH", 56, 8), ("EQUIP_SPEED", 57, 8), ("EQUIP_STAMINA", 58, 8),
+    ("EQUIP_MAG_PWR", 59, 8), ("EQUIP_ATTACK_PWR", 79, 8), ("EQUIP_DEFENSE", 80, 8),
+    ("EQUIP_EVADE", 81, 8), ("EQUIP_MAG_DEF", 82, 8), ("EQUIP_MAG_EVADE", 83, 8),
+    # status
+    ("STATUS_STRENGTH", 56, 7), ("STATUS_SPEED", 57, 7), ("STATUS_STAMINA", 58, 7),
+    ("STATUS_MAG_PWR", 59, 7), ("STATUS_ATTACK_PWR", 79, 9), ("STATUS_DEFENSE", 80, 9),
+    ("STATUS_EVADE", 81, 9), ("STATUS_MAG_DEF", 82, 9), ("STATUS_MAG_EVADE", 83, 9),
+    ("STATUS_YOUR_EXP", 84, 20), ("STATUS_LEVEL_UP_EXP", 85, 20),
+    # shop
+    ("SHOP_OPTIONS_TEXT", (232, 233, 234), 0),
+    ("SHOP_OWNED", (235, ":"), 6), ("SHOP_EQUIPPED", (236, ":"), 9),
+    ("SHOP_GIL_1", 11, 3), ("SHOP_GIL_2", 11, 3), ("SHOP_POWER", 79, 11), ("SHOP_DEFENSE", 80, 11),
+    ("SHOP_GREETING_MSG", 149, 19), ("SHOP_BUY_MSG", 150, 19),
+    ("SHOP_BUY_QTY_MSG", 151, 19), ("SHOP_SELL_MSG", 274, 19),
+    ("SHOP_SELL_QTY_MSG", 153, 19), ("SHOP_BYE_MSG", 154, 19),
+    ("SHOP_NOT_ENOUGH_GIL_MSG", 156, 19), ("SHOP_TOO_MANY_MSG", 155, 19),
+    ("SHOP_ONLY_ONE_MSG", 152, 19),
+    # config
+    ("CONFIG_BATTLE_MODE", 86, 11), ("CONFIG_BATTLE_SPEED", 89, 11),
+    ("CONFIG_MSG_SPEED", 100, 11), ("CONFIG_CMD_SET", 101, 11), ("CONFIG_GAUGE", 104, 11),
+    ("CONFIG_SOUND", 107, 11), ("CONFIG_CURSOR", 110, 11), ("CONFIG_REEQUIP", 113, 11),
+    ("CONFIG_CONTROLLER", 116, 11), ("CONFIG_MAGIC_ORDER", 221, 11),
+    ("CONFIG_ACTIVE", 87, 8), ("CONFIG_WAIT", 88, 8), ("CONFIG_FAST", 98, 8),
+    ("CONFIG_SLOW", 99, 8), ("CONFIG_CMD_WINDOW", 102, 8), ("CONFIG_CMD_SHORT", 103, 8),
+    ("CONFIG_GAUGE_ON", 105, 8), ("CONFIG_GAUGE_OFF", 106, 8), ("CONFIG_STEREO", 108, 8),
+    ("CONFIG_MONO", 109, 8), ("CONFIG_RESET", 111, 8), ("CONFIG_MEMORY", 112, 8),
+    ("CONFIG_OPTIMUM", 114, 8), ("CONFIG_EMPTY", 115, 8), ("CONFIG_CTRL_SINGLE", 119, 8),
+    ("CONFIG_CTRL_MULTI", 120, 8),
+    # colosseum, name change, final battle order
+    ("COLOSSEUM_ITEM_TITLE", 147, 11), ("COLOSSEUM_ITEM_MSG", 148, 17),
+    ("COLOSSEUM_CHAR_MSG", 264, 20), ("NAME_CHANGE_MSG", 248, 21),
+    ("FINAL_ORDER_MSG", 247, 20),
+]
+
+
+def menu_label_text(raw):
+    text = re.sub(r"\{[0-9A-F]{3}\}", " ", raw)       # codes (item name, newline)
+    text = " ".join(text.split())
+    return text.replace("...", "_")                   # the menu ellipsis
+
+
+def write_menu_text(banks):
+    sys.path.insert(0, os.path.join(HERE, "romtools"))
+    import romtools as rt
+    font = open(os.path.join(ROOT, "assets", "data", "vwf", "menu_font.bin"), "rb").read()
+    codec = rt.TextCodec()
+    for t in ("null_terminated_en", "text_en", "small_symbols_en"):
+        codec.load_char_table(os.path.join(HERE, "char_table", t + ".json"))
+
+    def width(text):
+        w = 0
+        for c in codec.encode(text):
+            g = font[(c - 0x80) * 17] if c >= 0x80 else 0
+            w += g if g else 8
+        return w
+
+    dec, ptrs, end = banks["menu"]
+
+    def gba(i):
+        if isinstance(i, str):
+            return i
+        return menu_label_text(gba_text.decode(g_rom, ptrs[i], dec, end))
+
+    out, kept = [], []
+    for name, spec, cells in MENU_LABELS:
+        if isinstance(spec, tuple) and all(isinstance(i, int) for i in spec):
+            text = "  ".join(gba(i) for i in spec)
+        elif isinstance(spec, tuple):
+            text = "".join(gba(i) for i in spec)
+        else:
+            text = gba(spec)
+        if "{" in text or (cells and width(text) > cells * 8 - 1):
+            kept.append(f"{name} ({text}, {width(text)} px > {cells * 8 - 1})")
+            continue
+        out.append(f"{name}\t{cells}\t{text}")
+    dst = os.path.join(ROOT, "assets", "text_gba", "menu_text.en.txt")
+    open(dst, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    print(f"{dst}: {len(out)} labels")
+    if kept:
+        print("menu labels kept (too wide): " + "; ".join(kept))
+
+
 def main():
-    g = open(sys.argv[1], "rb").read()
+    global g_rom
+    g = g_rom = open(sys.argv[1], "rb").read()
     banks = {"main": (gba_text.load_table(g), gba_text.strings(g), None),
              "menu": (gba_text.load_table(g, gba_text.MENU_FONT),
                       gba_text.strings(g, gba_text.MENU_BANK), gba_text.MENU_END)}
@@ -731,6 +835,8 @@ def main():
             if name not in done:
                 import_list(g, banks, name, write=False)
         write_long_names()
+    if not args:
+        write_menu_text(banks)
 
 
 if __name__ == "__main__":

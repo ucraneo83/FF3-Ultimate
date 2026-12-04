@@ -205,15 +205,15 @@ MENU_TEXT_INC = 1
 .define RELIC_OPTION_EQUIP              BG3A, {4, 3}, {"EQUIP{0}"}
 .define RELIC_OPTION_REMOVE             BG3A, {11, 3}, {"REMOVE{0}"}
 
-.define EQUIP_STRENGTH                  BG3A, {16, 17}, {"Vigor{0}"}
-.define EQUIP_SPEED                     BG3A, {16, 19}, {"Speed{0}"}
-.define EQUIP_STAMINA                   BG3A, {16, 21}, {"Stamina{0}"}
-.define EQUIP_MAG_PWR                   BG3A, {16, 23}, {"Mag.Pwr{0}"}
-.define EQUIP_ATTACK_PWR                BG3A, {16, 25}, {"Bat.Pwr{0}"}
-.define EQUIP_DEFENSE                   BG3A, {16, 27}, {"Defense{0}"}
-.define EQUIP_EVADE                     BG3A, {16, 29}, {"Evade %{0}"}
-.define EQUIP_MAG_DEF                   BG3A, {16, 31}, {"Mag.Def{0}"}
-.define EQUIP_MAG_EVADE                 BG3A, {16, 33}, {"MBlock%{0}"}
+.define EQUIP_STRENGTH                  BG3A, {15, 17}, {"Vigor{0}"}
+.define EQUIP_SPEED                     BG3A, {15, 19}, {"Speed{0}"}
+.define EQUIP_STAMINA                   BG3A, {15, 21}, {"Stamina{0}"}
+.define EQUIP_MAG_PWR                   BG3A, {15, 23}, {"Mag.Pwr{0}"}
+.define EQUIP_ATTACK_PWR                BG3A, {15, 25}, {"Bat.Pwr{0}"}
+.define EQUIP_DEFENSE                   BG3A, {15, 27}, {"Defense{0}"}
+.define EQUIP_EVADE                     BG3A, {15, 29}, {"Evade %{0}"}
+.define EQUIP_MAG_DEF                   BG3A, {15, 31}, {"Mag.Def{0}"}
+.define EQUIP_MAG_EVADE                 BG3A, {15, 33}, {"MBlock%{0}"}
 .define EQUIP_ARROW(yy)                 BG3A, {26, yy}, {"{rightarrow}{0}"}
 
 .define EQUIP_EMPTY_MSG                 BG3A, {13, 3}, {"Empty{0}"}

@@ -232,10 +232,12 @@ $(BUILD_DIR)/assets/text/%.bin: assets/text/%.$(LANG).txt $$(wildcard assets/tex
 dte:
 	$(PYTHON) tools/fix_dlg.py dte en
 
-# rules for encoding menu text
-$(MENU_TEXT_BUILD): $(MENU_TEXT_SRC)
+# rules for encoding menu text; assets/text_gba/menu_text.$(LANG).txt, the GBA
+# menu labels imported by tools/gba_text_import.py, replaces strings when present
+MENU_TEXT_GBA := $(wildcard assets/text_gba/menu_text.$(LANG).txt)
+$(MENU_TEXT_BUILD): $(MENU_TEXT_SRC) $(MENU_TEXT_GBA)
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/encode_menu_text.py $< $@
+	$(PYTHON) tools/encode_menu_text.py $< $@ $(MENU_TEXT_GBA)
 
 # -----------------------------------------------------------------------------
 # song/sfx script rules

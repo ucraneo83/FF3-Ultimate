@@ -59,8 +59,25 @@ Branch `advance`. `main` stays vanilla.
   (`tools/gba_short_names.py`); the field menus draw the full GBA name where
   it fits (`assets/data/vwf/long_names.bin`, VwfLongName). Dialogue keeps
   the SNES text; saves keep their stored character names.
-- **Next:** M3 GBA wording, Config help texts with SNES buttons, remove the
-  window colour rows; M4 regression.
+- **GBA menu labels (M3):** 106 field menu labels use the GBA wording
+  (Items, Abilities, Relics, Sort, Strength, Magic Defense, Remove All,
+  Current EXP, Command Settings, Monaural, the shop messages...).
+  `tools/gba_text_import.py` (MENU_LABELS: SNES string -> GBA menu bank
+  index) writes `assets/text_gba/menu_text.en.txt` (untracked);
+  `tools/encode_menu_text.py` replaces the strings and prefixes them with
+  the cells they may cover (VWF_FIT): longer GBA words take more
+  characters than SNES cells. Labels too wide for their cells keep the
+  SNES text (none now). The currency is Gil, as on the GBA (menus and
+  imported text; the SNES dialogue says GP until the full GBA script).
+  Equip stat labels moved one cell left. The bg3 text pool got 16 more
+  tiles (vram $6b80-$6bff, after the item description gfx; the shop
+  quantity screen needed them). Tested: main menu, items and item
+  details, skills, equip, relic, status, config, shop buy/sell.
+- **End goal (user, 2026-12-04):** import the whole GBA script (dialogue,
+  battle text, descriptions) after the menu work.
+- **Next:** Config help texts with SNES buttons, remove the window colour
+  rows; M4 regression. The bg3 text pool (142 tiles) is nearly full on
+  the equip and shop screens.
 
 ## Missing
 | Area | What is left |

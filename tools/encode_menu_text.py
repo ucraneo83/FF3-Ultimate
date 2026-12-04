@@ -39,9 +39,30 @@ def parse_cmd(cmd_line):
         raise ValueError('Invalid preprocessor command:', command)
 
 
+# a positioned string may start with this code and a cell count (menu/vwf.asm)
+VWF_FIT = 0x10
+
+
+def load_overrides(path):
+    # assets/text_gba/menu_text.<lang>.txt (tools/gba_text_import.py): the GBA
+    # menu labels, one per line: NAME <tab> cells <tab> text (cells 0: no prefix)
+    overrides = {}
+    with open(path, 'r', encoding='utf8') as f:
+        for line in f:
+            line = line.rstrip('\n')
+            if not line or line.startswith('#'):
+                continue
+            name, cells, text = line.split('\t', 2)
+            overrides[name] = (int(cells), text)
+    return overrides
+
+
 if __name__ == '__main__':
     src_path = sys.argv[1]
     inc_path = sys.argv[2]
+    overrides = load_overrides(sys.argv[3]) if len(sys.argv) > 3 else {}
+
+    define_re = re.compile(r'\.define\s+(\w+)')
 
     # read asset file
     with open(src_path, 'r', encoding='utf8') as src_file:
@@ -64,6 +85,16 @@ if __name__ == '__main__':
 
         match_start, match_end = match_text.span()
 
+        # a GBA label replaces the string (its {0} kept)
+        cells = 0
+        match_define = define_re.match(src_line)
+        if match_define and match_define.group(1) in overrides:
+            cells, text = overrides[match_define.group(1)]
+            if match_text.group(2).endswith('{0}'):
+                text += '{0}'
+            match_text = re.match(r'([a-z_]*)?\"([^\"\n]*)\"',
+                                  (match_text.group(1) or '') + '"' + text + '"')
+
         if match_text.group(1) in codecs:
             codec_id = match_text.group(1)
             encoded_bytes = codecs[codec_id].encode(match_text.group(2))
@@ -75,6 +106,8 @@ if __name__ == '__main__':
         else:
             raise ValueError(f'Unknown codec id: {match_text.group(1)}')
 
+        if cells:
+            encoded_bytes = [VWF_FIT, cells] + list(encoded_bytes)
         encoded_values = [('$%02x' % x) for x in encoded_bytes]
         replacement = ','.join(encoded_values)
 

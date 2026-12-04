@@ -317,7 +317,7 @@ DANCE_NAME = {
 
 # battle commands: 7 characters
 BATTLE_CMD_NAME = {
-    "Gil Toss": "GP Toss",
+    "Gil Toss": "GilToss",
     "Dualcast": "Dualcst",
 }
 
