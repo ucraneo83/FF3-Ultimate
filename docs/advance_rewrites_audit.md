@@ -72,8 +72,17 @@ A unit can count in more than one of the first five rows.
 - **`$0127` guard (6 scenes):** Arvis's house, the cave where Locke and Celes
   meet the wall monster, the Lete River raft, the Nikeah ferry, an inn, and
   the opera Ultros scene. A branch now also requires switch `$0127` = 0.
-  `$0127` is an engine flag that vanilla checks too (Warp, party switching).
-  It reads as a soft-lock fix.
+  **In practice this changes nothing:**
+  - **Never set:** no event script in either version sets `$0127`. The
+    vanilla code never touches its byte (`$1EA4` bit 7), so it is always 0.
+    Vanilla only tests it (Warp works only while it is 0; some party scenes
+    take their normal path while it is 0). It looks like a leftover
+    development flag.
+  - **Same branches:** Advance turns vanilla's "if all of A, B, C, jump to T"
+    into "if any is false, go on as before; else if `$0127` = 0, jump to T".
+    While `$0127` is 0 that is the same branch. This was checked byte by byte
+    in two of the scenes (Arvis's house, the inn).
+  - **Not checked:** whether Advance's native (ARM) code ever sets it.
 - **Banquet / "begin again" (`$0FA`, `$0FB`):** sets `$050E`/`$050F`
   instead of `$0514`/`$0515`.
 - **Floating Continent escape and the Gestahl scene (`$189`, `$18A`):** no
@@ -91,5 +100,5 @@ A unit can count in more than one of the first five rows.
 ## Recommendation
 - **New content:** nothing has to be ported for it.
 - **Celes scene:** keep the vanilla SNES version.
-- **Optional later:** the `$0127` guards could be ported as bug fixes, but
-  only after finding out what `$0127` means. Everything else is polish.
+- **`$0127` guards:** nothing to port (no effect while `$0127` is 0).
+- **Everything else:** polish; porting it is optional.

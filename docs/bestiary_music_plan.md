@@ -1,0 +1,110 @@
+# Bestiary and music player (P8)
+
+Date: 2026-12-03. Plan only; nothing built yet.
+
+## How Advance does it
+
+Checked by running the GBA ROM headless with the cleared save
+(`build/p8/grun.sh`).
+
+- **Title screen:** New Game / Load Game / **Extra**. Extra appears only
+  when a save exists. Extra opens **Bestiary** (after picking a save file)
+  and **Music Player**.
+- **In game:** the Config menu has a **Bestiary** entry (help text 207,
+  "Opens the bestiary.").
+
+### Bestiary
+- **List:** header "Monsters Slain NN%", then number, name and slain count
+  per row, nine rows per page. L/R turn pages.
+- **Detail pages:** L/R go to the previous/next monster; A turns the page.
+  1. **Stats:** slain count, level, HP, MP, attack, defense, evasion,
+     magic, magic defense, magic evasion, gil, EXP, steal (2), drops (2).
+  2. **Elements:** immune to, weak against, absorbs.
+  3. **Type and status:** type (humanoid, undead) and status immunity.
+
+  The monster is drawn over its battle background.
+- **Order table:** GBA `0x15CCC0`, 384 records of 8 bytes: monster id (u16),
+  battle background + flags (u16), and the picture's x/y offset (2 × s16).
+  There are no duplicates. 35 entries are Advance's new monsters
+  (ids ≥ `$180`, up to `$1A2`).
+- **Labels:** GBA menu text 226 and 2469–2513: "Bestiary", "Number Slain",
+  the stat names, "Steal", "Drops", the element names, "Type", "Status
+  Immunity", "??????".
+
+### Music player
+- **Screen:** title box, visualizer, channel meters Ch0–Ch8, and a "BGM
+  LIST" (Up/Down select, A play, B exit).
+- **Song titles:** GBA menu text 2515 + song id. Ids `$01`–`$54` follow the
+  SNES numbering; some have no title (not in the list). Advance also has
+  Dancing Mad 1–5 as new ids (`$58`–`$5B`, `$60`) and "Fanfare 2" (`$61`).
+
+## Decisions (2026-12-03)
+- **Access:** as in Advance.
+  - The Bestiary goes in the Config menu.
+  - The SNES load screen gets an **Extra** choice with Bestiary (for a
+    chosen save slot) and Music Player.
+- **Picture:** the monster's battle graphic on a plain window, without the
+  battle background.
+- **Music player:** song list and now-playing title; no visualizer or meters.
+
+## Design
+
+### Data
+- **Order table:** `assets/data/battle_ex/bestiary.bin` holds the 384
+  monster ids in Advance's order. The build generates it from the user's
+  GBA ROM (untracked, like `formation_reward.bin`). A reverse table (monster
+  id → entry) is built at the same time.
+- **Slain counters:** 384 words at `SAVE_EX_LIVE + $80` (to `$37F`). They
+  are saved per slot with the rest of SAVE_EX, and old saves start at 0.
+- **Counting:** in `KillCountEx_ext`, which already runs at victory for the
+  Cactrot counters. It adds 1 per killed monster and saturates at 9999.
+  When Advance counts (colosseum, escapes) is still to be checked in its
+  code, per the rule.
+- **Percentage:** entries slain at least once, out of 384.
+
+### Text
+- **Monster names:** SNES names (Advance names only for its new monsters,
+  as now).
+- **Stat labels:** SNES wording where the SNES has a label (Level, HP, MP,
+  Defense, Evade, Mag.Def…). Advance's labels, extracted at build and
+  abbreviated, for the ones only Advance has (Bestiary, Monsters Slain,
+  Number Slain, Steal, Drops, elements, Type, Status Immunity).
+- **Song titles:** Advance's titles (Advance-only text), extracted at build,
+  never committed.
+
+### Screens
+- **Bestiary list and detail:** a new menu state.
+  - Unslain entries show "??????" and have no detail pages (to confirm on
+    the GBA).
+  - Monster stats come from the monster's properties; steal and drops
+    from the monster item table; element and status data from the
+    monster's properties.
+- **Picture:** the battle graphic (3bpp/4bpp with its stencil) is decoded
+  into menu VRAM with its palette. The largest monsters may need
+  scaling or cropping; to check against VRAM in the phase.
+- **Load screen Extra:** a new line under New Game.
+  - **Bestiary:** reads the slot's SAVE_EX copy
+    (`$31:6000 + slot × $400`) without loading the game.
+  - **Music Player:** plays songs with the normal sound command and
+    restores the title music on exit.
+
+## Phases
+
+| Phase | Work | Test | Model |
+|---|---|---|---|
+| P8a | Order table + reverse table, slain counters, counting hook | Kill monsters (headless); counters rise; save/load keeps them; old save reads 0 | Sonnet · high |
+| P8b | Bestiary list and detail pages (text), Config entry | Screenshots of list, paging, 3 pages, L/R, unslain entries | Opus · high |
+| P8c | Monster picture on the detail page | Screenshots of small, large and new (Advance) monsters | Opus · high |
+| P8d | Load screen Extra: Bestiary for a slot, Music Player entry | Load screen with and without saves; slot bestiary matches in-game | Sonnet · high |
+| P8e | Music player screen | Every listed song plays; exit restores the title | Sonnet · medium |
+
+Each phase is built, tested headless and committed on its own.
+
+## Open questions
+- **Counting:** does Advance count colosseum kills and escaped battles?
+- **Unslain entries:** are they hidden ("??????") and locked?
+- **Location text:** what is menu text 2000–2464 used for? It looks like a
+  location per entry but was not seen on the screens.
+- **Song ids:** for `$3B`/`$3C` Advance's titles ("From That Day On",
+  "Catastrophe") don't match the disassembly's names (DANCING_MAD_1_2_3,
+  TRAIN_BRAKING). Check by playing them.
