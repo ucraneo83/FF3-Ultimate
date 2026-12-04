@@ -18,7 +18,9 @@
 ; Detail: 4 pages (picture; stats, steal and drops; elements; type and
 ; status immunity).  A turns the page, L/R and left/right go to the
 ; previous/next slain monster, B returns to the list.  The picture page is
-; drawn by BestiaryInit after a fade out (its graphics need the screen off).
+; drawn by BestiaryInit after a fade out (its graphics need the screen off),
+; and leaving it fades too (BestiaryInit restores the palettes and the
+; window gradient it changes).
 
 .if LANG_EN
 
@@ -95,11 +97,8 @@ BestiaryInit:
         jsr     DisableWindow2PosHDMA   ; the config menu's text mask
         lda     #$06                    ; no cursor (the tasks were reset)
         trb     z46
-        lda     zBestMode               ; back from a fade to the picture page
-        bne     :+
-        stz     zBestPage
-        stz     z4e
-:
+        jsr     LoadFontPal             ; palettes 2-4: the picture page's bg
+        jsr     BestNormalHDMA          ; window gradient (off on the picture)
         ldy     #$fffb
         sty     zBG1VScroll
         ldy     zZero
@@ -117,6 +116,7 @@ BestiaryInit:
         lda     zBestMode
         beq     @List
         jsr     BestShowDetail          ; picture page: loads the graphics
+        jsr     TfrBG2ScreenAB          ; its battle background is on bg2
         bra     @Show
 @List:  jsr     BestShowList
         jsr     BestCursorOn
@@ -214,6 +214,12 @@ BestDetailInput:
         bit     #>JOY_B
         beq     :+
         jsr     PlayCancelSfx
+        lda     zBestMode
+        cmp     #1
+        bne     @ToList
+        stz     zBestMode               ; leave the picture page with a fade
+        jmp     BestFadeDetail
+@ToList:
         jsr     BestShowList
         jmp     BestCursorOn
 
@@ -231,7 +237,10 @@ BestDetailInput:
         bra     BestFadeDetail
 @SetPage:
         sta     zBestMode
-        bra     BestShowDetail
+        cmp     #2                      ; leave the picture page with a fade
+        bne     @Show
+        jmp     BestFadeDetail
+@Show:  jmp     BestShowDetail
 
 ; L/R or left/right: previous/next slain monster
 :       lda     zRepCtrlState_L
@@ -312,7 +321,7 @@ BestCursorOn:
 
 ; ------------------------------------------------------------------------------
 
-; [ fade out, then BestiaryInit draws the picture page ]
+; [ fade out, then BestiaryInit draws the page (zBestMode) ]
 
 BestFadeDetail:
         lda     #MENU_STATE::BESTIARY_INIT
@@ -349,10 +358,23 @@ BestNextPage:
 
 SelectConfigOptionBestiary:
         jsr     PlaySelectSfx
-        stz     zBestMode               ; open the list
+        stz     zBestMode               ; open the list on its first page
+        stz     zBestPage
+        stz     z4e
         lda     #MENU_STATE::BESTIARY_INIT
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ window gradient of the config menu (bg2 color math) ]
+
+BestNormalHDMA:
+        ldx     #.loword(MenuAddSubHDMATbl_00)
+        stx     hDMA4::ADDR
+        lda     #^MenuAddSubHDMATbl_00
+        sta     hDMA4::ADDR_B
         rts
 
 ; ------------------------------------------------------------------------------
@@ -421,6 +443,19 @@ BestDrawConfigRow_ext:
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
         best_label BestTxtTitle, 3, 23
+        lda     #BG1_TEXT_COLOR::DEFAULT ; monsters slain / entries
+        sta     zTextColor
+        jsr     BestCountSlain
+        stz     zBZero
+        ldx     #best_pos 14, 23
+        ldy     #3
+        jsr     BestNum
+        best_label BestTxtSlash, 17, 23
+        ldx     #BESTIARY_COUNT
+        stx     zBNum
+        ldx     #best_pos 18, 23
+        ldy     #3
+        jsr     BestNum
         plb
         rtl
 
@@ -1244,8 +1279,7 @@ zPMaxCol := $fd                         ; last column used
 BestDrawPicture:
         longa
         lda     zBId
-; the final battle's tier parts ($157-$15f) are drawn by the battle
-; background and have a placeholder sprite: show a crop of the tier art
+; the final battle's tier parts ($157-$15f): their tier's art
         cmp     #$0157
         bcc     :+
         cmp     #$0160
@@ -1473,7 +1507,7 @@ BestDrawPicture:
         lda     zPR
         cmp     zPSize
         bne     @Row
-        rts
+        jmp     BestDrawBG
 
 ; ------------------------------------------------------------------------------
 
@@ -1542,139 +1576,421 @@ BestPicTile:
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 1 of a final battle tier part: crop of the tier art ]
+; [ detail page 1 of a final battle tier part ]
 
-; A (16-bit): monster id ($157-$15f).  The tiles the crop uses go to the
-; same vram as a sprite's, the tier's 2 palettes to bg palettes 5 and 6,
-; and the cursor points at the part, as in Advance (data from
-; tools/gen_bestiary_tier.py).
-
-zTGfx := $ea                            ; +tier graphics
-zTRows := $ec                           ; +tilemap rows left
-zTCols := $ee                           ; +tilemap columns left
-zTList := $f2                           ; ++tile list ($f2-$f4)
-zTMap := $f5                            ; ++tilemap ($f5-$f7)
-zTCount := $f8                          ; +tiles used
-zTTier := $fa                           ; +tier (0-2)
-; zBPtr ($e7-$e9): current tile
+; A (16-bit): monster id ($157-$15f).  The tier parts are drawn by the
+; battle background and have a placeholder sprite.  As in Advance, the page
+; shows the tier's art (its battle background, from the order table) with
+; the cursor pointing at the part.
 
         .a16
 BestDrawTier:
         sec
         sbc     #$0157
         asl
-        asl
-        asl
-        tax                             ; part * 8
-        lda     f:BestTierParts+2,x
-        sta     zTList
-        lda     f:BestTierParts+4,x
-        sta     zTMap
-        lda     f:BestTierParts+1,x
-        and     #$00ff
-        sta     zTCount
-        lda     f:BestTierParts,x
-        and     #$00ff
-        sta     zTTier
-        lda     f:BestTierParts+6,x     ; cursor x, y
+        tax
+        lda     f:BestTierCursor,x
         shorta
         sta     z55
         stz     z56
         xba
         sta     z57
         stz     z58
-        lda     #$80
-        sta     zBShowCursor
-        lda     #^BestTierParts
-        sta     zTList+2
-        sta     zTMap+2
-        sta     zBPtr+2
-
-; palettes: 2 x 16 colors to bg palettes 5 and 6
         longa
-        lda     zTTier
-        asl
-        asl
-        asl
-        asl
-        asl
-        asl                             ; tier * 64
-        tax
+        lda     #BEST_PIC_ATTR | BEST_PIC_TILE ; no monster tiles
+        sta     zPTile
         shorta
-        lda     #BEST_PIC_PAL
-        sta     f:hCGADD
-        ldy     zZero
-@Pal:   lda     f:BestTierPal,x
-        sta     near wPalBuf::BGPal5,y  ; data bank $7e
-        sta     f:hCGDATA
-        inx
-        iny
-        cpy     #64
-        bne     @Pal
+        jsr     BestDrawBG
+        lda     #$80                    ; show the cursor
+        sta     zBShowCursor
+        rts
 
-; graphics: the tiles the crop uses, in the order of the tile list
+; cursor position (x, y) of each part: the hand measured on Advance's
+; pictures, in the tier art drawn in the main window (columns line up,
+; tier art row 0 is window row 6); the cursor's hand is 1 pixel right
+; of and 1 pixel above its position
+BestTierCursor:
+        .byte   98, 142                 ; $157 short arm
+        .byte   56, 162                 ; $158 long arm
+        .byte   80, 82                  ; $159 face
+        .byte   128, 162                ; $15a tiger
+        .byte   104, 118                ; $15b tools
+        .byte   48, 110                 ; $15c magic
+        .byte   128, 110                ; $15d hit
+        .byte   60, 106                 ; $15e girl
+        .byte   88, 138                 ; $15f sleep
+
+        .a8
+
+; ------------------------------------------------------------------------------
+
+; [ picture page: the battle background behind the monster ]
+
+; Advance shows each monster on the battle background of a place where it
+; is found (assets/data/battle_ex/bestiary_bg.bin, the same ids as the
+; SNES).  It goes on bg2 (the window layer) under the monster: its tilemap
+; (columns 2-29, the last of its 19 rows repeated) fills the main window,
+; its palettes 5-7 go to bg palettes 2-4 (only palette 0 has text on this
+; page), and the window gradient (color math on bg2) is off on those lines.
+;
+; Only the tiles the window shows are loaded (up to 307, Field WoB): first
+; to vram $1800-$1fff and $0800-$0fff (bg2 tiles $380-$3ff and $280-$2ff:
+; the screens C/D of bg2 and bg1, unused by the config menu and reloaded by
+; the menus that use them), then down from the top of the picture's tiles
+; (bg2 tile $17f), above the monster's (at most 210 + 51 of the 224).
+;
+; The graphics and the tilemap are decompressed from the battle data to
+; the bg1 and bg2 screen C/D buffers (unused here), cleared afterwards.
+
+BEST_BG_ROWS = 19                       ; tilemap rows shown in battle
+BEST_BG_PAL = 2                         ; battle palettes 5-7 -> 2-4
+BEST_BG_BLANK = $17f                    ; tile index never loaded
+BEST_BG_GFX = wBG1Tiles::ScreenC        ; decompressed graphics (4 KB)
+BEST_BG_MAP = wBG2Tiles::ScreenC        ; decompressed tilemap (2 KB)
+BEST_BG_REMAP = wBG2Tiles::ScreenD      ; bg2 tile of each tile index
+
+zGProp := $e0                           ; +offset in BattleBGProp
+zGSlot := $e2                           ; +tiles assigned
+zGMin := $e4                            ; +first bg2 tile not the monster's
+zGBlk := $e6                            ; graphics block (0-2)
+zGSrc := $e7                            ; ++tile graphics ($e7-$e9)
+zGDst := $ea                            ; +bg2 buffer address
+zGRow := $ec                            ; window row
+zGCol := $ed                            ; column counter
+zGIdx := $ee                            ; +first tile index of the block
+zGEnd := $f0                            ; +end tile index of the block
+; $f3-$ff: Decompress_ext
+
+        .a8
+BestDrawBG:
         longa
-        lda     zTTier
-        xba
+        ldx     zBEntry
+        lda     f:BestiaryBG,x
+        and     #$00ff
+        cmp     #BATTLE_BG::COUNT
+        bcc     :+
+        shorta
+        rts
+        .a16
+:       sta     zGProp
         asl
-        asl
-        asl
-        asl
-        asl                             ; tier * 8192
-        clc
-        adc     #.loword(BestTierGfx)
-        sta     zTGfx
-        lda     #BEST_PIC_VRAM
-        sta     f:hVMADDL
-        ldy     zZero
-@Tile:  lda     [zTList],y
+        adc     zGProp
+        asl                             ; * 6
+        sta     zGProp
+        lda     zPTile                  ; bg1 tile $1a0 is bg2 tile $a0
+        and     #$03ff
+        sec
+        sbc     #$0100
+        sta     zGMin
+        stz     zGSlot
+
+; tilemap
+        ldx     zGProp
+        lda     f:BattleBGProp+3,x
         and     #$00ff
         asl
-        asl
-        asl
-        asl
-        asl                             ; tile * 32
+        tax
+        lda     f:BattleBGTilesPtrs,x
+        sta     $f3
+        lda     #near BEST_BG_MAP
+        sta     $f6
+        shorta
+        lda     #^BattleBGTiles
+        sta     $f5
+        lda     #$7e
+        sta     $f8
+        jsl     Decompress_ext
+        longa
+        ldx     zZero
+:       stz     near BEST_BG_REMAP,x
+        inx
+        inx
+        cpx     #$0300
+        bne     :-
+        lda     #near BG_SCREEN::BG2A + BEST_PIC_X * 2 + BEST_PIC_Y * 64
+        sta     zGDst
+        shorta
+        stz     zGRow
+@Row:   lda     zGRow
+        cmp     #BEST_BG_ROWS
+        bcc     :+
+        lda     #BEST_BG_ROWS - 1
+:       longa
+        and     #$00ff
+        xba
+        lsr
+        lsr                             ; row * 64
         clc
-        adc     zTGfx
-        sta     zBPtr
-        phy
-        ldy     zZero
+        adc     #near BEST_BG_MAP + BEST_PIC_X * 2
+        tay
+        ldx     zGDst
+        shorta
+        lda     #BEST_PIC_W
+        sta     zGCol
+@Col:   longa
+        lda     a:$0000,y
+        jsr     BestBGEntry
+        sta     a:$0000,x
+        inx
+        inx
+        iny
+        iny
+        shorta
+        dec     zGCol
+        bne     @Col
+        longa
+        lda     zGDst
+        clc
+        adc     #64
+        sta     zGDst
+        shorta
+        inc     zGRow
+        lda     zGRow
+        cmp     #BEST_PIC_H
+        bne     @Row
+
+; clear the tiles (those never loaded stay blank)
+        longa
+        ldx     zZero
+@Zero:  txa
+        cmp     zGSlot
+        beq     @Blocks
+        jsr     BestBGSlotTile
+        jsr     BestBGVram
+        ldy     #16
+        lda     #0
+:       sta     f:hVMDATAL
+        dey
+        bne     :-
+        inx
+        bra     @Zero
+
+; graphics blocks: tile indexes 0-127 (0-255 if bit 7), 128-255, 256-382
+@Blocks:
+        shorta
+        stz     zGBlk
+@Blk:   longa
+        lda     zGBlk
+        and     #$00ff
+        clc
+        adc     zGProp
+        tax
+        lda     f:BattleBGProp,x
+        and     #$00ff
+        cmp     #$00ff
+        bne     :+
+        jmp     @NextBlk
+:       tay
+        lda     zGBlk
+        and     #$00ff
+        beq     @B0
+        cmp     #1
+        bne     @B2
+        lda     #128
+        sta     zGIdx
+        lda     #256
+        bra     @End
+@B2:    lda     #256
+        sta     zGIdx
+        lda     #256 + 127
+        bra     @End
+@B0:    stz     zGIdx
+        lda     #128
+        cpy     #$0080
+        bcc     @End
+        lda     #256
+@End:   sta     zGEnd
+        tya
+        and     #$007f
+        sta     zGSrc
+        asl
+        adc     zGSrc                   ; * 3
+        tax
+        lda     f:BattleBGGfxPtrs,x
+        sta     zGSrc
+        lda     f:BattleBGGfxPtrs+1,x
+        sta     zGSrc+1
+        and     #$ff00
+        cmp     #^BattleBGGfx << 8
+        bcc     @Tiles                  ; map graphics: not compressed
+        lda     zGSrc
+        sta     $f3
+        lda     zGSrc+1
+        sta     $f4
+        lda     #near BEST_BG_GFX
+        sta     $f6
+        sta     zGSrc
+        shorta
+        lda     #$7e
+        sta     $f8
+        sta     zGSrc+2
+        jsl     Decompress_ext
+        longa
+@Tiles: ldy     zZero
+        lda     zGIdx
+        asl
+        tax
+@Tile:  lda     near BEST_BG_REMAP,x
+        beq     @Skip
+        jsr     BestBGVram
+        phx
         ldx     #16
-@Word:  lda     [zBPtr],y
+:       lda     [zGSrc],y
         sta     f:hVMDATAL
         iny
         iny
         dex
-        bne     @Word
-        ply
-        iny
-        cpy     zTCount
-        bne     @Tile
-
-; tilemap, centred in the main window
-        lda     #BEST_TIER_H
-        sta     zTRows
-        ldx     #best_pos BEST_TIER_X, BEST_TIER_Y
-        ldy     zZero
-@Row:   phx
-        lda     #BEST_TIER_W
-        sta     zTCols
-@Col:   lda     [zTMap],y
-        sta     a:0,x
-        iny
-        iny
-        inx
-        inx
-        dec     zTCols
-        bne     @Col
-        pla
+        bne     :-
+        plx
+        bra     @Adv
+@Skip:  tya
         clc
-        adc     #64
-        tax
-        dec     zTRows
-        bne     @Row
+        adc     #32
+        tay
+@Adv:   inx
+        inx
+        txa
+        lsr
+        cmp     zGEnd
+        bne     @Tile
+@NextBlk:
         shorta
+        inc     zGBlk
+        lda     zGBlk
+        cmp     #3
+        beq     :+
+        jmp     @Blk
+
+; palettes
+:       longa
+        ldx     zGProp
+        lda     f:BattleBGProp+5,x
+        and     #$007f
+        sta     zGSrc
+        asl
+        adc     zGSrc                   ; * 3
+        asl
+        asl
+        asl
+        asl
+        asl                             ; * 96
+        tax
+        shorta
+        lda     #BEST_BG_PAL * 16
+        sta     f:hCGADD
+        ldy     zZero
+:       lda     f:BattleBGPal,x
+        sta     near wPalBuf::BGPal2,y  ; data bank $7e
+        sta     f:hCGDATA
+        inx
+        iny
+        cpy     #96
+        bne     :-
+
+; no window gradient on the background
+        longa
+        lda     #.loword(BestAddSubHDMATbl)
+        sta     f:hDMA4::ADDR
+        shorta
+        lda     #^BestAddSubHDMATbl
+        sta     f:hDMA4::ADDR_B
+
+; clear the buffers
+        longa
+        ldx     zZero
+:       stz     near BEST_BG_GFX,x
+        stz     near BEST_BG_MAP,x
+        inx
+        inx
+        cpx     #$1000
+        bne     :-
+        shorta
+        stz     zBShowCursor            ; Decompress_ext used $f3-$ff
         rts
+
+; ------------------------------------------------------------------------------
+
+; [ battle tilemap entry A -> window entry (assigns a bg2 tile) ]
+
+; 16-bit accumulator, X and Y kept
+
+        .a16
+BestBGEntry:
+        phx
+        pha
+        and     #$03ff
+        cmp     #$0100
+        bcc     @Idx                    ; graphics 1 and 2: 0-255
+        cmp     #$0380
+        bcs     :+
+        lda     #BEST_BG_BLANK + $0280  ; not loaded in battle
+:       sec
+        sbc     #$0280                  ; graphics 3 ($380+): 256-383
+@Idx:   asl
+        tax
+        lda     near BEST_BG_REMAP,x
+        bne     :+
+        jsr     BestBGSlot
+        sta     near BEST_BG_REMAP,x
+:       sta     zGSrc                   ; (free while the tilemap is made)
+        pla
+        and     #$dc00                  ; flips and palette
+        sec
+        sbc     #(5 - BEST_BG_PAL) << 10
+        ora     zGSrc
+        plx
+        rts
+
+; [ A = bg2 tile of the next slot ]
+
+BestBGSlot:
+        lda     zGSlot
+        jsr     BestBGSlotTile
+        cmp     zGMin
+        bcc     :+
+        inc     zGSlot
+        rts
+:       lda     #$0380                  ; no room (no monster needs it)
+        rts
+
+; [ slot A -> bg2 tile A ]
+
+BestBGSlotTile:
+        cmp     #128
+        bcs     :+
+        adc     #$0380                  ; vram $1800
+        rts
+:       cmp     #256
+        bcs     :+
+        adc     #$0280 - 128            ; vram $0800 (carry clear)
+        rts
+:       eor     #$ffff
+        sec
+        adc     #BEST_PIC_TILE - $0100 + BEST_PIC_MAX - 1 + 256 ; down from $17f
+        rts
+
+; [ vram address of bg2 tile A ]
+
+BestBGVram:
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     #$6000
+        and     #$7fff
+        sta     f:hVMADDL
+        rts
+
+        .a8
+
+; window gradient off on the main window's inside
+BestAddSubHDMATbl:
+        hdma_byte BEST_PIC_Y * 8, $02
+        hdma_byte 112 - BEST_PIC_Y * 8, $00
+        hdma_byte (BEST_PIC_Y + BEST_PIC_H) * 8 - 112, $00
+        hdma_byte 224 - (BEST_PIC_Y + BEST_PIC_H) * 8, $82
+        hdma_end
 
 ; ------------------------------------------------------------------------------
 
@@ -1682,11 +1998,12 @@ BestDrawTier:
 BestiaryOrder:
         .incbin "assets/data/battle_ex/bestiary.bin"
 
+; battle background of each entry (generated from the user's GBA ROM)
+BestiaryBG:
+        .incbin "assets/data/battle_ex/bestiary_bg.bin"
+
 ; labels only Advance has (generated from the user's GBA ROM)
 .include "assets/data/battle_ex/bestiary_text.inc"
-
-; final battle tier part pictures (generated from the SNES tier backgrounds)
-.include "assets/data/battle_ex/bestiary_tier.inc"
 
 ; labels with the SNES wording
 BestTxtLv:      raw_text BESTIARY_LV

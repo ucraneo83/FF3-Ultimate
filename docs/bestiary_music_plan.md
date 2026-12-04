@@ -134,26 +134,41 @@ Checked by running the GBA ROM headless with the cleared save
     centred on its used rows and columns in the main window.
   - 3bpp and 4bpp sprites, small (8x8) and large (16x16) stencils, and
     Advance's new sprites (ids `$7000+` in MonsterGfxEx) are handled.
-  - The upload needs the screen off, so page 1 is drawn by BestiaryInit
-    after a fade out (opening a monster, A from page 4, L/R on page 1).
-    Pages 2-4 redraw without a fade.
+  - **Battle background:** as in Advance, the monster stands on the battle
+    background of a place where it is found (byte 2 of Advance's order
+    table, the same ids as the SNES; extracted at build time into the
+    untracked `assets/data/battle_ex/bestiary_bg.bin`). It is drawn on BG2
+    (the window layer) under the monster and fills the main window:
+    columns 2-29 of its tilemap, its 19 rows plus the last one repeated.
+    - The tilemap and graphics are decompressed from the SNES battle data
+      at run time (`Decompress_ext`, as the Colosseum menu does) into the
+      BG1/BG2 screen C/D buffers, cleared afterwards. Nothing is stored.
+    - Only the tiles the window shows are loaded (up to 307, Field WoB):
+      first to VRAM `$1800-$1FFF` and `$0800-$0FFF` (the screens C/D of BG2
+      and BG1: unused by Config, reloaded by the menus that use them), then
+      down from the top of the picture VRAM above the monster's tiles. The
+      worst entry needs 210 of the 224.
+    - Battle palettes 5-7 go to BG palettes 2-4 (only palette 0 has text
+      on this page). The window gradient (color math on BG2) is turned off
+      on the main window's lines with a picture-page HDMA table.
+  - The uploads need the screen off, so page 1 is drawn by BestiaryInit
+    after a fade out, and leaving it fades too (A to page 2, B to the
+    list). BestiaryInit restores the text palettes and the gradient table.
+    Pages 2-4 and the list redraw each other without a fade.
   - **Final battle tier parts** (`$157-$15F`, entries 356-364): their
     sprite entry is a placeholder (the sprite of monster `$26`, on SNES
     and GBA alike). Advance flags these entries (order table bytes 4-7 =
-    `00 0N 80 01`) and shows a crop of the tier battle art instead, with
-    the hand cursor pointing at the part. The SNES does the same from its
-    own tier backgrounds: a 20x14-tile crop centred where Advance's crop
-    is, only the tiles it uses uploaded to the same picture VRAM, the two
-    tier palettes in palettes 5-6, and the menu cursor at the hand
-    position measured on the GBA (within about 2 px). The cursor is shown
-    on page 1 only and hidden on pages 2-4.
-  - The crop data is generated at build time by `tools/gen_bestiary_tier.py`
-    (called from `gen_advance_events.py`) into untracked
-    `assets/data/battle_ex/bestiary_tier*`, from the tier graphics
-    extracted from the user's ROM.
-  - Tested headless: all 384 pictures (contact sheet), page cycle, L/R,
-    return to Config and the main menu; the Item menu is pixel-identical
-    to a run without the picture page.
+    `00 0N 80 01`) and shows the tier battle art with the hand cursor
+    pointing at the part. The SNES shows the tier's battle background the
+    same way (no monster sprite) with the menu cursor at the hand position
+    measured on the GBA (within about 2 px; `BestTierCursor`). The cursor
+    is shown on page 1 only.
+  - **Config row:** Bestiary shows the number of monsters slain and the
+    number of entries (`12/384`), so the cursor points at a value like the
+    other options.
+  - Tested headless: all 384 pictures (contact sheet), the tier parts,
+    page cycle and fades, L/R, return to Config and the main menu, and
+    the Item menu afterwards.
 - **Load screen Extra:** a new line under New Game.
   - **Bestiary:** reads the slot's SAVE_EX copy
     (`$31:6000 + slot × $400`) without loading the game.

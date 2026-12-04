@@ -107,7 +107,7 @@ def formation_reward(g):
     return (p - GBA_FORMATION_REWARD) // 4
 
 
-GBA_BESTIARY = 0x15CCC0                # 384 x (monster, bg, x, y), display order
+GBA_BESTIARY = 0x15CCC0                # 384 x (monster, battle bg, ...), display order
 BESTIARY_COUNT, BESTIARY_ID_COUNT = 384, 0x200
 
 
@@ -124,6 +124,11 @@ def bestiary(g):
     for name, words in (("bestiary.bin", ids), ("bestiary_rev.bin", rev)):
         with open(os.path.join(d, name), "wb") as f:
             f.write(b"".join(w.to_bytes(2, "little") for w in words))
+    # battle background shown behind each picture (the same ids as the SNES)
+    bgs = bytes(g[p + 2] for p in range(GBA_BESTIARY, GBA_BESTIARY + 8 * BESTIARY_COUNT, 8))
+    assert max(bgs) < 0x38
+    with open(os.path.join(d, "bestiary_bg.bin"), "wb") as f:
+        f.write(bgs)
     return len(ids)
 
 
@@ -317,8 +322,6 @@ def generate(gba_path=gd.GBA):
     print(f"{formation_reward(g)} formation prizes")
     print(f"{bestiary(g)} bestiary entries")
     print(f"{bestiary_text(g)} bestiary labels")
-    import gen_bestiary_tier
-    print(f"{gen_bestiary_tier.generate()} bestiary tier part pictures")
     print(f"{formations(g)} formations, {treasure(g)} chests, "
           f"{battle_groups(g)} random battle groups")
     tables = gd.ext_tables(g)
