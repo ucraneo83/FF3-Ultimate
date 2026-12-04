@@ -34,6 +34,7 @@ CODE_EXT_INC = 1
 .global FerryLeviathanEx_ext
 .global LoadColosseumPropEx_ext, ColosseumMonsterGfxX_ext, ColosseumMonsterNamePtr_ext
 .global ColosseumPrizeHi_ext, ColosseumMsgItemHi_ext, ColosseumExcalipoor_ext
+.global FormationRewardEx_ext, FormationRewardDoneEx_ext
 .global KillCountEx_ext, CheckBattleWorldEx_ext, WorldBattleEndEx_ext
 .global MenuLockEx_ext
 .global TheEndEx_ext, TheEndExitEx_ext

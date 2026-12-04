@@ -336,10 +336,31 @@ rewritten vanilla events are not ported).
   real game. That needs a play-through or a save.
 
 ### New items
-Only one Advance event gives a new item, the Excalipoor auction. The other
-new items come from den chests (P3) and the Soul Shrine (P5). **To check:**
-whether any come from monster drops, steals or the Colosseum (the SNES item
-fields there are 1 byte).
+Sources of the 15 new items (checked 2026-12-03):
+- Excalipoor: the auction event.
+- Stardust Rod, Dueling Mask, Bone Wrist: den chests (P3).
+- The other 11: **formation prizes**. Monster drop/steal fields are 1 byte, so
+  Advance uses code instead: after a victory (not colosseum), after the lore,
+  dance and cursed shield messages, it looks the formation up in a table at GBA
+  `0x0967E4` (formation word, item word, formation 0 ends; read by `0x08096814`)
+  and gives the item with "Got <item> x 1", every time. All 11 formations are
+  in the Soul Shrine's event battle groups.
+
+| Formation | Prize | Formation | Prize |
+|---|---|---|---|
+| `$271` Flan Princesses | Oborozuki | `$278` Skull Dragon | Scorpion Tail |
+| `$272` Plague | Angel Brush | `$279` Storm Dragon | Longinus |
+| `$273` Neslugs | Gungnir | `$27A` Earth Dragon | Godhand |
+| `$275` Red Dragon | Apocalypse | `$27B` Holy Dragon | Zanmato |
+| `$276` Blue Dragon | Save the Queen | `$27C` Ice Dragon | Final Trump |
+| `$277` Gold Dragon | Zwill Blade | | |
+
+Port: `src/ex/reward_ex.asm`, hook in `battle/win.asm`;
+`gen_advance_events.py` copies the table to `battle_ex/formation_reward.bin`.
+The message's 9th item bit uses `$020D` = `$A5`, cleared after the message.
+Tested on the debug ROM: `$271`, `$275` (once and twice, quantity 2) and
+`$274` (no prize). Test note: `ferry.lua`'s `WIN` also marks empty monster
+slots dead, which adds random drops; kill only slots with a monster id.
 
 ## P5 findings: how Advance enters its new maps (2026-12-03)
 

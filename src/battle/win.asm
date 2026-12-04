@@ -199,7 +199,24 @@ WinBattle:
         bcc     @5f0a       ; branch if cursed shield was not dispelled (see c2/6005)
         lda     #ATTACK_MSG::CURSED_SHIELD
         jsr     ShowMsg
-@5f0a:  ldx     #$05
+@5f0a:  longi
+        ldx     near wBattleID
+        jsl     FormationRewardEx_ext   ; ff6 advance: prize of this formation
+        shorti                          ; (keeps carry)
+        bcc     @drops
+        sta     near w7e2f35            ; variable 0 = item number
+        stz     near w7e2f35 + 1
+        pha
+        lda     #1                      ; item quantity = 1
+        sta     near w7e2e75
+        sta     near w7e2f38
+        pla
+        jsr     LoadItemProp
+        jsr     _c26279                 ; add item to inventory
+        lda     #ATTACK_MSG::WIN_ITEM
+        jsr     ShowMsg
+        jsl     FormationRewardDoneEx_ext
+@drops: ldx     #$05
 @5f0c:  clr_a
         dec
         sta     $f0,x       ; clear items dropped

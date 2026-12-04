@@ -40,5 +40,6 @@
         .include "event_ex.asm"
         .include "world_ex.asm"
         .include "colosseum_ex.asm"
+        .include "reward_ex.asm"
         .include "cactuar_ex.asm"
         .include "ending_ex.asm"

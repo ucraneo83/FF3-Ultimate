@@ -164,11 +164,14 @@ Done:   pla
         sep     #$20
         .a8
         pha
+        lda     f:COL_MSG_HI
+        cmp     #COL_MSG_REWARD         ; formation prize (reward_ex.asm)
+        beq     Set
         lda     f:$7e3a97               ; colosseum mode
         beq     :+
         lda     f:COL_MSG_HI
         beq     :+
-        lda     #1
+Set:    lda     #1
         sta     f:ITEM_HI_CUR
 :       pla
         plp

@@ -17,6 +17,11 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 | P5 | Airship landings at the den and the Soul Shrine island, Leviathan ferry, Colosseum (15 Advance entries, Excalipoor → Gilgamesh), Cactuar (kill counter, Gigantuar), menu lock, Crusader tablet (opens the den landing), Soul Shrine (maps, entrances, battle sets), "the end" → save cleared game data |
 | P6: regression | All 415 original maps and the original data tables checked against the 1.1 ROM; two text bugs fixed; new map data equals the GBA's |
 
+## Added after P6 (2026-12-03, not committed)
+- **Formation prizes:** 11 Soul Shrine formations (`$271`-`$27C` except `$274`)
+  give a new item on every win, as Advance does. Without this, 10 of the 15
+  new items could not be obtained.
+
 ## Missing
 | Area | What is left |
 |---|---|
@@ -26,7 +31,6 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 
 ## Known gaps in finished work
 - New items: cannot be thrown, no Jump animation, refused by the colosseum; new weapons reuse SNES animations.
-- To check: whether Advance gives new items through monster drops, steals or the colosseum.
 - New espers reuse SNES summon animations.
 - New monsters: special attack names are placeholders; their battle dialogue is missing.
 - One den dialogue line (3251) is a placeholder.

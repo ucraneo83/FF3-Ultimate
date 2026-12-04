@@ -90,6 +90,23 @@ GBA_EVENT_BATTLE_GROUP = 0x7FF88E      # 4 bytes x 256 (formation words)
 EVENT_GROUPS_EX = range(0xA0, 0xD9)    # empty on the SNES
 
 
+GBA_FORMATION_REWARD = 0x967E4         # (formation word, item word), formation 0 ends
+
+
+def formation_reward(g):
+    """Advance's item prizes for winning specific formations."""
+    p = GBA_FORMATION_REWARD
+    while g[p] | g[p + 1] << 8:
+        f, item = g[p] | g[p + 1] << 8, g[p + 2] | g[p + 3] << 8
+        assert SNES_FORMATIONS <= f < FORMATIONS and 0x100 <= item <= 0x10E, (f, item)
+        p += 4
+    d = os.path.join(HERE, "..", "assets", "data", "battle_ex")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "formation_reward.bin"), "wb") as f:
+        f.write(g[GBA_FORMATION_REWARD:p] + bytes(4))
+    return (p - GBA_FORMATION_REWARD) // 4
+
+
 def battle_groups(g):
     """Advance's random battle groups $f0-$fa and the new maps' group ids."""
     d = os.path.join(HERE, "..", "assets", "data", "field")
@@ -213,6 +230,7 @@ def snes_map_init(g, tables, ref):
 def generate(gba_path=gd.GBA):
     gd.GBA = gba_path
     g, s = gd.load()
+    print(f"{formation_reward(g)} formation prizes")
     print(f"{formations(g)} formations, {treasure(g)} chests, "
           f"{battle_groups(g)} random battle groups")
     tables = gd.ext_tables(g)
