@@ -6,7 +6,8 @@ Usage: python3 -I tools/gba_text_import.py <ff6 advance.gba> [name...]
 Scope (decided 2026-12-02): the port keeps the SNES text for everything the SNES game
 has; only the FF6 Advance-exclusive entries (the ones assets/text_ex appends: new items,
 spells, monsters...) get their GBA text. With no list names, the EXCLUSIVE lists are
-imported in that mode. --all imports whole lists instead (the earlier full-script
+imported in that mode. Exception (2026-12-04): names use the GBA names everywhere, so the
+NAMES lists are imported whole (shortened to the SNES field sizes). --all imports whole lists instead (the earlier full-script
 experiment; its dialogue needs more ROM space than the SNES layout has).
 
 For each list <name>, reads the SNES list (assets/text/<name>.en.txt plus
@@ -99,6 +100,13 @@ LISTS["genju_attack_name"].update(new_base=5392, count=99, keep={30})
 # new_ids: Advance-only entries that sit in slots the SNES list leaves empty (the new
 # monsters' AI dialogue: Gilgamesh, Glutturn, Malboro Menace, the Soul Shrine dragons)
 LISTS["monster_dlg"].update(new_ids=range(0x8D, 0xA0))
+# names: whole lists by default (GBA names everywhere)
+NAMES = ["item_name", "magic_name", "monster_name", "monster_special_name", "genju_name",
+         "genju_attack_name", "attack_name", "bushido_name", "dance_name", "battle_cmd_name",
+         "char_name", "rare_item_name", "status_name", "genju_bonus_name", "map_title"]
+for _n in NAMES:
+    LISTS[_n]["whole"] = True
+EXCLUSIVE += [n for n in NAMES if n not in EXCLUSIVE]
 NEW_ONLY = True
 DESC_WIDTH = 223
 MENU_CODES = {"09D": " ", "0A1": "``"}
@@ -504,7 +512,82 @@ def desc_convert(raw, lines, where):
     return "{n}".join(pieces) + "{0}"
 
 
-def import_list(g, banks, name):
+# names shortened for the SNES fields: (list header, short, full); the field menus
+# draw the full name (menu/vwf.asm, VwfLongName) where it fits
+LONG_PAIRS = []
+# not drawn by the field menus
+LONG_SKIP = {"monster_special_name", "map_title", "char_name"}
+LONG_BUCKETS = 64
+
+
+def vwf_fingerprint(code):
+    # as VwfString: fp = rol(fp) + character
+    fp = 0
+    for c in code:
+        fp = ((fp << 1) | (fp >> 15)) & 0xFFFF
+        fp = (fp + c) & 0xFFFF
+    return fp
+
+
+def write_long_names():
+    sys.path.insert(0, os.path.join(HERE, "romtools"))
+    import romtools as rt
+    font = os.path.join(ROOT, "assets", "data", "vwf", "menu_font.bin")
+    if not os.path.exists(font):
+        raise SystemExit("run tools/gba_menu_font.py first (assets/data/vwf/menu_font.bin)")
+    font = open(font, "rb").read()
+
+    def width(code):
+        if code < 0x80:
+            return 8
+        w = font[(code - 0x80) * 17]
+        return w if w else 8
+
+    codecs = {}
+    entries = {}
+    for header, short, full in LONG_PAIRS:
+        key = tuple(h for h in header if h.startswith("#char_tbl"))
+        if key not in codecs:
+            c = rt.TextCodec()
+            for h in key:
+                c.load_char_table(os.path.join(HERE, "char_table", h.split(":")[1] + ".json"))
+            codecs[key] = c
+        # the menus draw the space inside names ($fe) as $ff (VwfDrawPos_ext) and
+        # skip blank cells around a piece: {pad} isn't part of it
+        sc = bytes(codecs[key].encode(short)).replace(b"\xfe", b"\xff").strip(b"\xff")
+        fc = bytes(codecs[key].encode(full)).replace(b"\xfe", b"\xff").strip(b"\xff")
+        if sc in entries and entries[sc] != fc:
+            entries[sc] = None           # the same short name for two names: keep it short
+            continue
+        entries.setdefault(sc, fc)
+    buckets = [[] for _ in range(LONG_BUCKETS)]
+    for sc, fc in entries.items():
+        if fc is not None:
+            assert len(fc) <= 30 and len(sc) < 64, (sc, fc)
+            buckets[vwf_fingerprint(sc) % LONG_BUCKETS].append((sc, fc))
+    # 64 bucket heads, then entries: next, fingerprint, short length, short,
+    # full length, full width (pixels), full
+    out = bytearray(LONG_BUCKETS * 2)
+    n = 0
+    for b, chain in enumerate(buckets):
+        prev = None
+        for sc, fc in chain:
+            ofs = len(out)
+            if prev is None:
+                out[b * 2:b * 2 + 2] = ofs.to_bytes(2, "little")
+            else:
+                out[prev:prev + 2] = ofs.to_bytes(2, "little")
+            px = sum(width(c) for c in fc)
+            out += bytes(2) + vwf_fingerprint(sc).to_bytes(2, "little")
+            out += bytes([len(sc)]) + sc + bytes([len(fc), min(px, 255)]) + fc
+            prev = ofs
+            n += 1
+    dst = os.path.join(ROOT, "assets", "data", "vwf", "long_names.bin")
+    open(dst, "wb").write(out)
+    print(f"{dst}: {n} full names, {len(out)} bytes")
+
+
+def import_list(g, banks, name, write=True):
     cfg = LISTS[name]
     dec, ptrs, end = banks[cfg.get("bank", "main")]
     header, entries = snes_list(name)
@@ -516,7 +599,7 @@ def import_list(g, banks, name):
     # entries before the text_ex additions exist in the SNES game: keep them (NEW_ONLY)
     ex = os.path.join(ROOT, "assets", "text_ex", f"{name}.en.txt")
     n_new = open(ex).read().count("#text") if os.path.exists(ex) else 0
-    first_new = len(entries) - n_new if NEW_ONLY else 0
+    first_new = len(entries) - n_new if NEW_ONLY and not cfg.get("whole") else 0
     long_lines = 0
     item_size = int(next((h.split(":")[1] for h in header if h.startswith("#item_size")), 0))
     too_long = []
@@ -598,7 +681,10 @@ def import_list(g, banks, name):
             icon = re.match(r"\{[a-z_]+\}", old)
             icon = icon.group(0) if icon else ""
             new = convert(raw, "name", f"{name}[{k}]")
+            full = new
             new = cfg.get("short", {}).get(new, new)
+            if new and new != full and cfg.get("whole") and name not in LONG_SKIP:
+                LONG_PAIRS.append((header, icon + new, icon + full))
             if not new:
                 new = old            # GBA slot unused: keep the SNES entry
             else:
@@ -618,6 +704,8 @@ def import_list(g, banks, name):
     elif too_long:
         raise ValueError(f"{name}: longer than {item_size} (add to gba_short_names): "
                          + " | ".join(too_long))
+    if not write:
+        return
     dst = os.path.join(ROOT, "assets", "text_gba", f"{name}.en.txt")
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     open(dst, "w", encoding="utf-8").write("\n".join(out))
@@ -635,8 +723,14 @@ def main():
     if "--all" in args:
         NEW_ONLY = False
         args = [a for a in args if a != "--all"]
-    for name in args or EXCLUSIVE:
+    done = args or EXCLUSIVE
+    for name in done:
         import_list(g, banks, name)
+    if any(n in NAMES for n in done):
+        for name in NAMES:
+            if name not in done:
+                import_list(g, banks, name, write=False)
+        write_long_names()
 
 
 if __name__ == "__main__":

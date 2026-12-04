@@ -27,7 +27,8 @@
 ; tilemaps (which wait a frame when the queue doesn't fit in one vblank; the
 ; menu code waits too, so the same tilemap transfers go out next frame).
 ; In list rows that set VWF_COLS (item list, esper magic) a colon is a piece of
-; its own, so it stays on its column; elsewhere it stays with its label.  A
+; its own, so it stays on its column; elsewhere it stays with its label.  The
+; ellipsis is always a piece of its own (esper list: name...MP).  A
 ; piece of one
 ; character uses the 8x8 font (its GBA shape, centered: VwfPatchFont), and a
 ; piece of digits only is right-aligned at its last character, the last digit
@@ -35,6 +36,9 @@
 ; string's first piece of digits is left-aligned at the string's first cell
 ; when the cell before the string shows '/' or ':' (63/63, 0:00).
 ; Digits with one space between them are pieces of their own (1 2 3 4 5 6).
+; A piece equal to a name shortened for its SNES field (Blzard) is drawn as
+; the full GBA name (Blizzard) when that fits before the next piece
+; (VwfLongName; assets/data/vwf/long_names.bin from tools/gba_text_import.py).
 ; DrawNumText comes here too (VwfDrawNum_ext), and the config menu's rows
 ; drawn by the bestiary code (VwfBestPutStr, with VWF_BEST set), and the
 ; bestiary and music player screens (BestiaryInit sets VWF_BEST; on the
@@ -66,6 +70,7 @@ SEG_HIT         = 8                     ; slot of an unchanged run, $ffff: new,
                                         ; $fffe: one character, 8x8 font
 SEG_C0          = 10                    ; first cell of the run (character)
 SEG_X0          = 12                    ; pen start (pixels)
+SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
 
 ; ------------------------------------------------------------------------------
 
@@ -267,6 +272,7 @@ SEG_X0          = 12                    ; pen start (pixels)
         asl
         asl
         tax
+        stz     VWF_SEG+SEG_SRC,x
         tya
         sta     VWF_SEG+SEG_CS,x
         sta     VWF_CS
@@ -280,9 +286,11 @@ SEG_X0          = 12                    ; pen start (pixels)
         and     #$00ff
         cmp     #$00ff
         beq     @Space
+        cmp     #$00c7                  ; the ellipsis: a piece of its own
+        beq     :+
         cmp     VWF_COLNOW              ; a column's colon: a piece of its own
         bne     @Char
-        cpy     VWF_CS
+:       cpy     VWF_CS
         bne     @End
         iny
         tya
@@ -341,7 +349,10 @@ SEG_X0          = 12                    ; pen start (pixels)
         sta     VWF_SEG+SEG_HIT,x
         bra     @Count
 @Multi: lda     VWF_NUM
-        beq     @Left
+        bne     :+
+        jsr     VwfLongName             ; a shortened name: the full one?
+        bra     @Left
+:
         lda     VWF_SEP                 ; after a separator, the first piece:
         beq     @Right                  ; left-aligned at the string's start
         lda     VWF_NSEG
@@ -492,7 +503,7 @@ Pass3:  stz     VWF_K
         jsr     VwfAlloc
         bcs     @Fix
 @Got:   sta     VWF_SLOT
-        jsr     VwfRender
+        jsr     VwfRenderPiece
         jsr     VwfUpload
         bcs     @Fix
         jsr     VwfSetOwners
@@ -564,7 +575,10 @@ Pass3:  stz     VWF_K
         bcs     @Len
         lda     [ze7],y
         beq     @Len
-        sta     VWF_TXT,y
+        cmp     #$fe                    ; the space inside names
+        bne     :+
+        lda     #$ff
+:       sta     VWF_TXT,y
         iny
         cpy     #VWF_MAX_LEN
         bne     @Copy
@@ -624,6 +638,131 @@ Pass3:  stz     VWF_K
         asl
         clc
         adc     VWF_T2
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ full name of a shortened name ]
+
+; x = piece (VWF_SEG offset), VWF_CS = its first character, VWF_T1 = its
+; length, VWF_FPV = its fingerprint; if the piece is a shortened name and the
+; full name fits before the next piece: VWF_PEN = its width, the piece's
+; SEG_SRC = its offset, VWF_FPV changed (other tiles); x and y kept
+
+        .a16
+.proc VwfLongName
+        stx     VWF_LSEG
+        phy
+        lda     VWF_FPV
+        and     #$003f
+        asl
+        tax
+        lda     f:VwfLong,x             ; first entry of the bucket
+@Entry: bne     :+
+        jmp     @No
+:       sta     VWF_LENT
+        tax
+        lda     f:VwfLong+2,x           ; fingerprint
+        cmp     VWF_FPV
+        bne     @Next
+        lda     f:VwfLong+4,x           ; short length
+        and     #$00ff
+        cmp     VWF_T1
+        bne     @Next
+        sta     VWF_T3
+        ldy     VWF_CS
+@Cmp:   lda     f:VwfLong+5,x
+        eor     VWF_TXT,y
+        and     #$00ff
+        bne     @Next
+        inx
+        iny
+        dec     VWF_T3
+        bne     @Cmp
+        stx     VWF_T2                  ; offset of the full name - 5
+@Sp:    cpy     VWF_L                   ; room: up to the next piece
+        bcs     @Room
+        lda     VWF_TXT,y
+        and     #$00ff
+        cmp     #$00ff
+        bne     @Room
+        iny
+        bra     @Sp
+@Room:  tya
+        sec
+        sbc     VWF_CS
+        asl
+        asl
+        asl
+        dec                             ; a pixel apart
+        sta     VWF_T3
+        ldx     VWF_T2
+        lda     f:VwfLong+6,x           ; full width
+        and     #$00ff
+        cmp     VWF_T3
+        beq     :+
+        bcs     @No                     ; doesn't fit: the short name
+:       sta     VWF_PEN
+        txa
+        clc
+        adc     #5                      ; full length, width, full name
+        ldx     VWF_LSEG
+        sta     VWF_SEG+SEG_SRC,x
+        lda     VWF_FPV
+        eor     #$2a55
+        sta     VWF_FPV
+        bra     @No
+@Next:  ldx     VWF_LENT
+        lda     f:VwfLong,x             ; next entry
+        jmp     @Entry
+@No:    ply
+        ldx     VWF_LSEG
+        rts
+.endproc
+
+; [ render piece VWF_K (its full name if SEG_SRC is set) ]
+
+        .a16
+.proc VwfRenderPiece
+        lda     VWF_K
+        asl
+        asl
+        asl
+        asl
+        tax
+        lda     VWF_SEG+SEG_SRC,x
+        bne     @Full
+        jmp     VwfRender
+@Full:  tax
+        lda     f:VwfLong,x             ; full length
+        and     #$00ff
+        sta     VWF_T3
+        inx
+        inx
+        ldy     #0
+:       lda     f:VwfLong,x
+        sta     VWF_ALT,y
+        inx
+        iny
+        cpy     VWF_T3
+        bne     :-
+        lda     #VWF_ALT - VWF_TXT      ; VwfRender reads VWF_TXT + VWF_CS..
+        sta     VWF_CS
+        clc
+        adc     VWF_T3
+        sta     VWF_CE
+        jsr     VwfRender
+        lda     VWF_K                   ; the piece's characters again (the
+        asl                             ; 8x8 font if it can't be sent)
+        asl
+        asl
+        asl
+        tax
+        lda     VWF_SEG+SEG_CS,x
+        sta     VWF_CS
+        lda     VWF_SEG+SEG_CE,x
+        sta     VWF_CE
         rts
 .endproc
 
@@ -1663,6 +1802,12 @@ Pass3:  stz     VWF_K
 ; GBA menu font for the SNES menu codes $80-$ff: width, 8 rows x 2 planes
 VwfFont:
         .incbin "assets/data/vwf/menu_font.bin"
+
+; full GBA names of the names shortened for the SNES fields: 64 bucket heads
+; (by fingerprint), then entries: next, fingerprint, short length, short,
+; full length, full width (pixels), full
+VwfLong:
+        .incbin "assets/data/vwf/long_names.bin"
 
         .a8
         .i16

@@ -51,6 +51,14 @@ Branch `advance`. `main` stays vanilla.
   `tools/gba_menu_font.py`). Tested: main menu, items and descriptions,
   skills and magic lists, equip, relic, status, config, shop buy/sell, save,
   party lineup, bestiary, music player, load screen.
+- **GBA names everywhere (M3):** items, spells, espers and their attacks,
+  skills, commands, monsters and their special attacks, status effects,
+  rare items, esper bonuses, character names and map titles come from the
+  GBA (`tools/gba_text_import.py`, NAMES lists, imported whole). Names
+  longer than the SNES fields are shortened for battle
+  (`tools/gba_short_names.py`); the field menus draw the full GBA name where
+  it fits (`assets/data/vwf/long_names.bin`, VwfLongName). Dialogue keeps
+  the SNES text; saves keep their stored character names.
 - **Next:** M3 GBA wording, Config help texts with SNES buttons, remove the
   window colour rows; M4 regression.
 
