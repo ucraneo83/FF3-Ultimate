@@ -594,8 +594,8 @@ the GBA (different screen size).
 
 ## Open questions
 
-- **The 177 rewritten vanilla events** (and `$052`/`$053`): not ported. To
-  port any of them, diff each against vanilla to see what Advance changed.
+- **The 177 rewritten vanilla events** (and `$052`/`$053`): not ported.
+  Audited in `advance_rewrites_audit.md`: no new content depends on them.
 - ~~Event battle groups `$A0`–`$D8`~~: done in P5 (Soul Shrine).
 - ~~Extended bits~~: option A (16 saved bytes, real `$E5`/`$E6`), done in P3.
 - ~~The 201 changed SNES formations~~: positions only, not ported.

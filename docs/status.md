@@ -29,7 +29,7 @@ Branch `advance` (P4, P5 and P6 committed, nothing pushed). `main` stays vanilla
 | Area | What is left |
 |---|---|
 | Bestiary and music player | Not started, and not yet in a phase |
-| Advance's 177 rewritten original events | Not ported (your choice: new content only) |
+| Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
 | Retranslation | By your rule, SNES text stays; GBA text only for new content |
 
 ## Known gaps in finished work
