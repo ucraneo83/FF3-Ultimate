@@ -239,8 +239,11 @@ with no new ids. They are Advance's own fixes and adjustments.
   - 69 formations, 26 chests and 11 random battle groups.
 - Dialogue: `assets/text_ex/dlg.en.txt` holds placeholders for ids
   3084–3261. `gba_text_import.py <gba> map_title dlg` fills them with the
-  GBA text. Id 3251 keeps its placeholder: it is an unused test line of GBA
-  icon glyphs (arrows, buttons) that no GBA event shows.
+  GBA text. Id 3251 is not a line of dialogue but the GBA engine's icon table:
+  its text codes `$244`-`$260` (dash, control pad, arrows, buttons, quotes,
+  note) draw that character of 3251, so it keeps its placeholder. The importer
+  converts the codes itself. New lines that name a GBA control are reworded for
+  the SNES pad (`DLG_SNES_CONTROLS`: 3129, Select -> Y Button).
 - Debug warp: use `DEBUG_WARP_Y=60`. Y=61 is the den's exit tile, where
   Terra is hidden.
 

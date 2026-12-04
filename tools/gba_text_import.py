@@ -114,6 +114,11 @@ DLG_KEY = 2.0
 # GBA dialogue that explains GBA controls: keep the SNES text (SNES buttons)
 DLG_GBA_CONTROLS = re.compile(r"\{24[5-9]\}|Button|\bSelect\b|\bStart\b| L | R |L and R|R and L")
 
+# new (Advance-only) dialogue that names a GBA control: reworded for the SNES pad, the
+# way the SNES text puts it (id: (GBA wording, SNES wording)). 3129: switching between
+# the three parties is Select on the GBA, the Y button on the SNES
+DLG_SNES_CONTROLS = {3129: ("Press Select", "Press the Y Button")}
+
 
 def gil_to_gp(text):
     """The port keeps the SNES currency name: GBA "gil"/"Gil" -> "GP" (Gilgamesh untouched)."""
@@ -521,8 +526,16 @@ def import_list(g, banks, name):
             continue
         if cfg["kind"] == "dlg":
             raw = gba_text.decode(g, ptrs[k], dec)
-            if k == 0 or raw.strip() in ("", "{10F}") or DLG_GBA_CONTROLS.search(raw):
+            remap = DLG_SNES_CONTROLS.get(k)
+            if remap:
+                assert remap[0] in raw, (k, raw)
+                raw = raw.replace(*remap)
+            controls = not remap and DLG_GBA_CONTROLS.search(raw)
+            if k == 0 or raw.strip() in ("", "{10F}") or controls:
                 new = old            # unused, font test or GBA controls: keep SNES
+                if controls and k >= first_new:
+                    print(f"kept placeholder: dlg[{k}] names GBA controls, "
+                          "add it to DLG_SNES_CONTROLS")
             else:
                 try:
                     new = dlg_balance(dlg_convert(raw, f"dlg[{k}]"))
