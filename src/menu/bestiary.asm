@@ -15,9 +15,10 @@
 ; bestiary.bin), with the number slain (BESTIARY_KILLS, counted in
 ; ex/cactuar_ex.asm).  Up/down move the cursor, L/R and left/right turn the
 ; page, A opens a monster slain at least once, B returns to the config menu.
-; Detail: 3 pages (stats, steal and drops; elements; type and status
-; immunity).  A turns the page, L/R and left/right go to the previous/next
-; slain monster, B returns to the list.
+; Detail: 4 pages (picture; stats, steal and drops; elements; type and
+; status immunity).  A turns the page, L/R and left/right go to the
+; previous/next slain monster, B returns to the list.  The picture page is
+; drawn by BestiaryInit after a fade out (its graphics need the screen off).
 
 .if LANG_EN
 
@@ -28,12 +29,12 @@
 
 BEST_ROWS = 9
 BEST_PAGES = (BESTIARY_COUNT + BEST_ROWS - 1) / BEST_ROWS
-BEST_DETAIL_PAGES = 3
+BEST_DETAIL_PAGES = 4
 BEST_KILLS_MAX = 999                    ; Advance shows up to 999
 
 ; menu variables while the bestiary is open
 zBestPage := z64                        ; list page (0 to BEST_PAGES - 1)
-zBestMode := z65                        ; 0: list, 1-3: detail page
+zBestMode := z65                        ; 0: list, 1-4: detail page
 ; z4e: cursor row
 
 ; scratch (menu temporaries $e0-$fd, only used inside one call)
@@ -91,8 +92,11 @@ MONSTER_PROP_SIZE = 32
 BestiaryInit:
         jsr     DisableInterrupts
         jsr     DisableWindow2PosHDMA   ; the config menu's text mask
+        lda     zBestMode               ; back from a fade to the picture page
+        bne     :+
         stz     zBestPage
         stz     z4e
+:
         ldy     #$fffb
         sty     zBG1VScroll
         ldy     zZero
@@ -107,11 +111,15 @@ BestiaryInit:
         jsr     ClearBG3ScreenA
         jsr     ClearBG3ScreenB
         jsr     TfrBG3ScreenAB
-        jsr     BestShowList
-        jsr     TfrBG1ScreenAB
+        lda     zBestMode
+        beq     @List
+        jsr     BestShowDetail          ; picture page: loads the graphics
+        bra     @Show
+@List:  jsr     BestShowList
         lda     #$06                    ; cursor 1 is active
         tsb     z46
         jsr     CreateCursorTask
+@Show:  jsr     TfrBG1ScreenAB
         lda     #MENU_STATE::FADE_IN
         sta     zMenuState
         lda     #MENU_STATE::BESTIARY_SELECT
@@ -191,7 +199,7 @@ BestiarySelect:
         sta     zBestMode
         lda     #$06                    ; hide the cursor
         trb     z46
-        jmp     BestShowDetail
+        jmp     BestFadeDetail
 @Invalid:
         jmp     PlayInvalidSfx
 @Done:  rts
@@ -220,6 +228,8 @@ BestDetailInput:
         cmp     #BEST_DETAIL_PAGES + 1
         bne     @SetPage
         lda     #1
+        sta     zBestMode
+        bra     BestFadeDetail
 @SetPage:
         sta     zBestMode
         bra     BestShowDetail
@@ -242,6 +252,9 @@ BestDetailInput:
 @Step:  jsl     BestStepSlain_ext
         bcc     @Done
         jsr     PlayMoveSfx
+        lda     zBestMode
+        cmp     #1
+        beq     BestFadeDetail
         bra     BestShowDetail
 @Done:  rts
 
@@ -281,6 +294,16 @@ BestShowDetail:
 
 ; ------------------------------------------------------------------------------
 
+; [ fade out, then BestiaryInit draws the picture page ]
+
+BestFadeDetail:
+        lda     #MENU_STATE::BESTIARY_INIT
+        sta     zNextMenuState
+        stz     zMenuState              ; MENU_STATE::FADE_OUT
+        rts
+
+; ------------------------------------------------------------------------------
+
 ; [ previous/next list page ]
 
 BestPrevPage:
@@ -308,6 +331,7 @@ BestNextPage:
 
 SelectConfigOptionBestiary:
         jsr     PlaySelectSfx
+        stz     zBestMode               ; open the list
         lda     #MENU_STATE::BESTIARY_INIT
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT
@@ -699,14 +723,17 @@ BestDrawDetail:
         shorta
         lda     zBestMode
         cmp     #2
+        beq     BestDrawStatPage
+        bcs     :+
+        jmp     BestDrawPicture
+:       cmp     #3
         bne     :+
         jmp     BestDrawElemPage
-:       bcc     BestDrawStatPage
-        jmp     BestDrawStatusPage
+:       jmp     BestDrawStatusPage
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 1: stats, steal and drops ]
+; [ detail page 2: stats, steal and drops ]
 
 BestDrawStatPage:
         lda     #BG1_TEXT_COLOR::TEAL
@@ -791,7 +818,7 @@ BestDrawItem:
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 2: elements ]
+; [ detail page 3: elements ]
 
 BestDrawElemPage:
         lda     #BG1_TEXT_COLOR::TEAL
@@ -845,7 +872,7 @@ BestDrawElemList:
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 3: type and status immunity ]
+; [ detail page 4: type and status immunity ]
 
 BestDrawStatusPage:
         lda     #BG1_TEXT_COLOR::TEAL
@@ -1152,6 +1179,345 @@ BestNum:
 
 BestPow10:
         .word   10000, 1000, 100, 10, 1
+
+; ------------------------------------------------------------------------------
+
+; [ detail page 1: monster picture ]
+
+; Only the tiles the stencil marks are loaded, to vram $6a00-$77ff (bg1
+; tiles $1a0-$27f, unused by the menus that reach the config menu; the
+; largest monster, Kaiser Dragon, has 210 of the 224 tiles).  The palette
+; goes to bg palette 5 (unused in the menu).  The picture is centred in the
+; main window.  Writes vram and cgram directly: only called by BestiaryInit
+; (screen off).
+
+BEST_PIC_VRAM = $6a00
+BEST_PIC_TILE = (BEST_PIC_VRAM - $5000) / 16
+BEST_PIC_MAX = ($7800 - BEST_PIC_VRAM) / 16
+BEST_PIC_ATTR = $2000 | (5 << 10)       ; priority, palette 5
+BEST_PIC_PAL = 5 * 16                   ; cgram color number
+
+; main window inside (tiles)
+BEST_PIC_X = 2
+BEST_PIC_Y = 6
+BEST_PIC_W = 28
+BEST_PIC_H = 20
+
+zPGfx := $ea                            ; +graphics index (bit 15: 3bpp)
+zPTile := $ec                           ; +next tilemap entry
+zPRow := $ee                            ; +stencil row (bit 15: column 0)
+zPOrg := $f0                            ; +bg1 buffer address of tile 0,0
+zPStn := $f2                            ; ++stencil ($f2-$f4)
+zPSize := $f5                           ; stencil width and height (8 or 16)
+zPR := $f6                              ; stencil row
+zPC := $f7                              ; stencil column counter
+zPOr := $f8                             ; +all rows or'ed
+zPMinRow := $fa                         ; first row used
+zPMaxRow := $fb                         ; last row used
+zPMinCol := $fc                         ; first column used
+zPMaxCol := $fd                         ; last column used
+; zBPtr ($e7-$e9): graphics
+
+BestDrawPicture:
+        longa
+        lda     zBId
+; the final battle's tier parts ($157-$15f) are part of the battle background
+; and have a placeholder sprite: Advance shows a crop of the tier art instead,
+; this shows no picture
+        cmp     #$0157
+        bcc     :+
+        cmp     #$0160
+        bcs     :+
+        shorta
+        rts
+:       .a16
+        jsl     MonsterGfxOfs_ext       ; * 5 (monsters $180+ use entries 416+)
+        tax
+        lda     f:MonsterGfxProp,x      ; graphics index, bit 15: 3bpp
+        sta     zPGfx
+
+; palette (16 colors) to bg palette 5
+        lda     f:MonsterGfxProp+2,x    ; palette number (big-endian)
+        xba
+        and     #$03ff
+        asl
+        asl
+        asl
+        asl
+        phx
+        tax
+        shorta
+        lda     #BEST_PIC_PAL
+        sta     f:hCGADD
+        ldy     zZero
+@Pal:   lda     f:MonsterPal,x
+        sta     near wPalBuf::BGPal5,y  ; data bank $7e
+        sta     f:hCGDATA
+        inx
+        iny
+        cpy     #32
+        bne     @Pal
+        plx
+
+; stencil: 8x8 or 16x16 (bit 7 of byte 2)
+        lda     f:MonsterGfxProp+4,x    ; stencil number
+        sta     zPStn
+        stz     zPStn+1
+        lda     #^MonsterStencil
+        sta     zPStn+2
+        lda     f:MonsterGfxProp+2,x
+        bmi     @Large
+        lda     #8
+        sta     zPSize
+        longa
+        lda     zPStn
+        asl
+        asl
+        asl
+        clc
+        adc     f:MonsterStencil        ; small stencils (8 bytes)
+        bra     @Stencil
+@Large:
+        .a8
+        lda     #16
+        sta     zPSize
+        longa
+        lda     zPStn
+        asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     f:MonsterStencil+2      ; large stencils (32 bytes)
+@Stencil:
+        sta     zPStn
+
+; graphics: ff6 advance sprites ($7000+) are 32-byte tile numbers in
+; MonsterGfxEx, the others 8-byte offsets in MonsterGfx
+        lda     zPGfx
+        and     #$7fff
+        cmp     #$7000
+        bcc     @Snes
+        and     #$0fff
+        asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     #.loword(MonsterGfxEx)
+        sta     zBPtr
+        shorta
+        lda     #^MonsterGfxEx
+        sta     zBPtr+2
+        bra     @Bounds
+@Snes:  shorta
+        stz     zBPtr+2
+        longa
+        .repeat 3
+        asl
+        shorta
+        rol     zBPtr+2
+        longa
+        .endrep
+        clc
+        adc     #.loword(MonsterGfx)
+        sta     zBPtr
+        shorta
+        lda     zBPtr+2
+        adc     #^MonsterGfx
+        sta     zBPtr+2
+
+; rows and columns used
+@Bounds:
+        longa
+        stz     zPOr
+        shorta
+        lda     #$ff
+        sta     zPMinRow
+        stz     zPR
+@BRow:  jsr     BestStencilRow
+        .a16
+        beq     @BNext
+        ora     zPOr
+        sta     zPOr
+        shorta
+        lda     zPR
+        sta     zPMaxRow
+        lda     zPMinRow
+        bpl     @BNext
+        lda     zPR
+        sta     zPMinRow
+@BNext: shorta
+        inc     zPR
+        lda     zPR
+        cmp     zPSize
+        bne     @BRow
+        lda     zPMinRow
+        bpl     :+
+        rts                             ; empty stencil
+:       stz     zPMinCol
+        lda     #15
+        sta     zPMaxCol
+        longa
+        lda     zPOr
+:       asl
+        bcs     :+
+        inc     zPMinCol
+        bra     :-
+:       lda     zPOr
+:       lsr
+        bcs     :+
+        dec     zPMaxCol
+        bra     :-
+
+; tile 0,0 at x = X + (W - width) / 2 - first column,
+;             y = Y + (H - height) / 2 - first row
+:       shorta
+        lda     zPMinCol
+        sec
+        sbc     zPMaxCol                ; -(width - 1)
+        clc
+        adc     #BEST_PIC_W - 1         ; W - width
+        lsr
+        clc
+        adc     #BEST_PIC_X
+        sec
+        sbc     zPMinCol
+        sta     zPOrg                   ; x
+        stz     zPOrg+1
+        lda     zPMinRow
+        sec
+        sbc     zPMaxRow
+        clc
+        adc     #BEST_PIC_H - 1
+        lsr
+        clc
+        adc     #BEST_PIC_Y
+        sec
+        sbc     zPMinRow                ; y
+        longa
+        and     #$00ff
+        asl
+        asl
+        asl
+        asl
+        asl                             ; y * 32
+        clc
+        adc     zPOrg
+        and     #$03ff
+        asl
+        clc
+        adc     #best_pos 0, 0
+        sta     zPOrg
+
+; load the tiles the stencil marks, draw them
+        lda     #BEST_PIC_VRAM
+        sta     f:hVMADDL
+        lda     #BEST_PIC_ATTR | BEST_PIC_TILE
+        sta     zPTile
+        ldy     zZero                   ; graphics offset
+        shorta
+        stz     zPR
+@Row:   jsr     BestStencilRow
+        .a16
+        sta     zPRow
+        lda     zPR                     ; bg1 buffer: tile 0 of this row
+        and     #$00ff
+        xba
+        lsr
+        lsr                             ; row * 64
+        clc
+        adc     zPOrg
+        tax
+        shorta
+        lda     zPSize
+        sta     zPC
+@Col:   longa
+        asl     zPRow
+        bcc     @Next
+        lda     zPTile
+        cmp     #BEST_PIC_ATTR | (BEST_PIC_TILE + BEST_PIC_MAX)
+        bcs     @Next                   ; no room left (no monster needs more)
+        sta     a:0,x
+        inc     zPTile
+        jsr     BestPicTile
+@Next:  inx
+        inx
+        shorta
+        dec     zPC
+        bne     @Col
+        inc     zPR
+        lda     zPR
+        cmp     zPSize
+        bne     @Row
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ stencil row zPR: A (16-bit) = tiles used, bit 15 = column 0 ]
+
+; z flag set if the row is empty, returns with a 16-bit accumulator
+
+BestStencilRow:
+        phy
+        shorta
+        lda     zPSize
+        cmp     #16
+        longa
+        lda     zPR
+        and     #$00ff
+        bcc     @Small
+        asl
+        tay
+        lda     [zPStn],y               ; 2 bytes, left 8 columns first
+        xba
+        bra     @Done
+@Small: tay
+        lda     [zPStn],y
+        and     #$00ff
+        xba
+@Done:  ply
+        cmp     #0
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ copy one monster tile from [zBPtr],y to vram (y moves past it) ]
+
+; a 3bpp tile is 16 bytes (planes 0-1) and 8 bytes (plane 2)
+
+        .a16
+BestPicTile:
+        phx
+        ldx     #8
+@Lo:    lda     [zBPtr],y
+        sta     f:hVMDATAL
+        iny
+        iny
+        dex
+        bne     @Lo
+        ldx     #8
+        lda     zPGfx
+        bmi     @Bpp3
+@Hi:    lda     [zBPtr],y
+        sta     f:hVMDATAL
+        iny
+        iny
+        dex
+        bne     @Hi
+        plx
+        rts
+@Bpp3:  lda     [zBPtr],y
+        and     #$00ff
+        sta     f:hVMDATAL
+        iny
+        dex
+        bne     @Bpp3
+        plx
+        rts
+        .a8
 
 ; ------------------------------------------------------------------------------
 

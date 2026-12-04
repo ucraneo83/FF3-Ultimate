@@ -1,7 +1,7 @@
 # Bestiary and music player (P8)
 
-Date: 2026-12-03. P8a (data and counters) and P8b (bestiary screens) built;
-P8c-P8e planned.
+Date: 2026-12-03. P8a (data and counters), P8b (bestiary screens) and P8c
+(monster picture) built; P8d-P8e planned.
 
 ## How Advance does it
 
@@ -46,6 +46,8 @@ Checked by running the GBA ROM headless with the cleared save
     chosen save slot) and Music Player.
 - **Picture:** the monster's battle graphic on a plain window, without the
   battle background.
+  Confirmed again (2026-12-03): Advance draws the background only behind a
+  slain monster, so it gives no hint for unseen ones; not worth porting.
 - **Music player:** song list and now-playing title; no visualizer or meters.
 
 ## Design
@@ -106,9 +108,9 @@ Checked by running the GBA ROM headless with the cleared save
     name, number slain (shown up to 999, as Advance). Up/down move the
     cursor and turn the page at the ends; L/R and left/right turn the
     page (43 pages, wrapping).
-  - **Unslain entries:** "??????", no count, and A is refused (the GBA
-    save at hand has everything slain, so Advance's own behavior was not
-    seen).
+  - **Unslain entries:** "??????", no count, and A is refused. Checked on
+    the GBA (entry 073 of the 88% save): the same; no background, picture
+    or area is shown for them.
   - **Detail:** header "NNN Name  p/3". A turns the page; L/R and
     left/right go to the previous/next slain monster; B returns to the
     list with the cursor on that monster.
@@ -123,9 +125,27 @@ Checked by running the GBA ROM headless with the cleared save
     Humanoid for bit 1 of a monster record built from Advance's monster
     data, which has the SNES 32-byte layout; its only type flags are
     human and undead.
-- **Picture:** the battle graphic (3bpp/4bpp with its stencil) is decoded
-  into menu VRAM with its palette. The largest monsters may need
-  scaling or cropping; to check against VRAM in the phase.
+- **Picture (P8c, built):** detail page 1 of 4 (the text pages are now 2-4).
+  - Only the tiles the stencil marks are loaded, to VRAM `$6A00-$77FF`
+    (BG1 tiles `$1A0-$27F`, unused by the menus that reach Config). The
+    largest monster, Kaiser Dragon, has 210 of the 224 tiles, so nothing
+    is scaled or cropped. Empty tiles use BG1 tile 0 (transparent).
+  - The palette goes to BG palette 5 (unused in the menu), the picture is
+    centred on its used rows and columns in the main window.
+  - 3bpp and 4bpp sprites, small (8x8) and large (16x16) stencils, and
+    Advance's new sprites (ids `$7000+` in MonsterGfxEx) are handled.
+  - The upload needs the screen off, so page 1 is drawn by BestiaryInit
+    after a fade out (opening a monster, A from page 4, L/R on page 1).
+    Pages 2-4 redraw without a fade.
+  - **Final battle tier parts** (`$157-$15F`, entries 356-364): their
+    sprite entry is a placeholder (the sprite of monster `$26`, on SNES
+    and GBA alike). Advance flags these entries (order table bytes 4-7 =
+    `00 0N 80 01`) and shows a crop of the tier battle art instead. For
+    now they show no picture; porting the crops from the SNES tier
+    backgrounds is a possible follow-up.
+  - Tested headless: all 384 pictures (contact sheet), page cycle, L/R,
+    return to Config and the main menu; the Item menu is pixel-identical
+    to a run without the picture page.
 - **Load screen Extra:** a new line under New Game.
   - **Bestiary:** reads the slot's SAVE_EX copy
     (`$31:6000 + slot × $400`) without loading the game.
@@ -138,7 +158,7 @@ Checked by running the GBA ROM headless with the cleared save
 |---|---|---|---|
 | P8a | Order table + reverse table, slain counters, counting hook | Kill monsters (headless); counters rise; save/load keeps them; old save reads 0 | Sonnet · high |
 | P8b (done) | Bestiary list and detail pages (text), Config entry | Screenshots of list, paging, 3 pages, L/R, unslain entries, 100%, Advance monsters | Opus · high |
-| P8c | Monster picture on the detail page | Screenshots of small, large and new (Advance) monsters | Opus · high |
+| P8c (done) | Monster picture on the detail page | Screenshots of small, large and new (Advance) monsters | Opus · high |
 | P8d | Load screen Extra: Bestiary for a slot, Music Player entry | Load screen with and without saves; slot bestiary matches in-game | Sonnet · high |
 | P8e | Music player screen | Every listed song plays; exit restores the title | Sonnet · medium |
 
@@ -147,8 +167,10 @@ Each phase is built, tested headless and committed on its own.
 ## Open questions
 - **Counting:** formations `$1B7`/`$1DD` (see above). Escaped battles don't
   count: the routine runs at victory.
-- **Unslain entries:** shown as "??????" and locked here; Advance's own
-  behavior not seen (the GBA save has everything slain).
+- **Unslain entries:** checked on the GBA: "??????", no count, locked
+  (A does nothing). Advance has no area text for the bestiary; the
+  battle background is only drawn behind a slain monster's picture (it
+  comes from the order table, per entry).
 - **Song ids:** for `$3B`/`$3C` Advance's titles ("From That Day On",
   "Catastrophe") don't match the disassembly's names (DANCING_MAD_1_2_3,
   TRAIN_BRAKING). Check by playing them.
