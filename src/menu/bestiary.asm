@@ -2063,7 +2063,7 @@ BestTierCursor:
 BEST_BG_ROWS = 19                       ; tilemap rows shown in battle
 BEST_BG_PAL = 2                         ; battle palettes 5-7 -> 2-4
 BEST_FRAME_PAL = 6                      ; main window on the picture page
-BEST_FRAME_ADD = 9                      ; the header window's gradient (middle)
+BEST_FRAME_SUB = 1                      ; the header window's gradient (middle)
 BEST_BG_BLANK = $17f                    ; tile index never loaded
 BEST_BG_GFX = wBG1Tiles::ScreenC        ; decompressed graphics (4 KB)
 BEST_BG_MAP = wBG2Tiles::ScreenC        ; decompressed tilemap (2 KB)
@@ -2307,8 +2307,9 @@ BestDrawBG:
         cpy     #96
         bne     :-
 
-; the main window's frame: the window palette (7) as bright as the header
-; window's gradient makes it, in palette 6 (the gradient is off down there)
+; the main window's frame: the window palette (7) as dark as the header
+; window's gradient makes it (the gba darkening: (colour - fixed) / 2), in
+; palette 6 (the gradient is off down there)
         lda     #7 * 16
         sta     f:hCGADD
         ldx     zZero
@@ -2319,36 +2320,38 @@ BestDrawBG:
         bne     :-
         longa
         ldx     #2                      ; color 0 stays transparent
-@Bright:
+@Dark:
         lda     near wPalBuf::BGPal6,x
         and     #$7c00                  ; blue
-        clc
-        adc     #BEST_FRAME_ADD << 10
-        cmp     #$8000
-        bcc     :+
-        lda     #$7c00
-:       sta     zGSrc
+        sec
+        sbc     #BEST_FRAME_SUB << 10
+        bcs     :+
+        lda     #0
+:       lsr
+        and     #$7c00
+        sta     zGSrc
         lda     near wPalBuf::BGPal6,x
         and     #$03e0                  ; green
-        clc
-        adc     #BEST_FRAME_ADD << 5
-        cmp     #$0400
-        bcc     :+
-        lda     #$03e0
-:       tsb     zGSrc
+        sec
+        sbc     #BEST_FRAME_SUB << 5
+        bcs     :+
+        lda     #0
+:       lsr
+        and     #$03e0
+        tsb     zGSrc
         lda     near wPalBuf::BGPal6,x
         and     #$001f                  ; red
-        clc
-        adc     #BEST_FRAME_ADD
-        cmp     #$0020
-        bcc     :+
-        lda     #$001f
-:       ora     zGSrc
+        sec
+        sbc     #BEST_FRAME_SUB
+        bcs     :+
+        lda     #0
+:       lsr
+        ora     zGSrc
         sta     near wPalBuf::BGPal6,x
         inx
         inx
         cpx     #32
-        bne     @Bright
+        bne     @Dark
         shorta
         lda     #BEST_FRAME_PAL * 16
         sta     f:hCGADD
@@ -2476,7 +2479,7 @@ BestBGVram:
 ; window gradient off on the main window (its frame is palette 6, as bright
 ; as the header window, so the whole frame is one color)
 BestAddSubHDMATbl:
-        hdma_byte (BEST_PIC_Y - 1) * 8, $02
+        hdma_byte (BEST_PIC_Y - 1) * 8, $e2 ; the gba darkening
         hdma_byte 112 - (BEST_PIC_Y - 1) * 8, $00
         hdma_byte (BEST_PIC_Y + BEST_PIC_H + 1) * 8 - 112, $00
         hdma_byte 224 - (BEST_PIC_Y + BEST_PIC_H + 1) * 8, $00

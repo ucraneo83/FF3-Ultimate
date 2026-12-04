@@ -227,6 +227,18 @@ LoadFontPal:
         inx2
         cpx     #$00a0
         bne     @6bee
+.if LANG_EN
+; ff6 advance: the backdrop is the window fill (window 1 colour 7), so gaps
+; between windows are navy too, as the gba
+        stz     hCGADD
+        longa
+        lda     f:WindowPal+7*2
+        sta     wPalBuf
+        shorta
+        sta     hCGDATA
+        xba
+        sta     hCGDATA
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

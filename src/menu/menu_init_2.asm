@@ -59,7 +59,11 @@ InitGradientHDMA:
         tsb     zEnableHDMA
         lda     #$80
         sta     hCGSWSEL
+.if LANG_EN
+        lda     #MENU_GBA_ADDSUB
+.else
         lda     #$82
+.endif
         sta     hCGADSUB
         lda     #$17
         sta     hTM
@@ -73,23 +77,65 @@ InitGradientHDMA:
 
 ; pointers to add/sub dma tables
 MenuAddSubHDMATblPtrs:
+.if LANG_EN
+; ff6 advance: every menu uses the gba's darkening (see below)
+        .addr   MenuAddSubHDMATbl_00
+        .addr   MenuAddSubHDMATbl_00
+        .addr   MenuAddSubHDMATbl_00
+.else
 @ca71:  .addr   MenuAddSubHDMATbl_00
         .addr   MenuAddSubHDMATbl_01
         .addr   MenuAddSubHDMATbl_02
+.endif
 
 ; add/sub hdma data for normal menu window
+.if LANG_EN
+; ff6 advance: as the gba (brightness decrease on the window layer, from 1/2
+; at the top to 1/16 at the bottom): subtract the fixed colour from bg2 and
+; the backdrop and halve, the fixed colour ramping from 0 to 13
+MENU_GBA_ADDSUB = $e2
+MenuAddSubHDMATbl_00:
+        hdma_byte 112, MENU_GBA_ADDSUB
+        hdma_byte 112, MENU_GBA_ADDSUB
+        hdma_end
+.else
 MenuAddSubHDMATbl_00:
         hdma_byte 112, $02
         hdma_byte 112, $82
         hdma_end
+.endif
 
 ; pointers to fixed color hdma tables
 MenuFixedColorHDMATblPtrs:
+.if LANG_EN
+        .addr   MenuFixedColorHDMATbl_00
+        .addr   MenuFixedColorHDMATbl_00
+        .addr   MenuFixedColorHDMATbl_00
+.else
 @ca7c:  .addr   MenuFixedColorHDMATbl_00
         .addr   MenuFixedColorHDMATbl_01
         .addr   MenuFixedColorHDMATbl_02
+.endif
 
 ; fixed color hdma data for normal menu window
+.if LANG_EN
+MenuFixedColorHDMATbl_00:
+        hdma_byte 16, FIXED_CLR::WHITE | 0
+        hdma_byte 16, FIXED_CLR::WHITE | 1
+        hdma_byte 16, FIXED_CLR::WHITE | 2
+        hdma_byte 16, FIXED_CLR::WHITE | 3
+        hdma_byte 16, FIXED_CLR::WHITE | 4
+        hdma_byte 16, FIXED_CLR::WHITE | 5
+        hdma_byte 16, FIXED_CLR::WHITE | 6
+        hdma_byte 16, FIXED_CLR::WHITE | 7
+        hdma_byte 16, FIXED_CLR::WHITE | 8
+        hdma_byte 16, FIXED_CLR::WHITE | 9
+        hdma_byte 16, FIXED_CLR::WHITE | 10
+        hdma_byte 16, FIXED_CLR::WHITE | 11
+        hdma_byte 16, FIXED_CLR::WHITE | 12
+        hdma_byte 16, FIXED_CLR::WHITE | 13
+        hdma_end
+.else
 MenuFixedColorHDMATbl_00:
         hdma_byte 10, FIXED_CLR::WHITE | 11
         hdma_byte 10, FIXED_CLR::WHITE | 10
@@ -116,6 +162,7 @@ MenuFixedColorHDMATbl_00:
         hdma_byte 10, FIXED_CLR::WHITE | 11
         hdma_byte 10, FIXED_CLR::WHITE | 12
         hdma_end
+.endif
 
 ; add/sub hdma data for save select menu window
 MenuAddSubHDMATbl_01:

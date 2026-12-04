@@ -1764,7 +1764,12 @@ RevertWindowPal:
         iny
         dec     ze9
         bne     @23db
+.if LANG_EN
+        ldx     #$0060                  ; ff6 advance: window 1's colours
+        jmp     LoadWindowPal
+.else
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 

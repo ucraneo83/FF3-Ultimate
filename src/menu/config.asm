@@ -11,7 +11,7 @@
 ; | created: 9/23/2022                                                         |
 ; +----------------------------------------------------------------------------+
 
-.import CharProp, WindowGfx
+.import CharProp, WindowGfx, WindowPal
 
 .segment "menu_code"
 
@@ -519,6 +519,9 @@ LoadSaveSlot3WindowPal:
 ; [ init menu window graphics transfer to VRAM in DMA 1 ]
 
 InitTfrWindowGfx:
+.if LANG_EN
+        lda     #0                      ; ff6 advance: always window 1 (as the gba)
+.endif
 @3b30:  and     #$0f
         sta     ze0
         stz     ze1
@@ -547,6 +550,23 @@ InitTfrWindowGfx:
 ; [ load menu window palette ]
 
 LoadWindowPal:
+.if LANG_EN
+; ff6 advance: window 1's default colours, as the gba (no user colours)
+        longa
+        txa
+        clc
+        adc     #$30cb                  ; $7e30cb + X
+        sta     hWMADDL
+        shorta
+        stz     hWMADDH
+        ldx     zZero
+:       lda     f:WindowPal+2,x
+        sta     hWMDATA
+        inx
+        cpx     #$000e
+        bne     :-
+        rts
+.endif
 @3b5b:  and     #$0f
         sta     ze0
         phx
@@ -1301,6 +1321,10 @@ InitFontColor:
 ; [ update window palette in CGRAM buffer ]
 
 UpdateWindowPal:
+.if LANG_EN
+        ldx     #$0060                  ; ff6 advance: colours are fixed
+        jmp     LoadWindowPal
+.endif
 @3fad:  ldx     zZero
         longa
 @3fb1:  lda     $1d57,y
