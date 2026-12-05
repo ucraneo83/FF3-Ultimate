@@ -98,7 +98,18 @@ Branch `advance`. `main` stays vanilla.
   `src/menu/main_gba.asm` (bestiary bank). Quicksave (GBA suspend save)
   is not ported: not needed (user, 2026-12-04). Save/Load screens not
   yet rechecked with the new windows.
-- **Next:** GBA layouts for Items, Skills, Equip, Relic, Status,
+- **GBA Items screen (M3, ea91ebb):** option bar (Use, Sort, Rare) left,
+  title right; the list in two columns (name, colon, quantity, no type
+  column, no item count) right under the bar; the description in a window
+  at the bottom. The colosseum item screen uses the same layout; the shop's
+  sell list is two columns but keeps its SNES place until the shop layout.
+  Scroll tables and list cursor positions are chosen by menu type in
+  `src/menu/item_gba.asm` (bestiary bank). Fixed: scrolling a long item list
+  garbled or blanked rows (a frame waiting for text tiles skipped a scroll
+  step). Not yet GBA: the item-use screen (GBA: party left, "Use on whom?",
+  item and stock, description, A/B box on the right). Known: a stray "C" at
+  the right of the rare items' first row (older).
+- **Next:** item-use screen; GBA layouts for Skills, Equip, Relic, Status,
   Save/Load, Shop, party select; M4 regression. The bg3 text pool (142 tiles) is nearly full on
   the equip and shop screens.
 
