@@ -75,8 +75,18 @@ Branch `advance`. `main` stays vanilla.
   details, skills, equip, relic, status, config, shop buy/sell.
 - **End goal (user, 2026-12-04):** import the whole GBA script (dialogue,
   battle text, descriptions) after the menu work.
-- **Next:** Config help texts with SNES buttons, remove the window colour
-  rows; M4 regression. The bg3 text pool (142 tiles) is nearly full on
+- **GBA Config screen (M3, 432d267):** one list of 12 options that
+  scrolls row by row (no pages; window colour rows removed), arrows for
+  more above/below, option name in a top-left title window. A enters
+  value mode (cursor on the value, help shows the GBA text for it); A on
+  Shortcut / Multiple opens command arrange / controller menu, A on
+  Bestiary opens it; left/right change values in both modes. Help is 3
+  lines 12 px apart (HDMA ch7 on BG3 vscroll). Per frame only BG3 plus
+  dirty BG1 rows are sent (no vblank overrun). Code in
+  `src/menu/config_gba.asm`; its tables and texts are in the bestiary
+  bank (bank $c3 is full). Stereo/Mono and Single/Multiple have no GBA
+  value text (own fallback wording).
+- **Next:** GBA screen layouts for the other menus; M4 regression. The bg3 text pool (142 tiles) is nearly full on
   the equip and shop screens.
 
 ## Missing
