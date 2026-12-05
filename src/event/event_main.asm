@@ -113322,6 +113322,11 @@ DebugEvent:
         give_item_hi APOCALYPSE         ; test harness: event command $83
         dlg DLG_2949                    ; Received ``{item}''!
 .endif
+.if ::DEBUG_DLG
+        .byte   $4b                     ; test harness: dialogue n, top window
+        .word   ::DEBUG_DLG
+        wait_dlg
+.endif
 .if ::DEBUG_UNEQUIP
         wait_60f                        ; test harness: remove Terra's
         wait_60f                        ; equipment after 4 seconds

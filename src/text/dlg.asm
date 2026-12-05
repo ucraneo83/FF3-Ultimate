@@ -19,6 +19,23 @@ DTETbl:
 ; cc/e600
 .segment "dialogue_ptrs"
 
+.if LANG_EN
+; ff6 advance: the GBA script needs 3 banks: the first dialogue index in the
+; second bank, then in the third bank ($ffff: none)
+DlgBankInc:
+        .repeat 2, b
+                @found .set 0
+                .repeat DLG::COUNT, i
+                        .if @found = 0 .and (b + 1) * $10000 <= array_item DLG, i
+                        .word i
+                        @found .set 1
+                        .endif
+                .endrep
+                .if !@found
+                .word $ffff
+                .endif
+        .endrep
+.else
 ; find the first dialogue index in the second bank
 DlgBankInc:
         @first_bank .set 1
@@ -32,17 +49,18 @@ DlgBankInc:
                 .word $ffff
                 ; .out "Only one dialogue bank needed"
         .endif
+.endif
 
 DlgPtrs:
         ptr_tbl DLG
 
 ; ------------------------------------------------------------------------------
 
-; cd/0000
+; cd/0000 (ff6 advance: f5/0000, 3 banks for the GBA script)
 .segment "dialogue"
 
 .if LANG_EN
-        fixed_block $01f100
+        fixed_block $030000
 .else
         fixed_block $01b000
 .endif

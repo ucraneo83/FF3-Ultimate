@@ -85,6 +85,14 @@
         lda     $d0                     ; dialog index
         cmp     f:DlgBankInc            ; first dialog item in next bank
         bcc     :+                      ; branch if less
+.if ::LANG_EN
+        shorta
+        inc     $cb                     ; increment bank byte
+        longa
+        lda     $d0                     ; ff6 advance: third bank
+        cmp     f:DlgBankInc+2
+        bcc     :+
+.endif
         shorta0
         inc     $cb                     ; increment bank byte
 :       shorta0
