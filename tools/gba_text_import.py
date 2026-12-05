@@ -6,8 +6,9 @@ Usage: python3 -I tools/gba_text_import.py <ff6 advance.gba> [name...]
 Scope (decided 2026-12-02): the port keeps the SNES text for everything the SNES game
 has; only the FF6 Advance-exclusive entries (the ones assets/text_ex appends: new items,
 spells, monsters...) get their GBA text. With no list names, the EXCLUSIVE lists are
-imported in that mode. Exception (2026-12-04): names use the GBA names everywhere, so the
-NAMES lists are imported whole (shortened to the SNES field sizes). --all imports whole lists instead (the earlier full-script
+imported in that mode. Exceptions: names use the GBA names everywhere (2026-12-04), so the
+NAMES lists are imported whole, and the field dialogue (dlg) is the whole GBA script
+(2026-12-05) (shortened to the SNES field sizes). --all imports whole lists instead (the earlier full-script
 experiment; its dialogue needs more ROM space than the SNES layout has).
 
 For each list <name>, reads the SNES list (assets/text/<name>.en.txt plus
@@ -64,7 +65,8 @@ LISTS = {
 }
 
 
-LISTS["dlg"] = dict(base=0, kind="dlg")
+# field dialogue: the whole GBA script (user, 2026-12-04; S2 2026-12-05), in the default run
+LISTS["dlg"] = dict(base=0, kind="dlg", whole=True)
 # menu text bank (gba_text.MENU_BANK): descriptions re-wrapped to the SNES window
 # (<lines> lines of DESC_WIDTH px), names; GBA-only entries without text there keep text_ex
 LISTS.update({
@@ -107,6 +109,7 @@ NAMES = ["item_name", "magic_name", "monster_name", "monster_special_name", "gen
 for _n in NAMES:
     LISTS[_n]["whole"] = True
 EXCLUSIVE += [n for n in NAMES if n not in EXCLUSIVE]
+EXCLUSIVE.append("dlg")
 NEW_ONLY = True
 DESC_WIDTH = 223
 MENU_CODES = {"09D": " ", "0A1": "``"}
@@ -126,6 +129,70 @@ DLG_GBA_CONTROLS = re.compile(r"\{24[5-9]\}|Button|\bSelect\b|\bStart\b| L | R |
 # way the SNES text puts it (id: (GBA wording, SNES wording)). 3129: switching between
 # the three parties is Select on the GBA, the Y button on the SNES
 DLG_SNES_CONTROLS = {3129: ("Press Select", "Press the Y Button")}
+
+# GBA dialogue changed for the SNES (approved by the user 2026-12-05), as short edits
+# of the text extracted from the ROM (the script itself is never in this file).
+# DLG_SNES_TEXT edits the GBA codes: tutorials and scenes naming GBA controls get the
+# SNES buttons of the SNES text (Y switches parties, X opens the menu / goes
+# amidships, Start shows the world map, Y holds the airship's heading; arrow icons in
+# words; 610/612: L and R exist on the SNES, unchanged). The prologue screens (6-8)
+# close on a timer, so each is condensed to one page of 4 lines of the SNES font.
+_Y = [("Press Select", "Press the Y Button")]
+DLG_SNES_TEXT = {
+    6: [("at last receded, only{10E}{140}the charred ", "died, only the{10E}{140}"),
+        ("the power of magic", "magic itself")],
+    7: [("that followed", "since"), (" engines", ""), ("took the place of", "replaced"),
+        (" slowly", "")],
+    8: [("there now stands one who would{10E}{140}reawaken ", "now one would reawaken{10E}{140}"),
+        (",{10E}{140}and use", ", and{10E}{140}use"),
+        (" as a means{10E}{140}by which to ", " to{10E}{140}")],
+    55: _Y, 878: _Y, 2615: _Y, 2963: _Y,
+    607: [("Press Start", "Press the X Button")],
+    610: [], 612: [],
+    611: [("Press Select", "Press the X or Y Button")],
+    613: [('{249} or {247} to select "',
+           "left or right on the Control Pad to select{10E}{25F}")],
+    616: [("{249}, then select a character and{10E}press",
+           "left on the Control Pad, then select{10E}a character and press")],
+    628: [("{246}, then select the esper{10E}with",
+           "up on the Control Pad, then{10E}select the esper with")],
+    934: [("{246} to go forward.{10E}Steer by pressing {249} or {247}. Press the{10E}B",
+           "up on the Control{10E}Pad to go forward. Steer with left and{10E}right. Press the B")],
+    1315: [("{249} or {247} to turn.{10E}Press {246} or {248} to adjust altitude.",
+            "left or right on the Control Pad{10E}to turn. Press up or down to adjust"
+            "{10E}altitude."),
+           ("Press Start", "Press the X Button")],
+    1318: [("Press Select", "Press Start"), ("{249} or the", "press left, or the"),
+           ("{247} to make sharp,{10E}", "press right, to make{10E}sharp, "),
+           ("both the L and R{10E}Buttons and use the {245}Control{10E}Pad",
+            "the Y Button and use the{10E}Control Pad")],
+}
+
+# DLG_SNES_LAYOUT edits the converted SNES escapes of entries that don't fit the SNES
+# window: choices can't wrap, so a long one continues on a line with {tab:3} like the
+# SNES text; the three-way choices get the SNES layout; 1519 drops the sentence that
+# repeats the question of the page before, so the choices fit their page
+_T = "{n}{tab:3}"
+DLG_SNES_LAYOUT = {
+    362: [("{n}{choice} (Straight){n}", "{n}    {choice} (Straight){n}{n}"),
+          ("          {choice} (Left)                  ", " {choice} (Left){tab:6}")],
+    363: [("{n}          {choice} (Left)                  ", "{n}{n} {choice} (Left){tab:6}")],
+    1319: [(" Continent.)", _T + "Continent.)")],
+    1519: [("Shall I make a sword out of it?{n}", ""), (", ``", "," + _T + "``")],
+    1756: [(" my party.", _T + "my party.")],
+    1784: [(" your men?", _T + "your men?")],
+    1790: [(" to ask.", _T + "to ask."), (" espers_", _T + "espers_")],
+    1793: [(" them here{n}        in the ", _T + "them here in the" + _T)],
+    1829: [(" spied or not.", _T + "spied or not.")],
+}
+
+
+def dlg_edit(text, edits, k):
+    for old, new in edits:
+        assert old in text, (k, old, text)
+        text = text.replace(old, new)
+    return text
+
 
 
 DLG_MAX_X = 0xE0      # field text engine: new line when x + word width >= $e0 (x starts at 4)
@@ -304,9 +371,11 @@ def dlg_convert(text, where):
         out += s
     out = out.replace("...", "_")
     out = re.sub(r" +(\{n\}|\{page\})", r"\1", out)
-    if centered:
-        return dlg_center(out, where) + "{0}"
-    return out.replace("{center}", "") + "{0}"
+    out = dlg_center(out, where) if centered else out.replace("{center}", "")
+    # a timed pause that ends a page or the text continues by itself on the GBA; the
+    # SNES engine needs {key} (key timer of 1 frame) after it, as in the SNES script
+    # (a bare {wait:n} there waits for the player: cutscene lines would stall)
+    return re.sub(r"(\{wait:\d+\})(?=\{page\}|$)", r"\1{key}", out) + "{0}"
 
 
 class DlgTooLong(Exception):
@@ -603,13 +672,22 @@ def import_list(g, banks, name, write=True):
         if (k < first_new and k not in cfg.get("new_ids", ())) or k in cfg.get("keep", ())                 or k >= cfg.get("count", len(entries)):
             out.extend([label, old, ""])  # no GBA string for this entry: keep it
             continue
+        if cfg["kind"] == "dlg" and k in DLG_SNES_LAYOUT:
+            new = dlg_edit(dlg_convert(gba_text.decode(g, ptrs[k], dec), f"dlg[{k}]"),
+                           DLG_SNES_LAYOUT[k], k)
+            for ln in re.split(r"\{n\}|\{page\}", new):
+                # choices and their {tab} continuations can't wrap
+                assert not (("{choice}" in ln or ln.startswith("{tab:")) and dlg_too_wide(ln)), (k, ln)
+            assert all(dlg_lines(p) <= 4 for p in new.split("{page}")), k
+            out.extend([label, new, ""])
+            continue
         if cfg["kind"] == "dlg":
-            raw = gba_text.decode(g, ptrs[k], dec)
+            raw = dlg_edit(gba_text.decode(g, ptrs[k], dec), DLG_SNES_TEXT.get(k, ()), k)
             remap = DLG_SNES_CONTROLS.get(k)
             if remap:
                 assert remap[0] in raw, (k, raw)
                 raw = raw.replace(*remap)
-            controls = not remap and DLG_GBA_CONTROLS.search(raw)
+            controls = not remap and k not in DLG_SNES_TEXT and DLG_GBA_CONTROLS.search(raw)
             if k == 0 or raw.strip() in ("", "{10F}") or controls:
                 new = old            # unused, font test or GBA controls: keep SNES
                 if controls and k >= first_new:
