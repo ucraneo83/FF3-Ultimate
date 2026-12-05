@@ -86,7 +86,20 @@ Branch `advance`. `main` stays vanilla.
   `src/menu/config_gba.asm`; its tables and texts are in the bestiary
   bank (bank $c3 is full). Stereo/Mono and Single/Multiple have no GBA
   value text (own fallback wording).
-- **Next:** GBA screen layouts for the other menus; M4 regression. The bg3 text pool (142 tiles) is nearly full on
+- **GBA main menu (M3, 29bc4b4):** each character's class next to the
+  name (GBA menu text; also on the command arrange screen); right column
+  with the commands, a location window and Time/Steps/Gil. Formation is
+  the 8th command (between Status and Config): it is the SNES Order
+  screen, so it opens that (Left still works too). The location window
+  shows the current map's GBA name, one or two lines
+  (`assets/data/vwf/locations.bin`, made at build, not committed); a BG3
+  vscroll HDMA table keeps the 8 commands 13 px apart and centres
+  one-line names. Time is right-aligned like Steps and Gil. Code in
+  `src/menu/main_gba.asm` (bestiary bank). Quicksave (GBA suspend save)
+  is not ported: not needed (user, 2026-12-04). Save/Load screens not
+  yet rechecked with the new windows.
+- **Next:** GBA layouts for Items, Skills, Equip, Relic, Status,
+  Save/Load, Shop, party select; M4 regression. The bg3 text pool (142 tiles) is nearly full on
   the equip and shop screens.
 
 ## Missing
