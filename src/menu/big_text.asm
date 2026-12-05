@@ -507,6 +507,13 @@ BigTextTaskTbl:
 @a82f:  lda     zMenuState
         cmp     #MENU_STATE::ITEM_OPTIONS
         beq     @a88d                   ; branch if (item, sort, rare)
+.if LANG_EN
+        cmp     #MENU_STATE::ITEM_CHAR_SELECT
+        bne     :+
+        sec                             ; ff6 advance: item target select
+        rts                             ; draws its own description
+:
+.endif
         lda     z46
         and     #$c0                    ; branch if page can't scroll up or down
         beq     @a841

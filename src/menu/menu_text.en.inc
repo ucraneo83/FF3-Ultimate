@@ -176,7 +176,10 @@ MENU_TEXT_INC = 1
 .define ITEM_BUSHIDO                    BG3B, {19, 7}, {"SwdTech{0}"}
 .define ITEM_RUNIC                      BG3B, {19, 9}, {"Runic{0}"}
 .define ITEM_2HAND                      BG3B, {19, 11}, {"2-hand{0}"}
-.define ITEM_OWNED                      BG3A, {2, 7}, {"Owned:{0}"}
+.define ITEM_OWNED                      BG3A, {21, 9}, {"Owned:{0}"} ; fit 7
+.define ITEM_TARGET_TITLE               BG3A, {21, 3}, {"Use on whom?{0}"} ; fit 9
+.define ITEM_TARGET_CONFIRM             BG3A, {21, 24}, {"A Confirm{0}"} ; fit 9
+.define ITEM_TARGET_BACK                BG3A, {21, 25}, {"B Back{0}"} ; fit 9
 .define ITEM_BLANK_QTY                  BG3A, {27, 9}, {"   {0}"}
 
 .define EVADE_MODIFIER_0                {"  0{0}"}

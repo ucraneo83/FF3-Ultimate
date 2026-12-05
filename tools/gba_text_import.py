@@ -721,6 +721,9 @@ MENU_LABELS = [
     # items
     ("ITEM_TITLE", 1, 5), ("ITEM_OPTION_USE", 45, 5), ("ITEM_OPTION_ARRANGE", 46, 5),
     ("ITEM_OPTION_RARE", 47, 4),
+    # item target select: the A/B button icons as letters
+    ("ITEM_OWNED", 235, 7), ("ITEM_TARGET_TITLE", 229, 9),
+    ("ITEM_TARGET_CONFIRM", ("A ", 213), 9), ("ITEM_TARGET_BACK", ("B ", 225), 9),
     ("ITEM_STRENGTH", 56, 8), ("ITEM_SPEED", 57, 8), ("ITEM_STAMINA", 58, 8),
     ("ITEM_MAG_PWR", 59, 8), ("ITEM_ATTACK_PWR", 79, 8), ("ITEM_DEFENSE", 80, 8),
     ("ITEM_EVADE", 81, 8), ("ITEM_MAG_DEF", 82, 8), ("ITEM_MAG_EVADE", 83, 8),

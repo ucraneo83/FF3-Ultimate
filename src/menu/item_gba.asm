@@ -18,6 +18,9 @@
 
 .if LANG_EN
 
+ITEM_TARGET_DESC_COLS = 9               ; item target select: the description
+ITEM_TARGET_DESC_LINES = 5              ; lines (9 tiles)
+
 .segment "bestiary_code"
 
 ; ------------------------------------------------------------------------------
@@ -181,6 +184,122 @@ ItemBG1VTbl:
         .endrep
         hdma_word 30, 128
         hdma_end
+
+; ------------------------------------------------------------------------------
+
+; [ word wrap the description at $7e9ec9 in lines of 72 pixels ($01) ]
+
+; item target select (item.asm ItemTargetDrawDesc): the snes line breaks
+; become spaces; a word that doesn't fit starts a new line
+
+.proc WrapItemTargetDesc_ext
+        .a8
+        .i16
+        phb
+        lda     #$7e
+        pha
+        plb
+        ldx     #0
+        stz     ze0                     ; line width
+Word:   txy                             ; measure the word
+        stz     ze1
+Measure:
+        lda     $9ec9,y
+        beq     :+
+        cmp     #$01
+        beq     :+
+        cmp     #$ff
+        beq     :+
+        jsr     Width
+        clc
+        adc     ze1
+        sta     ze1
+        iny
+        bra     Measure
+:       lda     ze0
+        beq     Fits                    ; first word of the line
+        clc
+        adc     ze1
+        bcs     Break
+        cmp     #ITEM_TARGET_DESC_COLS * 8 + 1
+        bcc     Fits
+Break:  lda     #$01                    ; the space before the word
+        sta     $9ec8,x
+        stz     ze0
+Fits:   lda     ze0
+        clc
+        adc     ze1
+        sta     ze0
+        tyx
+        lda     $9ec9,x
+        beq     Done
+        lda     #$ff                    ; snes line break: space
+        sta     $9ec9,x
+        lda     #$ff
+        jsr     Width
+        clc
+        adc     ze0
+        sta     ze0
+        inx
+        bra     Word
+Done:   plb
+        rtl
+
+; letter width (the description font)
+Width:  sec
+        sbc     #$60
+        bcs     :+
+        lda     #0
+        rts
+:       phx
+        xba
+        lda     #0
+        xba
+        tax
+        lda     f:FontWidth,x
+        plx
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ description tilemap (item target select) ]
+
+; line k of the graphics buffer: tiles $100 + 2 * (9k + n) (top) and the next
+; (bottom), from bg3 row ITEM_TARGET_DESC_ROW + 2k, column ITEM_TARGET_DESC_COL
+
+ITEM_TARGET_DESC_ROW = 12
+ITEM_TARGET_DESC_COL = 21
+
+.proc ItemTargetDescMap_ext
+        .a8
+        .i16
+        longa
+        ldx     #0
+        lda     #$3500
+Line:   ldy     #ITEM_TARGET_DESC_COLS
+        phx
+Col:    sta     f:wBG3Tiles::ScreenA + ITEM_TARGET_DESC_ROW * 64 + ITEM_TARGET_DESC_COL * 2,x
+        inc
+        sta     f:wBG3Tiles::ScreenA + (ITEM_TARGET_DESC_ROW + 1) * 64 + ITEM_TARGET_DESC_COL * 2,x
+        inc
+        inx2
+        dey
+        bne     Col
+        plx
+        pha
+        txa
+        clc
+        adc     #128
+        tax
+        pla
+        cpx     #ITEM_TARGET_DESC_LINES * 128
+        bne     Line
+        shorta
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
 
 ShopBG1VTbl:
         hdma_word 39, 128

@@ -2179,28 +2179,44 @@ DrawItemTargetMenu:
         jsr     DrawWindow
         ldy     #near ItemTargetQtyWindow
         jsr     DrawWindow
+.if LANG_EN
+        ldy     #near ItemTargetTitleWindow
+        jsr     DrawWindow
+        ldy     #near ItemTargetHelpWindow
+        jsr     DrawWindow
+.endif
         jsr     TfrBG2ScreenAB
         jsr     ClearBG1ScreenB
+.if LANG_EN
+        lda     #BIT_5                  ; ff6 advance: no item list bg3 scroll
+        trb     zEnableHDMA             ; (InitItemBGScrollHDMA on return)
+        ldy     zZero                   ; the party where the main menu has it
+.else
         ldy     #near -64
+.endif
         sty     zBG1HScroll
         lda     #$02
         tsb     z45
         jsr     _c3318a
         jsr     _c38a47
+.if LANG_EN
+        jsr     ItemTargetDrawDesc
+.endif
         jmp     _c3319f
 
 ; ------------------------------------------------------------------------------
 
+.if LANG_EN
+; ff6 advance: the party on the left; on the right the title, the item and
+; its stock, the description (ItemTargetQtyWindow) and the buttons
+ItemTargetCharWindow:                   window_pos BG2A, {1, 1}, {17, 24}
+ItemTargetTitleWindow:                  window_pos BG2A, {20, 1}, {9, 2}
+ItemTargetItemNameWindow:               window_pos BG2A, {20, 5}, {9, 4}
+ItemTargetQtyWindow:                    window_pos BG2A, {20, 11}, {9, 10}
+ItemTargetHelpWindow:                   window_pos BG2A, {20, 23}, {9, 2}
+.else
 ItemTargetCharWindow:                   window_pos BG2A, {10, 1}, {19, 24}
-.if LANG_EN
-ItemTargetItemNameWindow:               window_pos BG2A, {1, 1}, {13, 2}
-.else
 ItemTargetItemNameWindow:               window_pos BG2A, {1, 1}, {8, 2}
-.endif
-.if LANG_EN
-; ff6 advance: rows 6-9 of bg3 (owned, quantity) show at the bottom (item_gba.asm)
-ItemTargetQtyWindow:                    window_pos BG2A, {1, 23}, {7, 3}
-.else
 ItemTargetQtyWindow:                    window_pos BG2A, {1, 5}, {7, 3}
 .endif
 
@@ -2213,9 +2229,17 @@ _c38a47:
         sta     zTextColor
         ldy     #near ItemOwnedText
         jsr     DrawPosKana
+.if LANG_EN
+        ldy     #near ItemTargetTitleText
+        jsr     DrawPosText
+        ldy     #near ItemTargetConfirmText
+        jsr     DrawPosText
+        ldy     #near ItemTargetBackText
+        jsr     DrawPosText
+.endif
         longa
 .if LANG_EN
-        lda_pos BG3A, {1, 3}
+        lda_pos BG3A, {21, 7}
 .else
         lda_pos BG3A, {1, 2}
 .endif
@@ -2246,9 +2270,63 @@ ItemTargetDrawQty:
         tay
         lda     $1969,y     ; item quantity
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 9}
+.else
         ldx_pos BG3A, {5, 9}
+.endif
         jsr     DrawNum2
         jmp     DrawPosTextBuf
+
+.if LANG_EN
+
+; ------------------------------------------------------------------------------
+
+; [ draw the description (item target select) ]
+
+; ff6 advance: the description in the right column, in lines of 9 tiles
+; (72 pixels) of the description graphics buffer (item_gba.asm)
+
+ItemTargetDrawDesc:
+        jsr     GetItemDescPtr
+        clr_a
+        lda     z4b
+        tay
+        lda     $1869,y
+        jsr     SetItemHiB
+        jsr     LoadItemDesc
+        jsl     WrapItemTargetDesc_ext
+        jsr     ClearBigTextBuf
+        ldx     zZero
+        stx     zed
+        stz     z8d
+@loop:  lda     $7e9ec9,x
+        beq     @done
+        cmp     #$01
+        bne     @letter
+        stz     z8d                     ; next line
+        longa
+        lda     zed
+        clc
+        adc     #ITEM_TARGET_DESC_COLS * 32
+        sta     zed
+        shorta
+        bra     @next
+@letter:
+        jsr     GetLetter
+        phx
+        jsr     CopyBigLetterGfx
+        plx
+@next:  inx
+        bra     @loop
+@done:  jsl     ItemTargetDescMap_ext
+        ldy     #$6800
+        jsr     _c3a600
+        ldy     #$0700
+        sty     zDMA2Size
+        jmp     TfrVRAM2
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2800,6 +2878,11 @@ ItemBushidoText:                pos_text ITEM_BUSHIDO
 ItemRunicText:                  pos_text ITEM_RUNIC
 Item2HandText:                  pos_text ITEM_2HAND
 ItemOwnedText:                  pos_text ITEM_OWNED
+.if LANG_EN
+ItemTargetTitleText:            pos_text ITEM_TARGET_TITLE
+ItemTargetConfirmText:          pos_text ITEM_TARGET_CONFIRM
+ItemTargetBackText:             pos_text ITEM_TARGET_BACK
+.endif
 ItemBlankQtyText:               pos_text ITEM_BLANK_QTY
 
 ; ------------------------------------------------------------------------------
