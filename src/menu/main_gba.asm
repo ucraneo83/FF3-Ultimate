@@ -22,6 +22,61 @@
 
 .segment "bestiary_code"
 
+; ------------------------------------------------------------------------------
+
+; [ L/R button icons (skills menu) ]
+
+; the GBA shows small L and R buttons on the corners of the skills menu's
+; option and character windows (L/R: previous/next character).  Drawn here as
+; two 8x8 tiles each (9 lines; the skills menu's bg3 scroll is 2 lines), in
+; codes the english small font leaves blank (no character uses them).
+
+BUTTON_ICON_TILE        = $eb           ; L top, L bottom, R top, R bottom
+
+; upload the icon tiles after the bg3 font (VwfReset_ext; a16, i16)
+ButtonIconUpload:
+        .a16
+        .i16
+        lda     #$6000 + BUTTON_ICON_TILE * 8
+        sta     f:hVMADDL
+        ldx     #0
+:       lda     f:ButtonIconGfx,x
+        sta     f:hVMDATAL
+        inx
+        inx
+        cpx     #ButtonIconGfx_end - ButtonIconGfx
+        bne     :-
+        rts
+        .a8
+
+; 2bpp: a light box (colour 3) with a dark letter (colour 1)
+ButtonIconGfx:
+        .byte   $00, $00, $00, $00, $7e, $7e, $ff, $df, $ff, $df, $ff, $df, $ff, $df, $ff, $df  ; L top
+        .byte   $ff, $c3, $ff, $ff, $7e, $7e, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00  ; L bottom
+        .byte   $00, $00, $00, $00, $7e, $7e, $ff, $c7, $ff, $db, $ff, $db, $ff, $c7, $ff, $d7  ; R top
+        .byte   $ff, $db, $ff, $ff, $7e, $7e, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00  ; R bottom
+ButtonIconGfx_end:
+
+; draw the icons in the bg3 a buffer (skills menu, DrawSkillsWindow)
+.proc SkillsLRIcons_ext
+        php
+        rep     #$20
+        .a16
+        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | BUTTON_ICON_TILE
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 1 * 64)
+        inc
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 2 * 64)
+        inc
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 1 * 64)
+        inc
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 2 * 64)
+        plp
+        rtl
+        .a8
+.endproc
+
+; ------------------------------------------------------------------------------
+
 LOC_MAPS                = $01af         ; maps 0-$19e and the 16 new ones
 LOC_CELLS               = 9             ; the location window's width (72 px)
 CLASS_CELLS             = 7

@@ -511,6 +511,9 @@ LONG_PAIRS = []
 # not drawn by the field menus
 LONG_SKIP = {"monster_special_name", "map_title", "char_name"}
 LONG_BUCKETS = 64
+# names of the FF6 Advance additions (assets/text_ex) shortened for the SNES field
+# by hand: (short, GBA name)
+EX_LONG_NAMES = {"genju_name": [("Leviathn", "Leviathan"), ("Gilgamsh", "Gilgamesh")]}
 
 
 def vwf_fingerprint(code):
@@ -688,6 +691,8 @@ def import_list(g, banks, name, write=True):
         # one {n}-separated line per text line, like the SNES files
         out.extend(re.sub(r"(\{n\})", r"\1\n", new).split("\n") if cfg["kind"] == "msg" else [new])
         out.append("")
+    for short, full in EX_LONG_NAMES.get(name, ()):
+        LONG_PAIRS.append((header, short, full))
     if too_long and cfg["kind"] == "desc":
         print(f"{name}: kept SNES text (GBA text needs more than {cfg['lines']} line(s)): "
               + " ".join(too_long))
@@ -717,7 +722,7 @@ MENU_LABELS = [
     ("MAIN_MENU_GIL", 11, 4), ("BESTIARY_GP", 11, 0),
     # skills
     ("SKILLS_LIST_BUSHIDO", 50, 7), ("SKILLS_BUSHIDO_TITLE", 50, 6),
-    ("SKILLS_MP_COST", 63, 6), ("SKILLS_MAGIC_TITLE", 49, 6),
+    ("SKILLS_MP_COST", 63, 6), ("SKILLS_MP_NEEDED", 63, 6), ("SKILLS_MAGIC_TITLE", 49, 6),
     ("GENJU_AT_LEVEL_UP", 55, 0),
     ("GENJU_LEARN_RATE", 230, 10), ("GENJU_LEARN_PCT", 231, 6),
     # items

@@ -510,9 +510,13 @@ BigTextTaskTbl:
         beq     @a88d                   ; branch if (item, sort, rare)
 .if LANG_EN
         cmp     #MENU_STATE::ITEM_CHAR_SELECT
-        bne     :+
-        sec                             ; ff6 advance: item target select
-        rts                             ; draws its own description
+        beq     :+                      ; ff6 advance: item and magic target
+        cmp     #MENU_STATE::MAGIC_TARGET_INIT  ; select draw their own
+        bcc     :++                     ; description
+        cmp     #MENU_STATE::MAGIC_TARGET_MULTI + 1
+        bcs     :++
+:       sec
+        rts
 :
 .endif
         lda     z46

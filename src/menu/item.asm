@@ -2171,6 +2171,53 @@ _c389de:
 
 ; [ draw item target menu ]
 
+.if LANG_EN
+
+DrawItemTargetMenu:
+        jsr     DrawTargetMenuGBA
+        jsr     _c38a47
+        jsr     ItemTargetDrawDesc
+        jmp     _c3319f
+
+; [ draw the target select screen in the GBA layout ]
+
+; ff6 advance: item and magic target select (skills.asm _c35812): the party
+; on the left, the title, the item or spell, its description and the A/B help
+; on the right; no list bg3 scroll (the item list's InitItemBGScrollHDMA and
+; the skills menu's InitSkillsBGScrollHDMA restore it on return)
+
+DrawTargetMenuGBA:
+        jsr     ClearBG2ScreenA
+        ldy     #near ItemTargetCharWindow
+        jsr     DrawWindow
+        ldy     #near ItemTargetItemNameWindow
+        jsr     DrawWindow
+        ldy     #near ItemTargetQtyWindow
+        jsr     DrawWindow
+        ldy     #near ItemTargetTitleWindow
+        jsr     DrawWindow
+        ldy     #near ItemTargetHelpWindow
+        jsr     DrawWindow
+        jsr     TfrBG2ScreenAB
+        jsr     ClearBG1ScreenB
+        lda     #BIT_5
+        trb     zEnableHDMA
+        ldy     zZero                   ; the party where the main menu has it
+        sty     zBG1HScroll
+        lda     #$02
+        tsb     z45
+        jsr     _c3318a
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        ldy     #near ItemTargetTitleText
+        jsr     DrawPosText
+        ldy     #near ItemTargetConfirmText
+        jsr     DrawPosText
+        ldy     #near ItemTargetBackText
+        jmp     DrawPosText
+
+.else
+
 DrawItemTargetMenu:
 @8a0e:  jsr     ClearBG2ScreenA
         ldy     #near ItemTargetCharWindow
@@ -2179,30 +2226,17 @@ DrawItemTargetMenu:
         jsr     DrawWindow
         ldy     #near ItemTargetQtyWindow
         jsr     DrawWindow
-.if LANG_EN
-        ldy     #near ItemTargetTitleWindow
-        jsr     DrawWindow
-        ldy     #near ItemTargetHelpWindow
-        jsr     DrawWindow
-.endif
         jsr     TfrBG2ScreenAB
         jsr     ClearBG1ScreenB
-.if LANG_EN
-        lda     #BIT_5                  ; ff6 advance: no item list bg3 scroll
-        trb     zEnableHDMA             ; (InitItemBGScrollHDMA on return)
-        ldy     zZero                   ; the party where the main menu has it
-.else
         ldy     #near -64
-.endif
         sty     zBG1HScroll
         lda     #$02
         tsb     z45
         jsr     _c3318a
         jsr     _c38a47
-.if LANG_EN
-        jsr     ItemTargetDrawDesc
-.endif
         jmp     _c3319f
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2229,14 +2263,6 @@ _c38a47:
         sta     zTextColor
         ldy     #near ItemOwnedText
         jsr     DrawPosKana
-.if LANG_EN
-        ldy     #near ItemTargetTitleText
-        jsr     DrawPosText
-        ldy     #near ItemTargetConfirmText
-        jsr     DrawPosText
-        ldy     #near ItemTargetBackText
-        jsr     DrawPosText
-.endif
         longa
 .if LANG_EN
         lda_pos BG3A, {20, 7}                   ; (the icon cell on the border)
@@ -2295,6 +2321,9 @@ ItemTargetDrawDesc:
         lda     $1869,y
         jsr     SetItemHiB
         jsr     LoadItemDesc
+
+; the description text at $7e9ec9 (magic target select too)
+ItemTargetRenderDesc:
         jsl     WrapItemTargetDesc_ext
         jsr     ClearBigTextBuf
         ldx     zZero

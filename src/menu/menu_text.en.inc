@@ -140,8 +140,7 @@ MENU_TEXT_INC = 1
 .define SKILLS_CHAR_HP_SLASH            BG1B, {24, 5}, {"/{0}"}
 .define SKILLS_CHAR_MP_SLASH            BG1B, {24, 6}, {"/{0}"}
 
-.define SKILLS_MP_NEEDED                BG3A, {6, 7}, {"MP{0}"}
-.define SKILLS_MP_NEEDED_2              BG3A, {2, 8}, {"Needed{0}"}
+.define SKILLS_MP_NEEDED                BG3A, {21, 21}, {"MP_{0}"} ; fit 6
 
 .define GENJU_EQUIP_ERROR_MSG           {" has it!{0}"}
 .define GENJU_LEARN_PCT                 BG1B, {23, 15}, {"Skill{0}"} ; fit 6

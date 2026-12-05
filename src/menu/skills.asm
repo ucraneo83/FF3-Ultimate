@@ -35,6 +35,10 @@ SKILLS_LIST_DY = 40
 SKILLS_LIST_DY = 0
 .endif
 
+; esper list in the GBA layout: 3 columns (rows of 3, with the last row padded)
+GENJU_LIST_ROWS = (GENJU_EX::COUNT + 2) / 3
+GENJU_LIST_SIZE = GENJU_LIST_ROWS * 3
+
 .segment "menu_code"
 
 ; ------------------------------------------------------------------------------
@@ -253,7 +257,7 @@ InitGenjuCursor:
 ; espers select cursor data
 GenjuCursorProp:
 .if LANG_EN
-        cursor_prop {0, 0}, {2, 8}, NO_Y_WRAP
+        cursor_prop {0, 0}, {3, 8}, NO_Y_WRAP   ; GBA: 3 columns
 .else
         cursor_prop {0, 0}, {2, 9}, NO_Y_WRAP
 .endif
@@ -263,7 +267,8 @@ GenjuCursorPos:
 .if LANG_EN
         .repeat 8, yy
         cursor_pos {8, 116 - SKILLS_LIST_DY + yy * 12}
-        cursor_pos {120, 116 - SKILLS_LIST_DY + yy * 12}
+        cursor_pos {80, 116 - SKILLS_LIST_DY + yy * 12}
+        cursor_pos {152, 116 - SKILLS_LIST_DY + yy * 12}
         .endrep
 .else
         .repeat 9, yy
@@ -383,6 +388,9 @@ DrawSkillsWindow:
         sta     zTextColor
         ldy     #near SkillsDanceText
         jsr     DrawPosKana
+.if LANG_EN
+        jsl     SkillsLRIcons_ext       ; ff6 advance: GBA L/R button icons
+.endif
         jmp     TfrBG3ScreenAB
 
 ; ------------------------------------------------------------------------------
@@ -1338,8 +1346,35 @@ CalcMPCostOfs:
 
 ; [ draw mp cost for magic/lore list ]
 
+; ff6 advance: the esper list shows the selected esper's mp cost here too (GBA)
+.if LANG_EN
+DrawGenjuListMPCost:
+        jsr     SetListMPCostPos
+        cmp     #$ff
+        bne     :+
+        sta     hWMDATA                 ; empty slot: no cost
+        sta     hWMDATA
+        bra     ListMPCostEnd
+:       jsr     CalcGenjuMPCost
+        bra     ListMPCostDigits
+.endif
+
 DrawListMPCost:
-@51c6:  lda     #BG3_TEXT_COLOR::DEFAULT
+@51c6:  jsr     SetListMPCostPos
+        jsr     CalcMPCost
+ListMPCostDigits:
+        jsr     HexToDec3
+        lda     zf8
+        sta     hWMDATA
+        lda     zf9
+        sta     hWMDATA
+ListMPCostEnd:
+        stz     hWMDATA
+        jmp     DrawPosTextBuf
+
+; A = selected list entry
+SetListMPCostPos:
+        lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
         longa
 .if LANG_EN
@@ -1355,14 +1390,7 @@ DrawListMPCost:
         lda     z4b
         tax
         lda     $7e9d89,x
-        jsr     CalcMPCost
-        jsr     HexToDec3
-        lda     zf8
-        sta     hWMDATA
-        lda     zf9
-        sta     hWMDATA
-        stz     hWMDATA
-        jmp     DrawPosTextBuf
+        rts
 
 ; ------------------------------------------------------------------------------
 
@@ -1788,6 +1816,11 @@ DrawGenjuMenu:
         sta     zTextColor
         ldy     #near SkillsGenjuTitleText
         jsr     DrawPosKana
+.if LANG_EN
+        ldy     #near SkillsMPCostText
+        jsr     DrawPosText
+        jsr     DrawGenjuListMPCost
+.endif
         jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
 
@@ -1843,7 +1876,11 @@ GetGenjuList:
         ldx     #$9d89
         stx     hWMADDL
         lda     #$ff
+.if LANG_EN
+        ldx     #GENJU_LIST_SIZE        ; 11 rows of 3 (GBA layout)
+.else
         ldx     #$0020                  ; 16 rows of 2 (was 29 bytes)
+.endif
 @54bd:  sta     hWMDATA
         dex
         bne     @54bd
@@ -1875,7 +1912,15 @@ DrawGenjuListRow:
         jsr     DrawGenjuName
         inc     ze5
         jsr     GetGenjuNamePtr
+.if LANG_EN
+        ldx     #12
+        jsr     DrawGenjuName
+        inc     ze5
+        jsr     GetGenjuNamePtr
+        ldx     #21
+.else
         ldx     #17
+.endif
         jsr     DrawGenjuName
         inc     ze5
         rts
@@ -1957,6 +2002,10 @@ DrawGenjuName:
         beq     @555d
         jsr     _c35574
         jsr     LoadArrayItem
+.if LANG_EN
+        stz     hWMDATA                 ; GBA: name only, mp cost below
+        jmp     DrawPosTextBuf
+.else
         clr_a
         lda     ze5
         tax
@@ -1977,7 +2026,12 @@ DrawGenjuName:
         sta     hWMDATA
         stz     hWMDATA
         jmp     DrawPosTextBuf
+.endif
+.if LANG_EN
+@555d:  ldy     #9                      ; one column of 3
+.else
 @555d:  ldy     #$000c
+.endif
         ldx     #$9e8b
         stx     hWMADDL
         lda     #$ff
@@ -2458,6 +2512,17 @@ _c35807:
 ; [  ]
 
 _c35812:
+.if LANG_EN
+        jsr     DrawTargetMenuGBA       ; ff6 advance: the item target layout
+        jsr     GetMagicDescPtr         ; the description in the right column
+        ldx     #$9ec9                  ; (before the mp cost: its map covers
+        stx     hWMADDL                 ; 5 lines)
+        jsr     GetSelMagic
+        jsr     LoadItemDesc
+        jsr     ItemTargetRenderDesc
+        jsr     _c3584b
+        jmp     _c3319f
+.else
 @5812:  jsr     ClearBG2ScreenA
         ldy     #near _c3583f
         jsr     DrawWindow
@@ -2485,19 +2550,32 @@ _c35843:
 
 _c35847:
 @5847:  .byte   $8b,$59,$07,$03
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [  ]
 
 _c3584b:
+.if LANG_EN
+@584b:  lda     #BG3_TEXT_COLOR::TEAL   ; GBA: a teal label
+.else
 @584b:  lda     #BG3_TEXT_COLOR::DEFAULT
+.endif
         sta     zTextColor
         ldy     #near SkillsMPNeededText
         jsr     DrawPosKana
 .if LANG_EN
-        ldy     #near SkillsMPNeededText2
-        jsr     DrawPosText
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        ldy     zSelCharPropPtr         ; ff6 advance: the caster's name
+        phy
+        jsr     GetCasterCharPtr
+        sty     zSelCharPropPtr
+        ldy_pos BG3A, {21, 7}
+        jsr     DrawCharName
+        ply
+        sty     zSelCharPropPtr
 .endif
         clr_a
         lda     z4b
@@ -2505,7 +2583,7 @@ _c3584b:
         jsr     GetMagicNamePtr
         longa
 .if LANG_EN
-        lda_pos BG3A, {2, 3}
+        lda_pos BG3A, {20, 9}           ; (the icon cell on the border)
 .else
         lda_pos BG3A, {3, 2}
 .endif
@@ -2518,7 +2596,7 @@ _c3584b:
         jsr     CalcMPCost
         jsr     HexToDec3
 .if LANG_EN
-        ldx_pos BG3A, {3, 7}
+        ldx_pos BG3A, {28, 21}
 .else
         ldx_pos BG3A, {5, 8}
 .endif
@@ -2529,12 +2607,6 @@ _c3584b:
 
 SkillsMPNeededText:
         pos_text SKILLS_MP_NEEDED
-
-.if LANG_EN
-
-SkillsMPNeededText2:
-        pos_text SKILLS_MP_NEEDED_2
-.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2615,12 +2687,14 @@ _c35913:
         jsr     CreateScrollArrowTask1
         longa
 .if LANG_EN
-        lda     #$1000
+        lda     #$6000 / (GENJU_LIST_ROWS - 8)  ; as the list init (field_menu)
+        sta     wTaskProp::SpeedY_H,x
+        lda     #$0068 - SKILLS_LIST_DY
 .else
         lda     #$1333
-.endif
         sta     wTaskProp::SpeedY_H,x
-        lda     #$0060 - SKILLS_LIST_DY
+        lda     #$0060
+.endif
         sta     wTaskProp::SpeedX_H,x
         shorta
         jsr     LoadGenjuCursor
@@ -2638,17 +2712,20 @@ _c35913:
         sta     z4e
         jsr     InitGenjuCursor
 .if LANG_EN
-        lda     #GENJU_EX::COUNT / 2 + 1 - 8    ; max page scroll position
+        lda     #GENJU_LIST_ROWS - 8    ; max page scroll position
         sta     z5c
+        lda     #3                      ; GBA: 3 columns
+        sta     z5b
         lda     #$08
+        sta     z5a
 .else
         lda     #$05
         sta     z5c
         lda     #$09
-.endif
         sta     z5a
         lda     #$02
         sta     z5b
+.endif
         jsr     InitDMA1BG1ScreenA
         jsr     WaitVblank
         longa

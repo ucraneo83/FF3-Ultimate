@@ -1700,6 +1700,7 @@ Pass3:  stz     VWF_K
         cmp     #MENU_TYPE::BUSHIDO_NAME
         beq     @Done                   ; no bg3 font loaded
         jsr     VwfPatchFont
+        jsr     ButtonIconUpload        ; L/R icons (main_gba.asm)
         lda     f:r0200
         and     #$00ff
         cmp     #MENU_TYPE::NAME_CHANGE

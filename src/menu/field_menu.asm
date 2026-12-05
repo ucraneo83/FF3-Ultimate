@@ -1173,15 +1173,17 @@ SelectSkillsOptionTbl:
         jsr     CreateScrollArrowTask1
         longa
 .if LANG_EN
-        lda     #$0c00                  ; scroll bar step ($6000 / 8 pages)
+        lda     #$6000 / (GENJU_LIST_ROWS - 8)  ; scroll bar step
         sta     wTaskProp::SpeedY_H,x
         lda     #$0068 - SKILLS_LIST_DY
         sta     wTaskProp::SpeedX_H,x
         shorta
         jsr     LoadGenjuCursor
         jsr     InitGenjuCursor
-        lda     #GENJU_EX::COUNT / 2 + 1 - 8    ; max page scroll position (8 with 31 espers)
+        lda     #GENJU_LIST_ROWS - 8    ; max page scroll position (3)
         sta     z5c
+        lda     #3                      ; GBA: 3 columns
+        sta     z5b
         lda     #$08
 .else
         lda     #$1333
@@ -1196,8 +1198,10 @@ SelectSkillsOptionTbl:
         lda     #$09
 .endif
         sta     z5a
+.if !LANG_EN
         lda     #$02
         sta     z5b
+.endif
         ldy     #$0100
         sty     zBG2HScroll
         sty     zBG3HScroll
@@ -2589,10 +2593,22 @@ FindItemsWithIcon:
         lda     #LIST_TYPE::GENJU
         sta     zListType
         jsr     InitDMA1BG1ScreenA
+.if LANG_EN
+        lda     rGameTimeFrames
+        ror
+        bcc     :+
+        jsr     InitDMA2BG3ScreenB
+        bra     :++
+:       jsr     TfrBigTextGfx
+:
+.endif
         jsr     ScrollListPage
         bcs     @2928
         jsr     UpdateGenjuCursor
         jsr     LoadGenjuAttackDesc
+.if LANG_EN
+        jsr     DrawGenjuListMPCost
+.endif
 
 ; A button
         lda     zNewCtrlState_L
