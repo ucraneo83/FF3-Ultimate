@@ -49,7 +49,11 @@
         jsr     InitMainScreenLayerHDMA
         ldy     #2                      ; bg1 vertical scroll = 2
         sty     zBG1VScroll
+.if LANG_EN
+        jsl     InitMainMenuBG3VScrollHDMA_ext  ; ff6 advance (main_gba.asm)
+.else
         jsr     InitMainMenuBG3VScrollHDMA
+.endif
         lda     #MENU_STATE::FIELD_MENU_SELECT
         sta     zNextMenuState
         lda     #MENU_STATE::FADE_IN
@@ -3475,8 +3479,18 @@ SelectMainMenuOptionTbl:
         .addr   SelectMainMenuOption_02
         .addr   SelectMainMenuOption_03
         .addr   SelectMainMenuOption_04
+.if LANG_EN
+        .addr   SelectMainMenuFormation ; ff6 advance: the order screen
+.endif
         .addr   SelectMainMenuOption_05
         .addr   SelectMainMenuOption_06
+
+.if LANG_EN
+; formation (ff6 advance; the left button too)
+SelectMainMenuFormation:
+        jsr     PlaySelectSfx
+        jmp     MainMenuLeftBtn
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -3668,18 +3682,27 @@ MainMenuCursorTask_01:
 
 ; main menu cursor data
 MainMenuCursorProp:
+.if LANG_EN
+        cursor_prop {0, 0}, {1, 8}, NO_X_WRAP   ; ff6 advance: formation
+.else
         cursor_prop {0, 0}, {1, 7}, NO_X_WRAP
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; main menu cursor positions
 MainMenuCursorPos:
 .if LANG_EN
-        @X_OFFSET = 175
+        @X_OFFSET = 151
 .else
         @X_OFFSET = 183
 .endif
 
+.if LANG_EN
+        .repeat 8, i                    ; ff6 advance: 13 pixels apart
+        cursor_pos {@X_OFFSET, 18 + 13 * i}
+        .endrep
+.else
         cursor_pos {@X_OFFSET, 18}
         cursor_pos {@X_OFFSET, 33}
         cursor_pos {@X_OFFSET, 48}
@@ -3687,6 +3710,7 @@ MainMenuCursorPos:
         cursor_pos {@X_OFFSET, 78}
         cursor_pos {@X_OFFSET, 93}
         cursor_pos {@X_OFFSET, 108}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -4123,13 +4147,15 @@ _c331a8:
 ; main menu window data
 
 .if LANG_EN
-MainMenuOptionsWindow:                  window_pos BG2A, {23, 1}, {6, 13}
-MainMenuTimeWindow:                     window_pos BG2A, {23, 16}, {6, 2}
+; ff6 advance: one column (commands, location, time/steps/gil)
+MainMenuOptionsWindow:                  window_pos BG2A, {20, 1}, {9, 13}
+MainMenuTimeWindow:                     window_pos BG2A, {20, 16}, {9, 2}
+MainMenuStepsWindow:                    window_pos BG2A, {20, 20}, {9, 5}
 .else
 MainMenuOptionsWindow:                  window_pos BG2A, {24, 1}, {5, 13}
 MainMenuTimeWindow:                     window_pos BG2A, {24, 16}, {5, 2}
-.endif
 MainMenuStepsWindow:                    window_pos BG2A, {22, 20}, {7, 5}
+.endif
 MainMenuCharWindow:                     window_pos BG2A, {1, 1}, {28, 24}
 SaveChoiceWindow:                       window_pos BG2A, {22, 1}, {7, 10}
 MainMenuOrderWindow1:                   window_pos BG2B, {24, 1}, {7, 2}
@@ -4193,13 +4219,9 @@ DrawGilStepsText:
         sta     zTextColor
         ldy     #near MainMenuColonText
         jsr     DrawPosText
-        lda     #BG3_TEXT_COLOR::TEAL
-        sta     zTextColor
-        ldx     #near MainMenuLabelTextList
-        ldy     #sizeof_MainMenuLabelTextList
-        jsr     DrawPosList
-        ldy     #near MainMenuGilText
-        jsr     DrawPosKana
+.if !LANG_EN
+        jsr     DrawGilStepsLabels
+.endif
         jsr     ValidateMaxGil
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
@@ -4208,7 +4230,11 @@ DrawGilStepsText:
         lda     $1868
         sta     zf3
         jsr     HexToDec8
+.if LANG_EN
+        ldx_pos BG3A, {23, 23}
+.else
         ldx_pos BG3A, {23, 22}
+.endif
         jsr     DrawNum7
         ldy     $1860                   ; steps
         sty     zf1
@@ -4217,7 +4243,21 @@ DrawGilStepsText:
         jsr     HexToDec8
         ldx_pos BG3A, {23, 25}
         jsr     DrawNum7
+.if LANG_EN
+        jsr     DrawGilStepsLabels      ; ff6 advance: over the numbers' blanks
+        jmp     DrawMainMenuLocation
+.else
         rts
+.endif
+
+DrawGilStepsLabels:
+        lda     #BG3_TEXT_COLOR::TEAL
+        sta     zTextColor
+        ldx     #near MainMenuLabelTextList
+        ldy     #sizeof_MainMenuLabelTextList
+        jsr     DrawPosList
+        ldy     #near MainMenuGilText
+        jmp     DrawPosKana
 
 ; ------------------------------------------------------------------------------
 
@@ -4245,6 +4285,27 @@ _c33295:
         sta     zTextColor
         lda     $1863
         jsr     HexToDec3
+.if LANG_EN
+; ff6 advance: one string " h:mm", right-aligned as the numbers below it
+        ldx     zf8                     ; hours
+        phx
+        lda     $1864
+        jsr     HexToDecZeroes3
+        ldy_pos BG3A, {25, 21}
+        jsr     InitTextBuf
+        pla
+        sta     hWMDATA
+        pla
+        sta     hWMDATA
+        lda     #$c1                    ; ':'
+        sta     hWMDATA
+        lda     zf8
+        sta     hWMDATA
+        lda     zf9
+        sta     hWMDATA
+        stz     hWMDATA
+        jmp     DrawPosTextBuf
+.else
         ldx_pos BG3A, {25, 18}
         jsr     DrawNum2
         lda     $1864
@@ -4252,6 +4313,27 @@ _c33295:
         ldx_pos BG3A, {28, 18}
         jsr     DrawNum2
         rts
+.endif
+
+.if LANG_EN
+
+; [ draw the location name (ff6 advance; menu/main_gba.asm) ]
+
+DrawMainMenuLocation:
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        ldy_pos BG3A, {21, 17}
+        jsr     InitTextBuf
+        lda     #0
+        jsl     LocLineBuf_ext
+        jsr     DrawPosTextBuf
+        ldy_pos BG3A, {21, 18}
+        jsr     InitTextBuf
+        lda     #1
+        jsl     LocLineBuf_ext
+        jmp     DrawPosTextBuf
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -4307,11 +4389,11 @@ EmptySlot:
         ldy     #sizeof_CharBlock1LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {15, 3}
+        ldy_pos BG1A, {12, 3}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 2}
 .endif
-        ldx     #make_word 120, 21
+        ldx     #make_word CHAR_ICON_X, 21
         stz     z48
         jsr     DrawStatusIcons
         ldx     #near CharBlock1SlashTextList
@@ -4324,18 +4406,26 @@ EmptySlot:
 .else
         ldy_pos BG1A, {8, 2}
 .endif
-        jsr     DrawCharName
+        jsr     DrawCharNameMain
         ldx     #near CharBlock1TextPosTbl
         jsr     DrawCharBlock
         jmp     CreatePortraitTask1
 
 ; ram addresses for lv/hp/mp text (slot 1)
 CharBlock1TextPosTbl:
+.if ::LANG_EN
+        bg_pos BG1A, {12, 5}
+        bg_pos BG1A, {10, 6}
+        bg_pos BG1A, {15, 6}
+        bg_pos BG1A, {10, 7}
+        bg_pos BG1A, {15, 7}
+.else
         bg_pos BG1A, {15, 5}
         bg_pos BG1A, {13, 6}
         bg_pos BG1A, {18, 6}
         bg_pos BG1A, {13, 7}
         bg_pos BG1A, {18, 7}
+.endif
 
 .endscope  ; DrawCharBlock1
 
@@ -4360,11 +4450,11 @@ EmptySlot:
         ldy     #sizeof_CharBlock2LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {15, 9}
+        ldy_pos BG1A, {12, 9}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 8}
 .endif
-        ldx     #make_word 120, 69
+        ldx     #make_word CHAR_ICON_X, 69
         stz     z48
         jsr     DrawStatusIcons
         ldx     #near CharBlock2SlashTextList
@@ -4377,18 +4467,26 @@ EmptySlot:
 .else
         ldy_pos BG1A, {8, 8}
 .endif
-        jsr     DrawCharName
+        jsr     DrawCharNameMain
         ldx     #near CharBlock2TextPosTbl
         jsr     DrawCharBlock
         jmp     CreatePortraitTask2
 
 ; ram addresses for lv/hp/mp text (slot 2)
 CharBlock2TextPosTbl:
+.if ::LANG_EN
+        bg_pos BG1A, {12, 11}
+        bg_pos BG1A, {10, 12}
+        bg_pos BG1A, {15, 12}
+        bg_pos BG1A, {10, 13}
+        bg_pos BG1A, {15, 13}
+.else
         bg_pos BG1A, {15, 11}
         bg_pos BG1A, {13, 12}
         bg_pos BG1A, {18, 12}
         bg_pos BG1A, {13, 13}
         bg_pos BG1A, {18, 13}
+.endif
 
 .endscope  ; DrawCharBlock2
 
@@ -4413,11 +4511,11 @@ EmptySlot:
         ldy     #sizeof_CharBlock3LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {15, 15}
+        ldy_pos BG1A, {12, 15}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 14}
 .endif
-        ldx     #make_word 120, 117
+        ldx     #make_word CHAR_ICON_X, 117
         stz     z48
         jsr     DrawStatusIcons
         ldx     #near CharBlock3SlashTextList
@@ -4430,18 +4528,26 @@ EmptySlot:
 .else
         ldy_pos BG1A, {8, 14}
 .endif
-        jsr     DrawCharName
+        jsr     DrawCharNameMain
         ldx     #near CharBlock3TextPosTbl
         jsr     DrawCharBlock
         jmp     CreatePortraitTask3
 
 ; ram addresses for lv/hp/mp text (slot 3)
 CharBlock3TextPosTbl:
+.if ::LANG_EN
+        bg_pos BG1A, {12, 17}
+        bg_pos BG1A, {10, 18}
+        bg_pos BG1A, {15, 18}
+        bg_pos BG1A, {10, 19}
+        bg_pos BG1A, {15, 19}
+.else
         bg_pos BG1A, {15, 17}
         bg_pos BG1A, {13, 18}
         bg_pos BG1A, {18, 18}
         bg_pos BG1A, {13, 19}
         bg_pos BG1A, {18, 19}
+.endif
 
 .endscope  ; DrawCharBlock3
 
@@ -4466,11 +4572,11 @@ EmptySlot:
         ldy     #sizeof_CharBlock4LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {15, 21}
+        ldy_pos BG1A, {12, 21}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 20}
 .endif
-        ldx     #make_word 120, 165
+        ldx     #make_word CHAR_ICON_X, 165
         stz     z48
         jsr     DrawStatusIcons
         ldx     #near CharBlock4SlashTextList
@@ -4483,18 +4589,26 @@ EmptySlot:
 .else
         ldy_pos BG1A, {8, 20}
 .endif
-        jsr     DrawCharName
+        jsr     DrawCharNameMain
         ldx     #near CharBlock4TextPosTbl
         jsr     DrawCharBlock
         jmp     CreatePortraitTask4
 
 ; ram addresses for lv/hp/mp text (character slot 4)
 CharBlock4TextPosTbl:
+.if ::LANG_EN
+        bg_pos BG1A, {12, 23}
+        bg_pos BG1A, {10, 24}
+        bg_pos BG1A, {15, 24}
+        bg_pos BG1A, {10, 25}
+        bg_pos BG1A, {15, 25}
+.else
         bg_pos BG1A, {15, 23}
         bg_pos BG1A, {13, 24}
         bg_pos BG1A, {18, 24}
         bg_pos BG1A, {13, 25}
         bg_pos BG1A, {18, 25}
+.endif
 
 .endscope  ; DrawCharBlock4
 
@@ -4519,6 +4633,12 @@ CharBlock4TextPosTbl:
 ; also sets text color for hp/mp/level
 ; +X: xy position
 ; +Y: pointer to bg tilemap
+
+.if LANG_EN
+CHAR_ICON_X = 96                        ; ff6 advance: where the class goes
+.else
+CHAR_ICON_X = 120
+.endif
 
 .proc DrawStatusIcons
 
@@ -4613,6 +4733,22 @@ CharIsDead:
 
 ; [ draw character name ]
 
+.if LANG_EN
+
+; [ draw character name in 4 cells (ff6 advance: the class after it) ]
+
+DrawCharNameMain:
+        jsr     InitTextBuf
+        lda     #VWF_FIT
+        sta     hWMDATA
+        lda     #4
+        sta     hWMDATA
+        jmp     DrawCharNameNoInit
+
+.else
+DrawCharNameMain := DrawCharName
+.endif
+
 .proc DrawCharName
         jsr     InitTextBuf
 
@@ -4634,9 +4770,11 @@ CharIsDead:
 .proc DrawCharTitle
 
 .if ::LANG_EN
+        jsr     InitTextBuf
 
 ::DrawCharTitleNoInit:
-        rts
+        jsl     CharClassBuf_ext        ; ff6 advance: GBA class (main_gba.asm)
+        jmp     DrawPosTextBuf
 
 .else
         jsr     InitTextBuf
@@ -5107,6 +5245,9 @@ MainMenuOptionsTextList1:
         .addr   MainMenuSkillsText
         .addr   MainMenuRelicText
         .addr   MainMenuStatusText
+.if LANG_EN
+        .addr   MainMenuFormationText
+.endif
         calc_size MainMenuOptionsTextList1
 
 CharBlock1SlashTextList:
@@ -5204,6 +5345,9 @@ MainMenuRelicText:              pos_text MAIN_MENU_RELIC
 MainMenuStatusText:             pos_text MAIN_MENU_STATUS
 MainMenuConfigText:             pos_text MAIN_MENU_CONFIG
 MainMenuSaveText:               pos_text MAIN_MENU_SAVE
+.if LANG_EN
+MainMenuFormationText:          pos_text MAIN_MENU_FORMATION
+.endif
 MainMenuTimeText:               pos_text MAIN_MENU_TIME
 MainMenuColonText:              pos_text MAIN_MENU_COLON
 MainMenuStepsText:              pos_text MAIN_MENU_STEPS

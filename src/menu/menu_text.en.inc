@@ -35,41 +35,42 @@ MENU_TEXT_INC = 1
 ; field menu text strings
 .define MAIN_MENU_WOUNDED               {"Wounded "}
 
-.define CHAR_BLOCK_1_LEVEL              BG1A, {10, 5}, {"LV{0}"}
-.define CHAR_BLOCK_1_HP                 BG1A, {10, 6}, {"HP{0}"}
-.define CHAR_BLOCK_1_MP                 BG1A, {10, 7}, {"MP{0}"}
-.define CHAR_BLOCK_1_HP_SLASH           BG1A, {17, 6}, {"/{0}"}
-.define CHAR_BLOCK_1_MP_SLASH           BG1A, {17, 7}, {"/{0}"}
+.define CHAR_BLOCK_1_LEVEL              BG1A, {8, 5}, {"LV{0}"}
+.define CHAR_BLOCK_1_HP                 BG1A, {8, 6}, {"HP{0}"}
+.define CHAR_BLOCK_1_MP                 BG1A, {8, 7}, {"MP{0}"}
+.define CHAR_BLOCK_1_HP_SLASH           BG1A, {14, 6}, {"/{0}"}
+.define CHAR_BLOCK_1_MP_SLASH           BG1A, {14, 7}, {"/{0}"}
 
-.define CHAR_BLOCK_2_LEVEL              BG1A, {10, 11}, {"LV{0}"}
-.define CHAR_BLOCK_2_HP                 BG1A, {10, 12}, {"HP{0}"}
-.define CHAR_BLOCK_2_MP                 BG1A, {10, 13}, {"MP{0}"}
-.define CHAR_BLOCK_2_HP_SLASH           BG1A, {17, 12}, {"/{0}"}
-.define CHAR_BLOCK_2_MP_SLASH           BG1A, {17, 13}, {"/{0}"}
+.define CHAR_BLOCK_2_LEVEL              BG1A, {8, 11}, {"LV{0}"}
+.define CHAR_BLOCK_2_HP                 BG1A, {8, 12}, {"HP{0}"}
+.define CHAR_BLOCK_2_MP                 BG1A, {8, 13}, {"MP{0}"}
+.define CHAR_BLOCK_2_HP_SLASH           BG1A, {14, 12}, {"/{0}"}
+.define CHAR_BLOCK_2_MP_SLASH           BG1A, {14, 13}, {"/{0}"}
 
-.define CHAR_BLOCK_3_LEVEL              BG1A, {10, 17}, {"LV{0}"}
-.define CHAR_BLOCK_3_HP                 BG1A, {10, 18}, {"HP{0}"}
-.define CHAR_BLOCK_3_MP                 BG1A, {10, 19}, {"MP{0}"}
-.define CHAR_BLOCK_3_HP_SLASH           BG1A, {17, 18}, {"/{0}"}
-.define CHAR_BLOCK_3_MP_SLASH           BG1A, {17, 19}, {"/{0}"}
+.define CHAR_BLOCK_3_LEVEL              BG1A, {8, 17}, {"LV{0}"}
+.define CHAR_BLOCK_3_HP                 BG1A, {8, 18}, {"HP{0}"}
+.define CHAR_BLOCK_3_MP                 BG1A, {8, 19}, {"MP{0}"}
+.define CHAR_BLOCK_3_HP_SLASH           BG1A, {14, 18}, {"/{0}"}
+.define CHAR_BLOCK_3_MP_SLASH           BG1A, {14, 19}, {"/{0}"}
 
-.define CHAR_BLOCK_4_LEVEL              BG1A, {10, 23}, {"LV{0}"}
-.define CHAR_BLOCK_4_HP                 BG1A, {10, 24}, {"HP{0}"}
-.define CHAR_BLOCK_4_MP                 BG1A, {10, 25}, {"MP{0}"}
-.define CHAR_BLOCK_4_HP_SLASH           BG1A, {17, 24}, {"/{0}"}
-.define CHAR_BLOCK_4_MP_SLASH           BG1A, {17, 25}, {"/{0}"}
+.define CHAR_BLOCK_4_LEVEL              BG1A, {8, 23}, {"LV{0}"}
+.define CHAR_BLOCK_4_HP                 BG1A, {8, 24}, {"HP{0}"}
+.define CHAR_BLOCK_4_MP                 BG1A, {8, 25}, {"MP{0}"}
+.define CHAR_BLOCK_4_HP_SLASH           BG1A, {14, 24}, {"/{0}"}
+.define CHAR_BLOCK_4_MP_SLASH           BG1A, {14, 25}, {"/{0}"}
 
-.define MAIN_MENU_ITEM                  BG3A, {24, 3}, {"Item{0}"}
-.define MAIN_MENU_SKILLS                BG3A, {24, 5}, {"Skills{0}"}
-.define MAIN_MENU_EQUIP                 BG3A, {24, 7}, {"Equip{0}"}
-.define MAIN_MENU_RELIC                 BG3A, {24, 9}, {"Relic{0}"}
-.define MAIN_MENU_STATUS                BG3A, {24, 11}, {"Status{0}"}
-.define MAIN_MENU_CONFIG                BG3A, {24, 13}, {"Config{0}"}
-.define MAIN_MENU_SAVE                  BG3A, {24, 15}, {"Save{0}"}
-.define MAIN_MENU_TIME                  BG3A, {25, 17}, {"Time{0}"}
-.define MAIN_MENU_COLON                 BG3A, {27, 18}, {":{0}"}
-.define MAIN_MENU_STEPS                 BG3A, {23, 21}, {"Steps{0}"}
-.define MAIN_MENU_GIL                   BG3A, {23, 24}, {"Gp{0}"}
+.define MAIN_MENU_ITEM                  BG3A, {21, 1}, {"Item{0}"}
+.define MAIN_MENU_SKILLS                BG3A, {21, 3}, {"Skills{0}"}
+.define MAIN_MENU_EQUIP                 BG3A, {21, 5}, {"Equip{0}"}
+.define MAIN_MENU_RELIC                 BG3A, {21, 7}, {"Relic{0}"}
+.define MAIN_MENU_STATUS                BG3A, {21, 9}, {"Status{0}"}
+.define MAIN_MENU_FORMATION             BG3A, {21, 11}, {"Order{0}"}
+.define MAIN_MENU_CONFIG                BG3A, {21, 13}, {"Config{0}"}
+.define MAIN_MENU_SAVE                  BG3A, {21, 15}, {"Save{0}"}
+.define MAIN_MENU_TIME                  BG3A, {21, 21}, {"Time{0}"}
+.define MAIN_MENU_COLON                 BG3A, {27, 21}, {":{0}"}
+.define MAIN_MENU_STEPS                 BG3A, {21, 23}, {"Steps{0}"}  ; fit 3
+.define MAIN_MENU_GIL                   BG3A, {21, 25}, {"Gp{0}"}  ; fit 2
 
 .define GAME_LOAD_YES                   BG3A, {26, 9}, {"Yes{0}"}
 .define GAME_LOAD_NO                    BG3A, {26, 11}, {"No{0}"}
@@ -80,7 +81,27 @@ MENU_TEXT_INC = 1
 .define GAME_SAVE_MSG_2                 BG3A, {23, 5}, {"data.{0}"}
 .define GAME_SAVE_MSG_3                 BG3A, {23, 7}, {"Okay?{0}"}
 
-.define MAIN_MENU_ORDER                 BG3B, {26, 3}, {"Order{0}"}
+; character classes (ff6 advance): GBA text only (assets/text_gba), none without it
+.define CHAR_CLASS_0                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_1                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_2                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_3                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_4                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_5                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_6                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_7                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_8                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_9                    {"{0}"}  ; fit 7
+.define CHAR_CLASS_10                   {"{0}"}  ; fit 7
+.define CHAR_CLASS_11                   {"{0}"}  ; fit 7
+.define CHAR_CLASS_12                   {"{0}"}  ; fit 7
+.define CHAR_CLASS_13                   {"{0}"}  ; fit 7
+.define CHAR_CLASS_14                   {"{0}"}  ; fit 7
+.define CHAR_CLASS_15                   {"{0}"}  ; fit 7
+.define CHAR_CLASS_16                   {"{0}"}  ; fit 7
+.define CHAR_CLASS_17                   {"{0}"}  ; fit 7
+
+.define MAIN_MENU_ORDER                 BG3B, {25, 3}, {"Order{0}"}
 
 ; ------------------------------------------------------------------------------
 

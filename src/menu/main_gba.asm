@@ -1,0 +1,230 @@
+; +----------------------------------------------------------------------------+
+; |                                                                            |
+; |                         FINAL FANTASY VI ADVANCE                           |
+; |                                                                            |
+; +----------------------------------------------------------------------------+
+; | file: menu/main_gba.asm                                                    |
+; |                                                                            |
+; | description: main menu in the GBA layout (English)                         |
+; +----------------------------------------------------------------------------+
+
+; The GBA main menu: each character's class next to the name (where the status
+; icons go, as in the Japanese SNES menu), and a column on the right with the
+; commands, the location name and time / steps / gil.
+; Bank $c3 is full: the code below (jsl, rtl) and its data are in the bestiary
+; bank. It writes to the menu text buffer (hWMDATA, after InitTextBuf) and the
+; caller draws it (DrawPosTextBuf).
+; The class names come from the GBA menu text (assets/text_gba/menu_text.en.txt)
+; and the location names from assets/data/vwf/locations.bin (both made by
+; tools/gba_text_import.py from the GBA ROM, never committed).
+
+.if LANG_EN
+
+.segment "bestiary_code"
+
+LOC_MAPS                = $01af         ; maps 0-$19e and the 16 new ones
+LOC_CELLS               = 9             ; the location window's width (72 px)
+CLASS_CELLS             = 7
+
+; ------------------------------------------------------------------------------
+
+; [ text buffer: the character's class ]
+
+;    y = character properties
+; text: VWF_FIT, cells, class, $00 (an empty one clears the cells)
+
+.proc CharClassBuf_ext
+        .a8
+        .i16
+        tdc
+        lda     $0000,y                 ; actor
+        cmp     #CharClassIndexEnd - CharClassIndex
+        bcs     None
+        tax
+        lda     f:CharClassIndex,x
+        bmi     None
+        asl
+        tax
+        longa
+        lda     f:CharClassPtrs,x
+        tax
+        shorta
+Loop:   lda     f:CharClassText,x
+        sta     hWMDATA
+        beq     Done
+        inx
+        bra     Loop
+None:   lda     #VWF_FIT
+        sta     hWMDATA
+        lda     #CLASS_CELLS
+        sta     hWMDATA
+        stz     hWMDATA
+Done:   rtl
+.endproc
+
+; GBA menu text 649-666 by actor ($ff: none)
+CharClassIndex:
+        .byte   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13   ; party
+        .byte   14, 15                  ; banon, leo
+        .byte   16, 16                  ; ghosts
+        .byte   10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10    ; moogles
+        .byte   10                      ; mog (scenario select)
+        .byte   0                       ; terra (intro)
+        .byte   $ff                     ; maduin
+        .byte   3                       ; shadow (colosseum)
+        .byte   17, 17                  ; wedge, vicks
+CharClassIndexEnd:
+
+CharClassPtrs:
+        .repeat 18, i
+        .addr   .ident(.sprintf("CharClass%dText", i)) - CharClassText
+        .endrep
+
+CharClassText:
+CharClass0Text:         raw_text CHAR_CLASS_0
+CharClass1Text:         raw_text CHAR_CLASS_1
+CharClass2Text:         raw_text CHAR_CLASS_2
+CharClass3Text:         raw_text CHAR_CLASS_3
+CharClass4Text:         raw_text CHAR_CLASS_4
+CharClass5Text:         raw_text CHAR_CLASS_5
+CharClass6Text:         raw_text CHAR_CLASS_6
+CharClass7Text:         raw_text CHAR_CLASS_7
+CharClass8Text:         raw_text CHAR_CLASS_8
+CharClass9Text:         raw_text CHAR_CLASS_9
+CharClass10Text:        raw_text CHAR_CLASS_10
+CharClass11Text:        raw_text CHAR_CLASS_11
+CharClass12Text:        raw_text CHAR_CLASS_12
+CharClass13Text:        raw_text CHAR_CLASS_13
+CharClass14Text:        raw_text CHAR_CLASS_14
+CharClass15Text:        raw_text CHAR_CLASS_15
+CharClass16Text:        raw_text CHAR_CLASS_16
+CharClass17Text:        raw_text CHAR_CLASS_17
+
+; ------------------------------------------------------------------------------
+
+; [ text buffer: a line of the location name ]
+
+;    a = line (0 or 1)
+; text: VWF_FIT, cells, line, $00 (an empty one clears the cells)
+
+.proc LocLineBuf_ext
+        .a8
+        .i16
+        pha
+        jsr     LocRecord
+        bcc     None
+        pla
+        beq     Copy
+Skip:   lda     f:Locations,x           ; skip the first line
+        inx
+        cmp     #0
+        bne     Skip
+Copy:   lda     f:Locations,x
+        sta     hWMDATA
+        beq     Done
+        inx
+        bra     Copy
+None:   pla
+        lda     #VWF_FIT
+        sta     hWMDATA
+        lda     #LOC_CELLS
+        sta     hWMDATA
+        stz     hWMDATA
+Done:   rtl
+.endproc
+
+; [ the current map's location record ]
+
+; out: carry set: x = record (from Locations); clear: no name
+
+.proc LocRecord
+        longa
+        lda     $1f64                   ; map index
+        and     #$01ff
+        cmp     #LOC_MAPS
+        bcs     None
+        asl
+        tax
+        lda     f:Locations,x
+        beq     None
+        tax
+        shorta
+        sec
+        rts
+None:   shorta
+        clc
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ init bg3 vscroll hdma (main menu) ]
+
+; the commands 13 pixels apart; a location name of one line 4 pixels down, in
+; the middle of its window (main menu only: save / load keep the SNES table)
+
+.proc InitMainMenuBG3VScrollHDMA_ext
+        .a8
+        .i16
+        lda     #$02
+        sta     hDMA5::CTRL
+        lda     #<hBG3VOFS
+        sta     hDMA5::HREG
+        ldy     #.loword(MainMenuVScrollTbl)
+        jsr     LocRecord
+        bcc     Set                     ; no name
+Skip:   lda     f:Locations,x           ; past the first line
+        inx
+        cmp     #0
+        bne     Skip
+        lda     f:Locations+2,x         ; the second line's first character
+        bne     Set
+        ldy     #.loword(MainMenuVScrollTbl1)
+Set:    sty     hDMA5::ADDR
+        lda     #^MainMenuVScrollTbl
+        sta     hDMA5::ADDR_B
+        sta     hDMA5::HDMA_B
+        lda     #BIT_5
+        tsb     zEnableHDMA
+        rtl
+.endproc
+
+; 8 commands on bg3 rows 1, 3 .. 15 (blank rows between them), 13 pixels apart
+; from scanline 21 (scroll 3k - 13)
+MainMenuVScrollTbl:
+        hdma_word 31, -13
+        hdma_word 13, -10
+        hdma_word 13, -7
+        hdma_word 13, -4
+        hdma_word 13, -1
+        hdma_word 13, 2
+        hdma_word 13, 5
+        hdma_word 13, 8
+        hdma_word 13, 30                ; blank bg3 rows 19-20
+        hdma_word 1, 0
+        hdma_end
+
+MainMenuVScrollTbl1:
+        hdma_word 31, -13
+        hdma_word 13, -10
+        hdma_word 13, -7
+        hdma_word 13, -4
+        hdma_word 13, -1
+        hdma_word 13, 2
+        hdma_word 13, 5
+        hdma_word 13, 8
+        hdma_word 13, 30                ; blank bg3 rows 19-20
+        hdma_word 24, -4                ; bg3 rows 17-19: the location
+        hdma_word 1, 0
+        hdma_end
+
+; ------------------------------------------------------------------------------
+
+; per map: a word, the record's offset from Locations ($0000: no name); a
+; record: two lines, each VWF_FIT, cells, text, $00 (the second may be empty)
+Locations:
+        .incbin "assets/data/vwf/locations.bin"
+
+.segment "menu_code"
+
+.endif

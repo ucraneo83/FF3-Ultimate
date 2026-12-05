@@ -325,6 +325,8 @@ SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
         sta     VWF_SEG+SEG_CE,x
         bra     @End
 @Char:  sta     VWF_T0
+        cmp     #$00c1                  ; ':' counts as a digit (a time, 0:00)
+        beq     :++
         cmp     #$00b4                  ; digits only?
         bcc     :+
         cmp     #$00be
@@ -361,7 +363,8 @@ SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
         sta     VWF_FPV
         iny
         cpy     VWF_L
-        bcc     @Scan
+        bcs     @End
+        jmp     @Scan
 @End:   lda     VWF_SEG+SEG_CS,x
         sta     VWF_SEG+SEG_C0,x
         stz     VWF_SEG+SEG_X0,x

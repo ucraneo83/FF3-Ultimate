@@ -713,7 +713,7 @@ def import_list(g, banks, name, write=True):
 # A label wider than its cells keeps the SNES text (printed).
 MENU_LABELS = [
     # main menu
-    ("MAIN_MENU_ITEM", 1, 7), ("MAIN_MENU_SKILLS", 2, 7), ("MAIN_MENU_RELIC", 4, 7),
+    ("MAIN_MENU_ITEM", 1, 7), ("MAIN_MENU_FORMATION", 40, 8), ("MAIN_MENU_ORDER", 40, 6), ("MAIN_MENU_SKILLS", 2, 7), ("MAIN_MENU_RELIC", 4, 7),
     ("MAIN_MENU_GIL", 11, 4), ("BESTIARY_GP", 11, 0),
     # skills
     ("SKILLS_LIST_BUSHIDO", 50, 7), ("SKILLS_BUSHIDO_TITLE", 50, 7),
@@ -794,7 +794,11 @@ MENU_LABELS = [
     ("COLOSSEUM_ITEM_TITLE", 147, 11), ("COLOSSEUM_ITEM_MSG", 148, 17),
     ("COLOSSEUM_CHAR_MSG", 264, 20), ("NAME_CHANGE_MSG", 248, 21),
     ("FINAL_ORDER_MSG", 247, 20),
-]
+] + [(f"CHAR_CLASS_{i}", 649 + i, 7) for i in range(18)]   # classes (menu/main_gba.asm)
+
+# location names (main menu window, menu/main_gba.asm): menu bank 2034 + map,
+# for the SNES maps and the 16 new ones; two lines, 9 cells each
+LOC_FIRST, LOC_MAPS, LOC_CELLS = 2034, 0x1AF, 9
 
 
 # the GBA's button icons in the config help texts, as SNES words (the battle
@@ -856,6 +860,47 @@ def write_menu_text(banks):
         print("menu labels kept (too wide): " + "; ".join(kept))
 
 
+def write_locations(banks):
+    """assets/data/vwf/locations.bin: LOC_MAPS words (offset of the map's
+    record, 0: no name), then the records: two lines, each VWF_FIT, cells,
+    text, $00 (an empty second line: one-line name)."""
+    sys.path.insert(0, os.path.join(HERE, "romtools"))
+    import romtools as rt
+    font = open(os.path.join(ROOT, "assets", "data", "vwf", "menu_font.bin"), "rb").read()
+    codec = rt.TextCodec()
+    for t in ("null_terminated_en", "text_en", "small_symbols_en"):
+        codec.load_char_table(os.path.join(HERE, "char_table", t + ".json"))
+
+    def width(code):
+        return sum((font[(c - 0x80) * 17] if c >= 0x80 else 0) or 8 for c in code)
+
+    dec, ptrs, end = banks["menu"]
+    head = bytearray(2 * LOC_MAPS)
+    body, seen, wide = bytearray(), {}, []
+    for m in range(LOC_MAPS):
+        raw = gba_text.decode(g_rom, ptrs[LOC_FIRST + m], dec, end)
+        lines = [menu_label_text(x) for x in raw.split("{09D}")]
+        lines = [x for x in lines if x][:2]
+        if not lines:
+            continue
+        key = tuple(lines)
+        if key not in seen:
+            rec = bytearray()
+            for line in (lines + [""])[:2]:
+                code = bytes(codec.encode(line)) if line else b""
+                if width(code) > LOC_CELLS * 8:
+                    wide.append(line)
+                rec += bytes([0x10, LOC_CELLS]) + code + b"\0"
+            seen[key] = len(head) + len(body)
+            body += rec
+        head[2 * m:2 * m + 2] = seen[key].to_bytes(2, "little")
+    dst = os.path.join(ROOT, "assets", "data", "vwf", "locations.bin")
+    open(dst, "wb").write(head + body)
+    print(f"{dst}: {len(seen)} names, {len(head) + len(body)} bytes")
+    if wide:
+        print("location lines too wide: " + "; ".join(wide))
+
+
 def main():
     global g_rom
     g = g_rom = open(sys.argv[1], "rb").read()
@@ -877,6 +922,7 @@ def main():
         write_long_names()
     if not args:
         write_menu_text(banks)
+        write_locations(banks)
 
 
 if __name__ == "__main__":
