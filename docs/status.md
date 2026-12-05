@@ -159,9 +159,19 @@ Branch `advance`. `main` stays vanilla.
   R to switch characters, relic list and Ribbon/Gauntlet; regression set,
   item-use, Status/Skills unchanged, release build. Bank $c3: about 160
   bytes free.
-- **Next:** GBA layouts for Status, Save/Load, Shop, party select; M4
-  regression. The bg3 text pool (142 tiles) is nearly full on the shop
-  screen.
+- **GBA Status screen (M3, 0f6d88c):** portrait, name, class and EXP on
+  top with the title window; page 1 with the stats, the Commands window and
+  "A Next"; A flips to page 2 with the equipment and the esper, A flips
+  back; L/R change character and keep the page. Gogo shows "Select Set
+  commands" (SELECT opens the command list, GBA layout). New
+  `src/menu/status_gba.asm` (bestiary bank). Fixed on the way: VWF bg3
+  slots 288-413 were mapped one tile low (tile $001 instead of $002), so
+  their text showed on every empty BG2 cell (also row 0 of Equip/Skills).
+  Tested: both pages, L/R, Gogo command change, Wounded label; regression
+  set unchanged in image counts, release build. Not tested: Status opened
+  from party formation. Bank $c3: about 256 bytes free.
+- **Next:** GBA layouts for Save/Load, Shop, party select; M4 regression.
+  The bg3 text pool (142 tiles) is nearly full on the shop screen.
 
 ## Missing
 | Area | What is left |
