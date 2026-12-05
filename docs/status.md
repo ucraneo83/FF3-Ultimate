@@ -224,7 +224,16 @@ Branch `advance`. `main` stays vanilla.
   GetDlgPtr. Still the SNES text. Tested: dialogue before, across and after
   each bank boundary (SNES text, and the GBA text for the third bank),
   regression set, release build. Plan: docs/script_import_plan.md.
-- **Next:** S2, the GBA dialogue.
+- **GBA script import, S2 (a636da7):** the whole GBA field dialogue is imported
+  by default (all but 3251, the unshown button icon table). Timed pauses at
+  the end of a page continue by themselves as in the SNES script. SNES
+  button names in the tutorials, prologue screens condensed, long choices
+  laid out by hand (approved). Tested: choice counts and name/item/Gil
+  variables match the SNES entries everywhere; captures of narration,
+  choices, tutorials and auto-advancing lines; regression set, release
+  build. Not tested: the opera and other timed scenes in a real
+  playthrough, real hardware.
+- **Next:** S3, the battle text.
 
 ## Missing
 | Area | What is left |
