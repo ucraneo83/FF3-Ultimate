@@ -233,7 +233,13 @@ Branch `advance`. `main` stays vanilla.
   choices, tutorials and auto-advancing lines; regression set, release
   build. Not tested: the opera and other timed scenes in a real
   playthrough, real hardware.
-- **Next:** S3, the battle text.
+- **GBA script import, S3 (fd3fabb):** battle event dialogue, attack and battle
+  messages and monster AI dialogue are the whole GBA lists; battle_dlg moved
+  to bank F8. Tested: the lists match the SNES entry for entry, no line too
+  wide; the Whelk and frozen esper intros play in the GBA wording; two-line
+  attack messages shown a line at a time; regression set, release build.
+  Not tested: a longer playthrough, real hardware.
+- **Next:** S4, the descriptions in the GBA font.
 
 ## Missing
 | Area | What is left |
