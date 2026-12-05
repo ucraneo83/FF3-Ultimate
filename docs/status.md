@@ -250,14 +250,15 @@ Branch `advance`. `main` stays vanilla.
   items and shop against the GBA; regression set, release build. Not tested:
   real hardware. Seen, older than S4: a stray "Fire" mid-list on the Magic
   screen in the regression capture.
-- **Next:** S5, docs, release and memory.
+- **GBA script import complete (S5):** docs and release ROMs updated; the text
+  comes from the GBA ROM at build and is never committed.
 
 ## Missing
 | Area | What is left |
 |---|---|
 | Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture on its battle background; tier parts show the tier art with the hand cursor; Config row shows slain/total), P8d done (load screen Extra: bestiary per save file), P8e done (music player under Extra, 83 songs, unlocked by a cleared save); complete (docs/bestiary_music_plan.md) |
 | Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
-| Retranslation | By your rule, SNES text stays; GBA text only for new content |
+| Retranslation | Done: the whole GBA script is imported at build (names, menus, dialogue, battle text, descriptions; docs/script_import_plan.md). Out of scope: the ending's staff roll and cast text |
 
 ## Known gaps in finished work
 - New items: new weapons reuse the fight animation of a similar SNES weapon (Advance adds none); Gogo mimicking

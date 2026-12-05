@@ -80,6 +80,9 @@ build was attempted, and then everything was put back. The rebuilt ROMs match
 
 ## Phases
 
+Status (2026-12-05): all phases done. S1 b3c63ec, S2 a636da7, S3 fd3fabb,
+S4 b505536, S5 docs and release.
+
 | Phase | Work | Check |
 |---|---|---|
 | S1 | Dialogue engine: 3 banks plus the new DTE table, still with the SNES text | Builds; the regression set passes; spot-check dialogue (intro, a shop, the opera) |
