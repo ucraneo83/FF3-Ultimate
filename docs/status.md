@@ -198,7 +198,19 @@ Branch `advance`. `main` stays vanilla.
   shop types in the game, the "Vendor" title (SNES name kept), real hardware.
   Known: many items have no SNES description (GBA text comes with the script
   import); only two dark palettes (a third wounded palette reuses the first).
-- **Next:** party select screen; M4 regression.
+- **GBA party select (M3, 8c6b529):** message top left ("Please form n
+  parties." and the GBA error messages), "Formation" top right; character
+  window: name, class (or status icons / Wounded), esper, all inside the
+  window; no window around the party windows. The character list keeps the
+  SNES two rows of eight (the GBA scrolls one row of seven because its
+  screen is shorter). Wounded characters are drawn darker (one free
+  palette: a second wounded character with another palette gets the first
+  one's tint; the events heal the characters before the menu, so it is
+  rare). Tested on the debug build (DEBUG_PARTY=n): 1/2/3 parties, message
+  and error messages, status screen and back, list swaps, placing a
+  character and leaving; regression set, release build. Not tested: story
+  events, real hardware.
+- **Next:** M4 regression.
 
 ## Missing
 | Area | What is left |
