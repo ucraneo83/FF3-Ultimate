@@ -45,6 +45,7 @@
 .include "config.asm"
 .include "config_gba.asm"
 .include "main_gba.asm"
+.include "item_gba.asm"
 .include "skills.asm"
 .include "status.asm"
 .include "name_change.asm"

@@ -149,10 +149,10 @@ MENU_TEXT_INC = 1
 ; ------------------------------------------------------------------------------
 
 ; item menu text strings
-.define ITEM_TITLE                      BG3A, {2, 3}, {"Item{0}"}
-.define ITEM_OPTION_USE                 BG3A, {10, 3}, {"USE{0}"}
-.define ITEM_OPTION_ARRANGE             BG3A, {15, 3}, {"ARRANGE{0}"}
-.define ITEM_OPTION_RARE                BG3A, {24, 3}, {"RARE{0}"}
+.define ITEM_TITLE                      BG3A, {25, 3}, {"Item{0}"}
+.define ITEM_OPTION_USE                 BG3A, {4, 3}, {"USE{0}"}
+.define ITEM_OPTION_ARRANGE             BG3A, {11, 3}, {"ARRANGE{0}"}
+.define ITEM_OPTION_RARE                BG3A, {18, 3}, {"RARE{0}"}
 
 .define ITEM_UNKNOWN_ATTACK             BG3B, {29, 23}, {"???{0}"}
 .define ITEM_STRENGTH                   BG3B, {19, 15}, {"Vigor{0}"}

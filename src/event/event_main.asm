@@ -113315,6 +113315,9 @@ DebugEvent:
 .if ::DEBUG_PARTY
         party_menu 3                    ; test harness: party menu
 .endif
+.if ::DEBUG_COLO
+        colosseum_menu                  ; test harness: colosseum item menu
+.endif
 .if ::DEBUG_GIVE
         give_item_hi APOCALYPSE         ; test harness: event command $83
         dlg DLG_2949                    ; Received ``{item}''!

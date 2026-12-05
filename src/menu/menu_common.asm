@@ -3463,6 +3463,10 @@ MenuNMI:
         longa
         inc     zcf                     ; increment frame counter
         shorta
+.if LANG_EN
+        lda     f:$7f0000+VWF_SKIP      ; ff6 advance: the menu waits this frame
+        bne     @13b1                   ; (text tiles), so does its frame counter
+.endif                                  ; (list scrolling steps by it)
         ldy     zWaitCounter                     ; decrement menu state frame counter
         beq     @13b1
         dey

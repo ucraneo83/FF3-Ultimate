@@ -28,6 +28,7 @@ def_config ROM_VERSION, 0
 def_config DEBUG, 0
 def_config DEBUG_SHOP, 0                ; debug start opens a shop (test harness)
 def_config DEBUG_PARTY, 0               ; debug start opens the party menu (test)
+def_config DEBUG_COLO, 0                ; debug start opens the colosseum item menu (test)
 def_config DEBUG_GIVE, 0                ; debug start gives Apocalypse via event $83 (test)
 def_config DEMO, 0                      ; play-test build, see tools/demo_patch.py
 def_config DEBUG_WARP, 0                ; debug start loads this map (test)

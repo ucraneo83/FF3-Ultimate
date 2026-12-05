@@ -79,7 +79,7 @@
 .proc InitItemList
 
         PAGE_HEIGHT = 10
-.if ::LANG_EN
+.if 0  ; ff6 advance: 2 columns in english too (gba layout)
         PAGE_WIDTH = 1
         MAX_SCROLL = 245
 .else
@@ -122,13 +122,13 @@ _c31b0e:
         jsr     CreateCursorTask
         jsr     CreateScrollArrowTask1
         longa
-.if LANG_EN
-        lda     #$0070
-.else
-        lda     #$00ea
-.endif
+        lda     #$00ea                  ; ff6 advance: 2 columns in english too
         sta     wTaskProp::SpeedY_H,x
+.if LANG_EN
+        lda     #$0030                  ; the list 40 lines up (gba layout)
+.else
         lda     #$0058
+.endif
         sta     wTaskProp::SpeedX_H,x
         shorta
         lda     #MENU_STATE::FADE_IN
@@ -2181,13 +2181,13 @@ SelectItemOption_00:
         jsr     WaitVblank
         jsr     CreateScrollArrowTask1
         longa
-.if LANG_EN
-        lda     #$0070
-.else
-        lda     #$00ea
-.endif
+        lda     #$00ea                  ; ff6 advance: 2 columns in english too
         sta     wTaskProp::SpeedY_H,x
+.if LANG_EN
+        lda     #$0030                  ; the list 40 lines up (gba layout)
+.else
         lda     #$0058
+.endif
         sta     wTaskProp::SpeedX_H,x
         shorta
         lda     #MENU_STATE::ITEM_SELECT

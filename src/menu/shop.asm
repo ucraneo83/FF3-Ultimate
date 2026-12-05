@@ -1244,19 +1244,11 @@ _c3bbd7:
 _c3bbe0:
 @bbe0:  lda     #$01
         sta     hBG1SC
-.if LANG_EN
-        lda     #$f5
-.else
-        lda     #$76
-.endif
+        lda     #$76                    ; ff6 advance: 2 columns in english too
         sta     z5c
         lda     #$0a
         sta     z5a
-.if LANG_EN
-        lda     #$01
-.else
         lda     #$02
-.endif
         sta     z5b
         jsr     LoadItemListCursor
         ldy     z4d
@@ -1271,11 +1263,7 @@ _c3bc02:
 @bc02:  jsr     InitItemListText
         jsr     CreateScrollArrowTask1
         longa
-.if LANG_EN
-        lda     #$0070
-.else
-        lda     #$00ea
-.endif
+        lda     #$00ea                  ; ff6 advance: 2 columns in english too
         sta     wTaskProp::SpeedY_H,x
         lda     #$0058
         sta     wTaskProp::SpeedX_H,x

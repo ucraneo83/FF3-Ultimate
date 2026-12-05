@@ -39,20 +39,22 @@ UpdateItemListCursor:
 @7d22:  jsr     MoveListCursor
 
 InitItemListCursor:
+.if LANG_EN
+        jsl     ItemListCursorPtr_ext   ; ff6 advance: item_gba.asm
+        jsr     CalcLongListIndex
+        jmp     SetCursorPos
+.else
 @7d25:  ldy     #near ItemListCursorPos
         jmp     UpdateListCursorPos
+.endif
 
 ; ------------------------------------------------------------------------------
 
 .if LANG_EN
 
+; ff6 advance: gba layout, 2 columns (positions in item_gba.asm)
 ItemListCursorProp:
-        cursor_prop {0, 0}, {1, 10}, NO_Y_WRAP
-
-ItemListCursorPos:
-        .repeat 10, i
-        cursor_pos {8, 92 + i * 12}
-        .endrep
+        cursor_prop {0, 0}, {2, 10}, NO_Y_WRAP
 
 .else
 
@@ -95,8 +97,8 @@ RareItemCursorProp:
 
 RareItemCursorPos:
         .repeat 10, i
-        cursor_pos {8, 92 + i * 12}
-        cursor_pos {120, 92 + i * 12}
+        cursor_pos {8, 52 + i * 12}
+        cursor_pos {120, 52 + i * 12}
         .endrep
 
 .else
@@ -148,9 +150,9 @@ ItemOptionCursorProp:
 
 ItemOptionCursorPos:
 .if LANG_EN
-@7d9d:  cursor_pos {64, 22}
-        cursor_pos {104, 22}
-        cursor_pos {176, 22}
+@7d9d:  cursor_pos {16, 22}             ; ff6 advance: gba layout
+        cursor_pos {72, 22}
+        cursor_pos {128, 22}
 .else
         cursor_pos {64, 22}
         cursor_pos {112, 22}
@@ -210,10 +212,20 @@ InitItemListText:
 
 ; ------------------------------------------------------------------------------
 
+.if LANG_EN
+ItemTitleWindow:                        window_pos BG2A, {23, 1}, {6, 2}
+ItemOptionsWindow:                      window_pos BG2A, {1, 1}, {20, 2}
+.else
 ItemTitleWindow:                        window_pos BG2A, {1, 1}, {4, 2}
 ItemOptionsWindow:                      window_pos BG2A, {7, 1}, {22, 2}
+.endif
+.if LANG_EN
+ItemDescWindow:                         window_pos BG2A, {1, 23}, {28, 3}
+ItemListWindow:                         window_pos BG2A, {1, 5}, {28, 16}
+.else
 ItemDescWindow:                         window_pos BG2A, {1, 5}, {28, 3}
 ItemListWindow:                         window_pos BG2A, {1, 10}, {28, 15}
+.endif
 ItemDetailsWindow1:                     window_pos BG2B, {18, 1}, {13, 24}
 ItemDetailsWindow2:                     window_pos BG2A, {30, 0}, {1, 24}
 
@@ -238,6 +250,9 @@ InitItemBGScrollHDMA:
         tsb     zEnableHDMA
 
 ; bg1 horizontal and vertical scroll
+.if LANG_EN
+        jsl     InitItemBG1Tbls_ext     ; ff6 advance: item_gba.asm
+.else
         jsr     LoadItemBG1VScrollHDMATbl
         ldx     zZero
 @7e4e:  lda     f:ItemBG1HScrollHDMATbl,x
@@ -245,6 +260,7 @@ InitItemBGScrollHDMA:
         inx
         cpx     #sizeof_ItemBG1HScrollHDMATbl
         bne     @7e4e
+.endif
         lda     #$02
         sta     hDMA6::CTRL
         lda     #<hBG1HOFS
@@ -274,6 +290,10 @@ InitItemBGScrollHDMA:
 ; [ load bg1 vertical scroll hdma table (item list) ]
 
 LoadItemBG1VScrollHDMATbl:
+.if LANG_EN
+        jsl     LoadItemBG1VTbl_ext     ; ff6 advance: item_gba.asm
+        rts
+.else
 @7e95:  ldx     zZero
 @7e97:  lda     f:ItemBG1VScrollHDMATbl,x
         sta     $7e9849,x
@@ -301,8 +321,11 @@ LoadItemBG1VScrollHDMATbl:
         cpx     #$0070
         bne     @7ecb
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
+
+.if !LANG_EN  ; ff6 advance: english tables in item_gba.asm
 
 ; bg1 horizontal scroll hdma table (item list)
 ItemBG1HScrollHDMATbl:
@@ -356,11 +379,35 @@ ItemBG1VScrollHDMATbl:
         hdma_word 30, 0
         hdma_end
 
+.endif
+
 ; ------------------------------------------------------------------------------
 
 ; bg3 vertical scroll hdma table (item list)
 
 ItemBG3VScrollHDMATbl:
+.if LANG_EN
+; ff6 advance: the list 40 lines up, the description (bg3 rows 6-9) in the
+; window at the bottom
+        hdma_word 43, 0
+        hdma_word 12, 56
+        hdma_word 12, 60
+        hdma_word 12, 64
+        hdma_word 12, 68
+        hdma_word 12, 72
+        hdma_word 12, 76
+        hdma_word 12, 80
+        hdma_word 12, 84
+        hdma_word 12, 88
+        hdma_word 12, 92
+        hdma_word 12, 96
+        hdma_word 12, 100
+        hdma_word 4, 100
+        hdma_word 12, -140              ; description line 1
+        hdma_word 12, -136              ; description line 2
+        hdma_word 1, 100
+        hdma_end
+.else
         hdma_word 47, 0
         hdma_word 12, 4
         hdma_word 12, 8
@@ -378,6 +425,7 @@ ItemBG3VScrollHDMATbl:
         hdma_word 12, 56
         hdma_word 12, 60
         hdma_end
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -389,9 +437,7 @@ DrawItemList:
 @7f8e:  phy
         jsr     DrawItemListRow
         inc     ze5
-.if !LANG_EN
-        inc     ze5
-.endif
+        inc     ze5                     ; ff6 advance: 2 columns in english too
         lda     ze6
         inc2
         and     #$1f
@@ -410,6 +456,62 @@ DrawItemList:
 
         array_label UPDATE_LIST_TEXT, LIST_TYPE::ITEM
         DrawItemListRow:
+
+.if LANG_EN
+
+; ff6 advance: two items per row as on the gba (and the japanese snes); the
+; name, then a colon and the quantity on fixed columns
+        ldx     #3
+        jsr     DrawItemListCol
+        inc     ze5
+        ldx     #17
+        jsr     DrawItemListCol
+        dec     ze5
+        rts
+
+; x = name column, $e5 = position in inventory, $e6 = vertical position
+DrawItemListCol:
+        phx
+        lda     ze6
+        inc
+        jsr     GetBG1TilemapPtr
+        longa
+        txa
+        sta     $7e9e89
+        shorta
+        clr_a
+        lda     ze5
+        tay
+        jsr     GetItemNameColor
+        jsr     LoadListItemName
+        lda     $7e9e98                 ; the colon ($ff: empty slot)
+        pha
+        lda     #0
+        sta     $7e9e98                 ; the name alone (it blanks its cells)
+        jsr     DrawPosTextBuf
+        clr_a
+        lda     ze5
+        tay
+        lda     $1969,y                 ; quantity
+        jsr     HexToDec3
+        pla
+        sta     zf7                     ; colon, quantity (at most 99)
+        sta     f:$7f0000+VWF_COLS      ; the colon is a column
+        cmp     #$ff
+        bne     :+
+        sta     zf9                     ; empty slot: no quantity
+:       plx
+        txa
+        clc
+        adc     #9                      ; colon 9 cells after the name
+        tax
+        lda     ze6
+        inc
+        jsr     GetBG1TilemapPtr
+        jmp     DrawNum3
+
+.else
+
 @7fa1:  clr_a
         lda     ze5                     ; position in inventory
         tay
@@ -439,18 +541,7 @@ DrawItemList:
         lda     ze5                     ; position in inventory
         tay
         jsr     LoadListItemName
-.if LANG_EN
-        lda     #COLON_CHAR             ; ff6 advance: the colon is a column
-        sta     f:$7f0000+VWF_COLS
-.endif
         jsr     DrawPosTextBuf
-
-.if LANG_EN
-
-        jmp     LoadItemSymbolName
-
-.else
-
         clr_a
         lda     ze5
         tay
@@ -477,7 +568,7 @@ DrawItemList:
         jsr     LoadListItemName
 ; fallthrough
 
-.endif
+.endif  ; LANG_EN
 
 ; ------------------------------------------------------------------------------
 
@@ -493,7 +584,7 @@ DrawPosTextBuf:
 
 ; ------------------------------------------------------------------------------
 
-.if LANG_EN
+.if 0  ; ff6 advance: no type column (gba layout)
 
 ; [ load item symbol name text ]
 
@@ -1090,6 +1181,9 @@ CountRareItems:
 ; [ draw item count ]
 
 DrawItemCount:
+.if LANG_EN
+        rts                             ; ff6 advance: no count (gba layout)
+.endif
 @837a:  lda     z64
         jsr     HexToDec3
         ldx_pos BG3A, {27, 9}
@@ -2103,7 +2197,12 @@ ItemTargetItemNameWindow:               window_pos BG2A, {1, 1}, {13, 2}
 .else
 ItemTargetItemNameWindow:               window_pos BG2A, {1, 1}, {8, 2}
 .endif
+.if LANG_EN
+; ff6 advance: rows 6-9 of bg3 (owned, quantity) show at the bottom (item_gba.asm)
+ItemTargetQtyWindow:                    window_pos BG2A, {1, 23}, {7, 3}
+.else
 ItemTargetQtyWindow:                    window_pos BG2A, {1, 5}, {7, 3}
+.endif
 
 ; ------------------------------------------------------------------------------
 
