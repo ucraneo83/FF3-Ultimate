@@ -469,6 +469,7 @@ VWF_LSEG        = $9ee6                 ; VwfLongName: the piece
 VWF_LENT        = $9ee8                 ; VwfLongName: the entry
 VWF_LC          = $9eea                 ; next string: cells it covers, 0: its length
 VWF_LB          = $9eec                 ; this string: cells it covers
+VWF_LCAP        = $9eee                 ; nonzero: a full name's widest (px)
 VWF_FIT         = $10                   ; positioned string prefix: VWF_FIT, cells
 ; config menu (menu/config_gba.asm), bytes
 CONFIG_HELP_ROW = $7f9ef8               ; help text group drawn
@@ -479,6 +480,9 @@ CONFIG_DIRTY_CNT = $7f9efc              ; frames left to send bg1 rows
 CONFIG_DIRTY_ROW = $7f9efd              ; first bg1 row to send
 CONFIG_DIRTY_N  = $7f9efe               ; bg1 rows to send
 VWF_SCR         = $9f00                 ; 2bpp tiles of one run (65 x 16 bytes)
+VWF_ALTDMA      = $a310                 ; nonzero: tilemap dma 1 and 2 on
+                                        ; alternate frames (until screen off)
+VWF_ALTM        = $a312                 ; this frame: 1: no dma 1, 2: no dma 2
 VWF_QBUF        = $a400                 ; nmi queue: vram, size, data
 VWF_QSIZE       = $1c00
 VWF_ON_MAGIC    = $5657

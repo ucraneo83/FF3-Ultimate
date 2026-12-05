@@ -754,7 +754,7 @@ CreateEquipPortraitTask:
 .if LANG_EN
         jsr     GetPortraitAnimDataPtr
         longa
-        lda     #$0030                  ; y position
+        lda     #$0034                  ; y position (gba layout)
         sta     near wTaskProp::PosY_H,x
         shorta
         jsr     InitAnimTask

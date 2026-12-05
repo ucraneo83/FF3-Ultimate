@@ -214,38 +214,38 @@ MENU_TEXT_INC = 1
 ; ------------------------------------------------------------------------------
 
 ; equip/relic menu text strings
-.define EQUIP_RHAND                     BG3A, {2, 7}, {"R-hand{0}"}
-.define EQUIP_LHAND                     BG3A, {2, 9}, {"L-hand{0}"}
-.define EQUIP_HEAD                      BG3A, {2, 11}, {"Head{0}"}
-.define EQUIP_BODY                      BG3A, {2, 13}, {"Body{0}"}
-.define EQUIP_RELIC1                    BG3A, {2, 11}, {"Relic{0}"}
-.define EQUIP_RELIC2                    BG3A, {2, 13}, {"Relic{0}"}
-.define EQUIP_BLANK_OPTIONS             BG3A, {2, 3}, {"                            {0}"}
-.define EQUIP_TITLE_EQUIP               BG3A, {24, 3}, {"EQUIP{0}"}
-.define EQUIP_TITLE_REMOVE              BG3A, {24, 3}, {"REMOVE{0}"}
-.define EQUIP_OPTION_EQUIP              BG3A, {2, 3}, {"EQUIP{0}"}
-.define EQUIP_OPTION_OPTIMUM            BG3A, {9, 3}, {"OPTIMUM{0}"}
-.define EQUIP_OPTION_REMOVE             BG3A, {18, 3}, {"RMOVE{0}"}
-.define EQUIP_OPTION_EMPTY              BG3A, {25, 3}, {"EMPTY{0}"}
-.define RELIC_OPTION_EQUIP              BG3A, {4, 3}, {"EQUIP{0}"}
-.define RELIC_OPTION_REMOVE             BG3A, {11, 3}, {"REMOVE{0}"}
+.define EQUIP_RHAND                     BG1B, {2, 7}, {"R-hand{0}"}
+.define EQUIP_LHAND                     BG1B, {2, 8}, {"L-hand{0}"}
+.define EQUIP_HEAD                      BG1B, {2, 9}, {"Head{0}"}
+.define EQUIP_BODY                      BG1B, {2, 10}, {"Body{0}"}
+.define EQUIP_RELIC1                    BG1B, {2, 7}, {"Relic{0}"}
+.define EQUIP_RELIC2                    BG1B, {2, 8}, {"Relic{0}"}
+.define EQUIP_BLANK_OPTIONS             BG1B, {2, 2}, {"                   {0}"}
+.define EQUIP_TITLE_EQUIP               BG3A, {25, 3}, {"EQUIP{0}"}
+.define EQUIP_TITLE_REMOVE              BG3A, {25, 3}, {"REMOVE{0}"}
+.define EQUIP_OPTION_EQUIP              BG1B, {4, 2}, {"EQUIP{0}"}
+.define EQUIP_OPTION_OPTIMUM            BG1B, {12, 2}, {"OPTIMUM{0}"}
+.define EQUIP_OPTION_REMOVE             BG1B, {4, 3}, {"RMOVE{0}"}
+.define EQUIP_OPTION_EMPTY              BG1B, {12, 3}, {"EMPTY{0}"}
+.define RELIC_OPTION_EQUIP              BG1B, {4, 2}, {"EQUIP{0}"}
+.define RELIC_OPTION_REMOVE             BG1B, {12, 2}, {"REMOVE{0}"}
 
-.define EQUIP_STRENGTH                  BG3A, {15, 17}, {"Vigor{0}"}
-.define EQUIP_SPEED                     BG3A, {15, 19}, {"Speed{0}"}
-.define EQUIP_STAMINA                   BG3A, {15, 21}, {"Stamina{0}"}
-.define EQUIP_MAG_PWR                   BG3A, {15, 23}, {"Mag.Pwr{0}"}
-.define EQUIP_ATTACK_PWR                BG3A, {15, 25}, {"Bat.Pwr{0}"}
-.define EQUIP_DEFENSE                   BG3A, {15, 27}, {"Defense{0}"}
-.define EQUIP_EVADE                     BG3A, {15, 29}, {"Evade %{0}"}
-.define EQUIP_MAG_DEF                   BG3A, {15, 31}, {"Mag.Def{0}"}
-.define EQUIP_MAG_EVADE                 BG3A, {15, 33}, {"MBlock%{0}"}
-.define EQUIP_ARROW(yy)                 BG3A, {26, yy}, {"{rightarrow}{0}"}
+.define EQUIP_STRENGTH                  BG3A, {16, 14}, {"Vigor{0}"}
+.define EQUIP_SPEED                     BG3A, {16, 15}, {"Speed{0}"}
+.define EQUIP_STAMINA                   BG3A, {16, 16}, {"Stamina{0}"}
+.define EQUIP_MAG_PWR                   BG3A, {16, 17}, {"Mag.Pwr{0}"}
+.define EQUIP_ATTACK_PWR                BG3A, {16, 18}, {"Bat.Pwr{0}"}
+.define EQUIP_DEFENSE                   BG3A, {16, 19}, {"Defense{0}"}
+.define EQUIP_EVADE                     BG3A, {16, 20}, {"Evade %{0}"}
+.define EQUIP_MAG_DEF                   BG3A, {16, 21}, {"Mag.Def{0}"}
+.define EQUIP_MAG_EVADE                 BG3A, {16, 22}, {"MBlock%{0}"}
+.define EQUIP_ARROW(yy)                 BG3A, {27, (yy-17)/2+14}, {"{rightarrow}{0}"}
 
-.define EQUIP_EMPTY_MSG                 BG3A, {13, 3}, {"Empty{0}"}
-.define EQUIP_OPTIMUM_MSG               BG3A, {12, 3}, {"Optimum{0}"}
-.define RELIC_EMPTY_MSG                 BG3A, {13, 5}, {"Empty{0}"}
-.define RELIC_OPTIMUM_MSG               BG3A, {12, 5}, {"Optimum{0}"}
-.define EQUIP_CHANGED_MSG               BG3A, {6, 7}, {"Equipment changed.{0}"}
+.define EQUIP_EMPTY_MSG                 BG1B, {4, 3}, {"Empty{0}"}  ; fit 17
+.define EQUIP_OPTIMUM_MSG               BG1B, {4, 3}, {"Optimum{0}"}  ; fit 17
+.define RELIC_EMPTY_MSG                 BG1B, {4, 3}, {"Empty{0}"}  ; fit 17
+.define RELIC_OPTIMUM_MSG               BG1B, {4, 3}, {"Optimum{0}"}  ; fit 17
+.define EQUIP_CHANGED_MSG               BG1B, {4, 2}, {"Equipment changed.{0}"}  ; fit 17
 
 ; these are unused in the English translation
 .define PARTY_EQUIP_SLOT1_RHAND         BG1A, {3, 4}, {j"みぎ{0}"}

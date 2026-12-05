@@ -39,14 +39,18 @@ InitEquipOptionCursor:
 ; ------------------------------------------------------------------------------
 
 EquipOptionCursorProp:
+.if LANG_EN
+        cursor_prop {0, 0}, {2, 2}, NO_XY_WRAP  ; ff6 advance: 2x2 (gba)
+.else
         cursor_prop {0, 0}, {4, 1}, NO_Y_WRAP
+.endif
 
 EquipOptionCursorPos:
 .if LANG_EN
-@8e64:  cursor_pos {0, 16}
-        cursor_pos {56, 16}
-        cursor_pos {128, 16}
-        cursor_pos {184, 16}
+@8e64:  cursor_pos {16, 12}
+        cursor_pos {80, 12}
+        cursor_pos {16, 20}
+        cursor_pos {80, 20}
 .else
         cursor_pos {16, 16}
         cursor_pos {56, 16}
@@ -67,6 +71,9 @@ LoadEquipSlotCursor:
 ; [ update cursor (equip/relic slot select) ]
 
 UpdateEquipSlotCursor:
+.if LANG_EN
+        jsl     EquipGbaDesc_ext        ; ff6 advance: the slot's item
+.endif
 @8e72:  jsr     MoveCursor
 
 InitEquipSlotCursor:
@@ -80,10 +87,10 @@ EquipSlotCursorProp:
 
 EquipSlotCursorPos:
 .if LANG_EN
-@8e80:  cursor_pos {0, 44}
-        cursor_pos {0, 56}
-        cursor_pos {0, 68}
-        cursor_pos {0, 80}
+@8e80:  cursor_pos {72, 52}
+        cursor_pos {72, 60}
+        cursor_pos {72, 68}
+        cursor_pos {72, 76}
 .else
         cursor_pos {56, 44}
         cursor_pos {56, 56}
@@ -135,6 +142,11 @@ EquipListCursorProp:
         cursor_prop {0, 0}, {1, 9}, NO_XY_WRAP
 
 EquipListCursorPos:
+.if LANG_EN
+        .repeat 9, i
+        cursor_pos {0, 108 + i * 8}
+        .endrep
+.else
 @8eab:  cursor_pos {0, 104}
         cursor_pos {0, 116}
         cursor_pos {0, 128}
@@ -144,6 +156,7 @@ EquipListCursorPos:
         cursor_pos {0, 176}
         cursor_pos {0, 188}
         cursor_pos {0, 200}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -171,8 +184,8 @@ RelicOptionCursorProp:
 
 RelicOptionCursorPos:
 .if LANG_EN
-@8ed1:  cursor_pos {16, 16}
-        cursor_pos {72, 16}
+@8ed1:  cursor_pos {16, 12}
+        cursor_pos {80, 12}
 .else
         cursor_pos {16, 16}
         cursor_pos {56, 16}
@@ -191,6 +204,9 @@ LoadRelicSlotCursor:
 ; [ update cursor for relic slot select ]
 
 UpdateRelicSlotCursor:
+.if LANG_EN
+        jsl     EquipGbaDesc_ext        ; ff6 advance: the slot's relic
+.endif
 @8edb:  jsr     MoveCursor
 
 InitRelicSlotCursor:
@@ -204,8 +220,8 @@ RelicSlotCursorProp:
 
 RelicSlotCursorPos:
 .if LANG_EN
-@8ee9:  cursor_pos {0, 68}
-        cursor_pos {0, 80}
+@8ee9:  cursor_pos {72, 52}
+        cursor_pos {72, 60}
 .else
         cursor_pos {56, 68}
         cursor_pos {56, 80}
@@ -468,7 +484,11 @@ PartyEquipWindow:                       window_pos BG2A, {1, 1}, {28, 24}
 DrawEquipMenu:
 @9032:  jsr     DrawEquipRelicCommon
         jsr     _c3911b
+.if LANG_EN
+        lda     #BG1_TEXT_COLOR::TEAL
+.else
         lda     #BG3_TEXT_COLOR::TEAL
+.endif
         sta     zTextColor
         ldx     #near EquipSlotTextList
         ldy     #sizeof_EquipSlotTextList
@@ -513,13 +533,19 @@ DrawRelicMenu:
         lda     $0024,y
         sta     zb1
         jsr     _c39131
+.if LANG_EN
+        lda     #BG1_TEXT_COLOR::TEAL
+.else
         lda     #BG3_TEXT_COLOR::TEAL
+.endif
         sta     zTextColor
         ldx     #near RelicSlotTextList
         ldy     #sizeof_RelicSlotTextList
         jsr     DrawPosKanaList
         jsr     DrawRelicOptions
-        jsr     _c3a6ab
+.if !LANG_EN
+        jsr     _c3a6ab                 ; ff6 advance: the description at the bottom
+.endif
         jmp     TfrBG3ScreenAB
 
 ; ------------------------------------------------------------------------------
@@ -529,9 +555,16 @@ DrawRelicMenu:
 DrawEquipRelicCommon:
 @9093:  jsr     UpdateEquipStats
         longa
+.if LANG_EN
+        lda     #0                      ; ff6 advance: bg1 a, cleared
+.else
         lda     #$0100
+.endif
         sta     $7e9bd0
         shorta
+.if LANG_EN
+        jsr     ClearBG1ScreenA
+.endif
         lda     #$01
         sta     hBG1SC
         lda     #$42
@@ -558,7 +591,11 @@ DrawEquipRelicCommon:
         jsr     TfrBG1ScreenBC
         jsr     ClearBG3ScreenA
         jsr     ClearBG3ScreenB
+.if LANG_EN
+        jsl     EquipGbaInit_ext        ; ff6 advance: L/R icons (no name, gba)
+.else
         jsr     DrawEquipCharName
+.endif
         jsr     CreateEquipPortraitTask
         lda     #BG3_TEXT_COLOR::TEAL
         sta     zTextColor
@@ -625,41 +662,77 @@ _c3913e:
         jsr     _c391c4
         lda     $3006
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 14}
+.else
         ldx_pos BG3A, {23, 17}
+.endif
         jsr     DrawNum3
         lda     $3004
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 15}
+.else
         ldx_pos BG3A, {23, 19}
+.endif
         jsr     DrawNum3
         lda     $3002
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 16}
+.else
         ldx_pos BG3A, {23, 21}
+.endif
         jsr     DrawNum3
         lda     $3000
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 17}
+.else
         ldx_pos BG3A, {23, 23}
+.endif
         jsr     DrawNum3
         jsr     CalcOldAttackPower
         ldx     zf1
         stx     zf3
         jsr     HexToDec5
+.if LANG_EN
+        ldx_pos BG3A, {24, 18}
+.else
         ldx_pos BG3A, {23, 25}
+.endif
         jsr     Draw16BitNum
         lda     $301a
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 19}
+.else
         ldx_pos BG3A, {23, 27}
+.endif
         jsr     DrawNum3
         lda     $3008
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 20}
+.else
         ldx_pos BG3A, {23, 29}
+.endif
         jsr     DrawNum3
         lda     $301b
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 21}
+.else
         ldx_pos BG3A, {23, 31}
+.endif
         jsr     DrawNum3
         lda     $300a
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {24, 22}
+.else
         ldx_pos BG3B, {23, 1}
+.endif
         jsr     DrawNum3
         plb
         rts
@@ -822,58 +895,97 @@ _c39233:
         jsr     UpdateEquipStatColors
         lda     $11a6       ; vigor
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 14}
+.else
         ldx_pos BG3A, {27, 17}
+.endif
         lda     wStatTextColor::Strength
         sta     zTextColor
         jsr     DrawNum3
         lda     $11a4
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 15}
+.else
         ldx_pos BG3A, {27, 19}
+.endif
         lda     wStatTextColor::Speed
         sta     zTextColor
         jsr     DrawNum3
         lda     $11a2
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 16}
+.else
         ldx_pos BG3A, {27, 21}
+.endif
         lda     wStatTextColor::Stamina
         sta     zTextColor
         jsr     DrawNum3
         lda     $11a0
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 17}
+.else
         ldx_pos BG3A, {27, 23}
+.endif
         lda     wStatTextColor::MagPwr
         sta     zTextColor
         jsr     DrawNum3
         jsr     CalcNewAttackPower
         jsr     HexToDec5
+.if LANG_EN
+        ldx_pos BG3A, {28, 18}
+.else
         ldx_pos BG3A, {27, 25}
+.endif
         lda     wStatTextColor::BatPwr
         sta     zTextColor
         jsr     Draw16BitNum
         lda     $11ba
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 19}
+.else
         ldx_pos BG3A, {27, 27}
+.endif
         lda     wStatTextColor::Defense
         sta     zTextColor
         jsr     DrawNum3
         lda     $11a8
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 20}
+.else
         ldx_pos BG3A, {27, 29}
+.endif
         lda     wStatTextColor::Evade
         sta     zTextColor
         jsr     DrawNum3
         lda     $11bb
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 21}
+.else
         ldx_pos BG3A, {27, 31}
+.endif
         lda     wStatTextColor::MagDef
         sta     zTextColor
         jsr     DrawNum3
         lda     $11aa
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 22}
+.else
         ldx_pos BG3B, {27, 1}
+.endif
         lda     wStatTextColor::MBlock
         sta     zTextColor
         jsr     DrawNum3
+.if LANG_EN
+        jsl     EquipGbaArrows_ext      ; ff6 advance: arrows with them only
+.endif
         ply
         pla                             ; restore the 9th bit
         sta     ITEM_HI_CUR
@@ -999,14 +1111,11 @@ CalcOldAttackPower:
 
 ; [ draw character name for equipment menus ]
 
+.if !LANG_EN
 DrawEquipCharName:
 @93e5:  jsr     GetSelCharPropPtr
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
-.if LANG_EN
-        ldy_pos BG3A, {23, 13}
-        jmp     DrawCharName
-.else
         ldy_pos BG3A, {19, 10}
         jsr     DrawCharName
         ldy_pos BG3A, {19, 12}
@@ -1033,7 +1142,7 @@ GetSelCharPropPtr:
 _c393fc:
 @93fc:  jsr     _c3941d
 .if LANG_EN
-        ldx_pos BG3A, {9, 7}
+        ldx_pos BG1B, {11, 7}
 .else
         ldx_pos BG3A, {9, 6}
 .endif
@@ -1044,7 +1153,7 @@ _c393fc:
         jsr     DrawPosTextBuf
         jsr     _c3941d
 .if LANG_EN
-        ldx_pos BG3A, {9, 9}
+        ldx_pos BG1B, {11, 8}
 .else
         ldx_pos BG3A, {9, 8}
 .endif
@@ -1076,7 +1185,7 @@ _c3941d:
 
 _c39435:
 .if LANG_EN
-@9435:  ldx_pos BG3A, {9, 11}
+@9435:  ldx_pos BG1B, {11, 9}
 .else
         ldx_pos BG3A, {9, 10}
 .endif
@@ -1092,7 +1201,7 @@ _c39435:
 
 _c39443:
 .if LANG_EN
-@9443:  ldx_pos BG3A, {9, 13}
+@9443:  ldx_pos BG1B, {11, 10}
 .else
         ldx_pos BG3A, {9, 12}
 .endif
@@ -1108,7 +1217,7 @@ _c39443:
 
 _c39451:
 .if LANG_EN
-@9451:  ldx_pos BG3A, {9, 11}
+@9451:  ldx_pos BG1B, {11, 7}
 .else
         ldx_pos BG3A, {9, 10}
 .endif
@@ -1124,7 +1233,7 @@ _c39451:
 
 _c3945f:
 .if LANG_EN
-@945f:  ldx_pos BG3A, {9, 13}
+@945f:  ldx_pos BG1B, {11, 8}
 .else
         ldx_pos BG3A, {9, 12}
 .endif
@@ -1162,14 +1271,21 @@ _c39479:
 ; current equipped items window
 ; equip title window
 
+.if LANG_EN
+; ff6 advance: the gba layout, all in bg2 a (list, slots, options, stats,
+; description, title)
+EquipBtmWindow1:                        window_pos BG2A, {0, 13}, {13, 9}
+EquipTopWindow1:                        window_pos BG2A, {0, 5}, {30, 6}
+EquipOptionsWindow:                     window_pos BG2A, {0, 1}, {20, 2}
+EquipBtmWindow2:                        window_pos BG2A, {15, 13}, {15, 9}
+EquipTopWindow2:                        window_pos BG2A, {0, 24}, {30, 1}
+EquipTitleWindow:                       window_pos BG2A, {22, 1}, {8, 2}
+.else
 EquipBtmWindow1:                        window_pos BG2A, {1, 12}, {28, 13}
 EquipTopWindow1:                        window_pos BG2A, {1, 3}, {28, 7}
 EquipOptionsWindow:                     window_pos BG2A, {1, 1}, {28, 2}
 EquipBtmWindow2:                        window_pos BG2B, {1, 12}, {28, 13}
 EquipTopWindow2:                        window_pos BG2B, {1, 3}, {28, 7}
-.if LANG_EN
-EquipTitleWindow:                       window_pos BG2B, {23, 1}, {6, 2}
-.else
 EquipTitleWindow:                       window_pos BG2B, {24, 1}, {5, 2}
 .endif
 
@@ -1199,15 +1315,20 @@ InitPartyEquipScrollHDMA:
 ; [ init BG scroll HDMA for equip/relic menu ]
 
 InitEquipScrollHDMA:
+.if LANG_EN
+        EquipBG3VTbl := EquipGbaBG3VTbl ; ff6 advance: 8-pixel rows
+.else
+        EquipBG3VTbl := _c395d8
+.endif
 @94b6:  lda     #$02
         sta     hDMA5::CTRL
         lda     #<hBG3VOFS
         sta     hDMA5::HREG
-        ldy     #near _c395d8
+        ldy     #.loword(EquipBG3VTbl)
         sty     hDMA5::ADDR
-        lda     #^_c395d8
+        lda     #^EquipBG3VTbl
         sta     hDMA5::ADDR_B
-        lda     #^_c395d8
+        lda     #^EquipBG3VTbl
         sta     hDMA5::HDMA_B
         lda     #BIT_5
         tsb     zEnableHDMA
@@ -1277,16 +1398,40 @@ LoadEquipBG1VScrollHDMATbl:
 ; ------------------------------------------------------------------------------
 
 _c39564:
+.if LANG_EN
+; ff6 advance: rows 0-13 bg1 b, the list (rows 14-22) bg1 a, then bg1 b
+        hdma_word 63, $0100
+        hdma_word 49, $0100
+        hdma_word 72, $0000
+        hdma_word 30, $0100
+.else
         hdma_word 39, $0100
         hdma_word 60, $0100
         hdma_word 108, $0000
         hdma_word 30, $0100
+.endif
         hdma_end
         calc_size _c39564
 
 ; ------------------------------------------------------------------------------
 
 _c39571:
+.if LANG_EN
+; ff6 advance: rows 0-13 as they are; list row r (rows 14-22, 8 lines in
+; 3 entries: TextScrollTask) shows bg1 row 2r+1; rows 23-27 bg1 rows 12-16
+; (the description in bg1 b row 14, at row 25)
+        .repeat 5
+        hdma_word 20, 0
+        .endrep
+        hdma_word 12, 0
+        .repeat 9, r
+        hdma_word 3, 8 * r - 104
+        hdma_word 3, 8 * r - 104
+        hdma_word 2, 8 * r - 104
+        .endrep
+        hdma_word 30, -88               ; count $1e: TextScrollTask stops
+        hdma_end
+.else
         hdma_word 63, 0
         hdma_word 12, 4
         hdma_word 12, 8
@@ -1322,6 +1467,7 @@ _c39571:
         hdma_word 4, -64
         hdma_word 30, 16
         hdma_end
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1351,6 +1497,9 @@ _c395d8:
 
 _c3960c:
 @960c:  jsr     ClearEquipOptionText
+.if LANG_EN
+        jsl     EquipGbaDesc_ext        ; ff6 advance: title, no description
+.endif
         ldy     zZero
         sty     zBG2HScroll
         rts
@@ -1360,8 +1509,12 @@ _c3960c:
 ; [  ]
 
 _c39614:
+.if LANG_EN
+        ldy     zZero                   ; ff6 advance: options stay, one bg2
+.else
 @9614:  jsr     ClearEquipOptionText
         ldy     #$0100
+.endif
         sty     zBG2HScroll
         lda     #BG3_TEXT_COLOR::TEAL
         sta     zTextColor
@@ -1893,9 +2046,16 @@ GetBest2Hand:
         jsr     PlayCancelSfx
 @994d:  jsr     _c39c87
         longa
+.if LANG_EN
+        lda     #0                      ; ff6 advance: bg1 a, cleared
+.else
         lda     #$0100
+.endif
         sta     $7e9bd0
         shorta
+.if LANG_EN
+        jsr     ClearBG1ScreenA
+.endif
         lda     #$c1
         trb     z46
         jsr     LoadEquipSlotCursor
@@ -1913,6 +2073,14 @@ GetBest2Hand:
 
 ; [ draw "r-hand" & "l-hand" text ]
 
+.if LANG_EN
+EQUIP_LABEL_TEAL = BG1_TEXT_COLOR::TEAL ; ff6 advance: labels in bg1 b
+EQUIP_LABEL_GRAY = BG1_TEXT_COLOR::GRAY
+.else
+EQUIP_LABEL_TEAL = BG3_TEXT_COLOR::TEAL
+EQUIP_LABEL_GRAY = BG3_TEXT_COLOR::GRAY
+.endif
+
 _c39975:
 @9975:  lda     $11d8       ; gauntlet effect
         and     #$08
@@ -1927,7 +2095,7 @@ _c39975:
         bra     @998f
 
 ; draw both hands with teal text
-@998f:  lda     #BG3_TEXT_COLOR::TEAL
+@998f:  lda     #EQUIP_LABEL_TEAL
         sta     zTextColor
         jsr     @9998
         bra     @999f
@@ -1954,10 +2122,10 @@ _c39975:
         lda     f:ItemProp+19,x   ; weapon effects
         and     #$40
         beq     @998f       ; branch if not 2-handed
-        lda     #BG3_TEXT_COLOR::GRAY
+        lda     #EQUIP_LABEL_GRAY
         sta     zTextColor
         jsr     @9998       ; draw "r-hand" text
-        lda     #BG3_TEXT_COLOR::TEAL
+        lda     #EQUIP_LABEL_TEAL
         sta     zTextColor
         bra     @999f       ; draw "l-hand" text
 
@@ -1969,10 +2137,10 @@ _c39975:
         lda     f:ItemProp+19,x
         and     #$40
         beq     @998f
-        lda     #BG3_TEXT_COLOR::TEAL
+        lda     #EQUIP_LABEL_TEAL
         sta     zTextColor
         jsr     @9998       ; draw "r-hand" text
-        lda     #BG3_TEXT_COLOR::GRAY
+        lda     #EQUIP_LABEL_GRAY
         sta     zTextColor
         bra     @999f       ; draw "l-hand" text
 
@@ -2130,6 +2298,9 @@ CheckCanEquipItem:
 ; [  ]
 
 _c39ad3:
+.if LANG_EN
+        jsl     EquipGbaDesc_ext        ; ff6 advance: the list's item
+.endif
 @9ad3:  lda     $7e9d89
         cmp     #$0a
         jcc     UpdateEquipShortListCursor
@@ -2170,9 +2341,17 @@ _c39b0d:
 @9b0d:  stz     z4a
         jsr     CreateScrollArrowTask2
         longa
+.if LANG_EN
+        lda     #$0070                  ; ff6 advance: list window border
+        sta     wTaskProp::PosX_H,x
+        lda     #$006c                  ; rows 14-22 (8 pixels)
+        sta     wTaskProp::SpeedX_H,x
+        lda     #$4000
+.else
         lda     #$0060
         sta     wTaskProp::SpeedX_H,x
         lda     #$6000
+.endif
         sta     hWRDIVL
         shorta
         lda     $7e9d89
@@ -2368,6 +2547,10 @@ CharEquipMaskTbl:
 ; [ clear modified stats text ]
 
 _c39c87:
+.if LANG_EN
+        jsl     EquipGbaClearNew_ext    ; ff6 advance: rows 14-22, arrows too
+        rts
+.else
 @9c87:  clr_ax
         ldy     #$0009      ; clear 9 lines
         longa
@@ -2385,6 +2568,7 @@ _c39c87:
         bne     @9c8e
         shorta
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2462,7 +2646,12 @@ DrawEquipItemListRow:
         lda     ze5
         tay
         jsr     LoadEquipListItemName
+.if LANG_EN
+        jsl     EquipGbaListRow_ext     ; ff6 advance: and the quantity (gba)
+        rts
+.else
         jmp     DrawPosTextBuf
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2710,6 +2899,9 @@ _c39e0f:
 
 ; [  ]
 
+.if LANG_EN
+_c39e14 := _c39e0f                      ; ff6 advance: no big text
+.else
 _c39e14:
 @9e14:  jsr     _c39e37
         lda     rGameTimeFrames
@@ -2717,6 +2909,7 @@ _c39e14:
         beq     @9e20
         bra     _c39e23
 @9e20:  jmp     TfrBigTextGfx
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2729,7 +2922,11 @@ _c39e23:
         sty     zDMA2Src
         lda     #^wBG3Tiles::ScreenA
         sta     zDMA2Src_B
+.if LANG_EN
+        ldy     #$05c0                  ; ff6 advance: rows 0-22
+.else
         ldy     #$0880
+.endif
         sty     zDMA2Size
         rts
 
@@ -2744,7 +2941,11 @@ _c39e37:
         sty     zDMA1Src
         lda     #$7e
         sta     zDMA1Src_B
+.if LANG_EN
+        ldy     #$0bc0                  ; ff6 advance: and bg1 b rows 0-14
+.else
         ldy     #$0800
+.endif
         sty     zDMA1Size
         rts
 
@@ -2768,7 +2969,9 @@ _c39e50:
         lda     #$10
         tsb     z45
         stz     z99
-        jsr     InitBigText
+.if !LANG_EN
+        jsr     InitBigText             ; ff6 advance: description in bg1 b
+.endif
         jsr     InitEquipScrollHDMA
         jsr     LoadRelicOptionCursor
         jsr     InitRelicOptionCursor
@@ -3173,9 +3376,16 @@ _c3a051:
         tsb     z45
         jsr     _c39c87
         longa
+.if LANG_EN
+        lda     #0                      ; ff6 advance: bg1 a, cleared
+.else
         lda     #$0100
+.endif
         sta     $7e9bd0
         shorta
+.if LANG_EN
+        jsr     ClearBG1ScreenA
+.endif
         lda     #$c1
         trb     z46
         jsr     LoadRelicSlotCursor
@@ -3444,6 +3654,7 @@ EquipStatTextList1:
         .addr   EquipMagPwrText
         .addr   EquipEvadeText
         .addr   EquipMagEvadeText
+.if !LANG_EN
         .addr   EquipArrow1Text
         .addr   EquipArrow2Text
         .addr   EquipArrow3Text
@@ -3453,6 +3664,7 @@ EquipStatTextList1:
         .addr   EquipArrow7Text
         .addr   EquipArrow8Text
         .addr   EquipArrow9Text
+.endif
         calc_size EquipStatTextList1
 
 ; these have dakuten in the japanese version (draw with DrawPosKanaList)
@@ -3469,6 +3681,7 @@ EquipMagPwrText:                        pos_text EQUIP_MAG_PWR
 EquipEvadeText:                         pos_text EQUIP_EVADE
 EquipMagEvadeText:                      pos_text EQUIP_MAG_EVADE
 
+.if !LANG_EN
 EquipArrow1Text:                        pos_text EQUIP_ARROW 17
 EquipArrow2Text:                        pos_text EQUIP_ARROW 19
 EquipArrow3Text:                        pos_text EQUIP_ARROW 21
@@ -3478,6 +3691,7 @@ EquipArrow6Text:                        pos_text EQUIP_ARROW 29
 EquipArrow7Text:                        pos_text EQUIP_ARROW 25
 EquipArrow8Text:                        pos_text EQUIP_ARROW 31
 EquipArrow9Text:                        pos_text EQUIP_ARROW 33
+.endif
 
 EquipSpeedText:                         pos_text EQUIP_SPEED
 EquipAttackPwrText:                     pos_text EQUIP_ATTACK_PWR

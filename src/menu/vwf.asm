@@ -728,7 +728,12 @@ Pass3:  stz     VWF_K
         asl
         dec                             ; a pixel apart
         sta     VWF_T3
-        ldx     VWF_T2
+        lda     VWF_LCAP                ; a cap (equip list: before the colon)
+        beq     :+
+        cmp     VWF_T3
+        bcs     :+
+        sta     VWF_T3
+:       ldx     VWF_T2
         lda     f:VwfLong+6,x           ; full width
         and     #$00ff
         cmp     VWF_T3
@@ -1552,7 +1557,14 @@ Pass3:  stz     VWF_K
         plb
         plb
         stz     VWF_SKIP
-        lda     VWF_ON
+        stz     VWF_ALTM
+        lda     VWF_ALTDMA              ; one tilemap per frame (equip menu:
+        beq     :+                      ; both are too much for one vblank)
+        lda     z:zFrameCounter
+        and     #1
+        inc
+        sta     VWF_ALTM
+:       lda     VWF_ON
         cmp     #VWF_ON_MAGIC
         bne     @Exit
         lda     VWF_QHEAD
@@ -1570,6 +1582,9 @@ Pass3:  stz     VWF_K
         lda     #$0420                  ; and the palette
         sta     VWF_T0
 :       stz     VWF_T1                  ; tilemap bytes
+        lda     VWF_ALTM
+        lsr
+        bcs     @Dma2                   ; not this frame
         lda     z:zDMA1Dest
         jsr     VwfIsMap
         lda     z:zDMA1Size
@@ -1581,7 +1596,10 @@ Pass3:  stz     VWF_K
 @Map1:  sta     VWF_T1
         lda     #1
         tsb     VWF_MAPS
-@Dma2:  lda     z:zDMA2Dest
+@Dma2:  lda     VWF_ALTM
+        and     #2
+        bne     @Budget                 ; not this frame
+        lda     z:zDMA2Dest
         beq     @Budget
         jsr     VwfIsMap
         lda     z:zDMA2Size
@@ -1632,6 +1650,7 @@ Pass3:  stz     VWF_K
         stz     VWF_QTAIL
         stz     VWF_SKIPPED
 @Done:  lda     VWF_SKIP
+        ora     VWF_ALTM
         plb
         plp
         rtl
@@ -1652,6 +1671,7 @@ Pass3:  stz     VWF_K
         pea     $7f7f
         plb
         plb
+        stz     VWF_ALTDMA              ; a new screen
         lda     VWF_ON
         cmp     #VWF_ON_MAGIC
         bne     @Done
@@ -1772,6 +1792,7 @@ Pass3:  stz     VWF_K
         stz     VWF_QTAIL
         stz     VWF_COLS
         stz     VWF_BEST
+        stz     VWF_LCAP
         sep     #$20
         .a8
         lda     #1
