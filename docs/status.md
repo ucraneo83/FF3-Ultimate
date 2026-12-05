@@ -210,7 +210,17 @@ Branch `advance`. `main` stays vanilla.
   and error messages, status screen and back, list swaps, placing a
   character and leaving; regression set, release build. Not tested: story
   events, real hardware.
-- **Next:** M4 regression.
+- **Menu regression against the GBA captures (M4, 2aa4c1b):** 19 screen pairs
+  compared. Fixed: Espers (name top left, no esper-slot cursor), item and
+  magic target (teal title and "Stocked", portraits at the main menu
+  positions), Config (narrower help window, A Confirm / B Back window).
+  Kept on purpose: SNES big-font descriptions (until the script import),
+  A/B written as letters, more list rows than the GBA, title menu on plain
+  navy, no Quicksave, bestiary and music player screens of their own,
+  battle menus untouched. Regression set and release build pass. Not
+  tested: Config controller sub-menu capture, real hardware.
+- **Next:** import of the whole GBA script (dialogue, battle text,
+  descriptions).
 
 ## Missing
 | Area | What is left |
