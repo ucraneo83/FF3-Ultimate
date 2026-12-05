@@ -38,6 +38,9 @@
         jsr     InitShopOptionCursor
         jsr     CreateCursorTask
         jsr     DrawShopMenu
+.if LANG_EN
+        jsl     ShopInitGfx_ext         ; ff6 advance: heart, d-pad, palettes
+.endif
         jsr     InitItemBGScrollHDMA
         jsr     InitShopScrollHDMA
         lda     #MENU_STATE::SHOP_OPTIONS
@@ -270,14 +273,22 @@ _c3b5b7:
 ; [ menu state $29: sell (item select) ]
 
         array_label MENU_STATE, MENU_STATE::SHOP_SELL_SELECT
+.if LANG_EN
+        lda     #$30                    ; ff6 advance: show the description
+        trb     z45
+.else
 @b616:  lda     #$10
         tsb     z45
+.endif
         clr_a
         sta     zListType
         jsr     InitDMA1BG1ScreenA
         jsr     ScrollListPage
         bcs     @b675
         jsr     UpdateItemListCursor
+.if LANG_EN
+        jsr     _c3b4f8                 ; description of the selected item
+.endif
         lda     zNewCtrlState_H
         bit     #>JOY_B
         beq     @b634       ; branch if b button is not pressed
@@ -374,8 +385,12 @@ _c3b5b7:
         stx     zBG2HScroll
         stx     zBG2VScroll
         jsr     _c3b95a
+.if LANG_EN
+        jsr     ShopDrawOptions         ; ff6 advance: buy, sell over exit
+.else
         ldy     #near ShopOptionsText
         jsr     DrawPosKana
+.endif
         jmp     _c3b7cf
 @b6fb:  lda     zNewCtrlState_L
         bit     #JOY_A
@@ -454,8 +469,12 @@ _c3b760:
         jsr     WaitVblank
         jsr     InitDMA1BG3ScreenA
         jsr     _c3b95a
+.if LANG_EN
+        jsr     ShopDrawOptions         ; ff6 advance: buy, sell over exit
+.else
         ldy     #near ShopOptionsText
         jsr     DrawPosKana
+.endif
         ldy     #near ShopGreetingMsgText
         jsr     DrawPosKana
         ldy     zZero
@@ -532,10 +551,20 @@ SelectShopOptionTbl:
 ::_c3b7cf:
 @b7cf:  jsr     _c3bc02
 _b7d2:  jsr     _c3b95a
+.if LANG_EN
+        jsr     ShopDrawOptions         ; ff6 advance: buy, sell over exit
+.else
         ldy     #near ShopOptionsText
         jsr     DrawPosKana
+.endif
         ldy     #near ShopSellMsgText
         jsr     DrawPosKana
+.if LANG_EN
+        jsr     ClearBigTextBuf         ; ff6 advance: description at the
+        jsr     _c3a6f4                 ; bottom (ShopScrollHDMATblA)
+        lda     #$10                    ; restart the description task
+        tsb     z45
+.endif
         lda     #MENU_STATE::SHOP_SELL_SELECT
         sta     zMenuState
         rts
@@ -643,7 +672,11 @@ LoadShopOptionCursor:
 ; [ update cursor for menu state $25 ]
 
 UpdateShopOptionCursor:
+.if LANG_EN
+        jsr     ShopOptionKeys          ; ff6 advance: sell over exit
+.else
 @b88c:  jsr     MoveCursor
+.endif
 
 InitShopOptionCursor:
 @b88f:  ldy     #near ShopOptionCursorPos
@@ -658,9 +691,9 @@ ShopOptionCursorProp:
 ; cursor positions for menu state $25
 ShopOptionCursorPos:
 .if LANG_EN
-@b89a:  cursor_pos {8, 52}
-        cursor_pos {48, 52}
-        cursor_pos {96, 52}
+        cursor_pos {8, 48}              ; ff6 advance: gba layout
+        cursor_pos {96, 48}
+        cursor_pos {96, 56}
 .else
         cursor_pos {8, 52}
         cursor_pos {40, 52}
@@ -741,6 +774,10 @@ DrawShopMenu:
 .if LANG_EN
         ldy     #near ShopBuyListWindow
         jsr     DrawWindow
+        ldy     #near ShopBuyInfoWindow
+        jsr     DrawWindow
+        ldy     #near ShopSellDescWindow
+        jsr     DrawWindow
         ldy     #near ShopQtyTitleWindow
         jsr     DrawWindow
 .else
@@ -767,8 +804,12 @@ DrawShopMenu:
         jsr     TfrBG1ScreenAB
         jsr     TfrBG1ScreenCD
         jsr     _c3b95a
+.if LANG_EN
+        jsr     ShopDrawOptions         ; ff6 advance: buy, sell over exit
+.else
         ldy     #near ShopOptionsText
         jsr     DrawPosKana
+.endif
         ldy     #near ShopGreetingMsgText
         jsr     DrawPosKana
         jsr     InitBigText
@@ -790,6 +831,100 @@ _c3b94e:
 ; [  ]
 
 _c3b95a:
+.if LANG_EN
+        jsr     ShopTopText             ; ff6 advance: options / sell screen
+        ldy     #near ShopScrollHDMATblA
+        sty     hDMA5::ADDR
+        jsr     _c3c2f7
+        ldy     #near ShopGilText1
+        jsr     DrawPosKana
+        jsr     ShopLoadGil
+        ldx_pos BG3A, {23, 6}
+        jmp     DrawNum7
+
+; buy / quantity: the gil in the window on the right
+ShopTopB:
+        jsr     ShopTopText
+        ldy     #near ShopScrollHDMATbl
+        sty     hDMA5::ADDR
+        jsr     _c3c2f7
+        ldy     #near ShopGilText3
+        jsr     DrawPosKana
+        jsr     ShopLoadGil
+        ldx_pos BG3A, {23, 7}
+        jmp     DrawNum7
+
+ShopTopText:
+        jsr     ClearBG3ScreenA
+        jsr     ClearBG3ScreenB
+        jsr     ClearBG3ScreenC
+        jmp     DrawShopTypeText
+
+ShopLoadGil:
+        jsr     _c3c2f2
+        ldy     $1860
+        sty     zf1
+        lda     $1862
+        sta     zf3
+        jmp     HexToDec8
+
+; options: buy; sell over exit
+ShopDrawOptions:
+        ldy     #near ShopOptBuyText
+        jsr     DrawPosKana
+        ldy     #near ShopOptSellText
+        jsr     DrawPosKana
+        ldy     #near ShopOptExitText
+        jmp     DrawPosKana
+
+; options cursor: right buy -> sell, left -> buy, up / down sell <-> exit
+ShopOptionKeys:
+        lda     zNewCtrlState_H
+        bit     #>JOY_RIGHT
+        beq     :+
+        lda     z4d
+        bne     @Done
+        inc     z4d
+        jmp     PlayMoveSfx
+:       bit     #>JOY_LEFT
+        beq     :+
+        lda     z4d
+        beq     @Done
+        stz     z4d
+        jmp     PlayMoveSfx
+:       bit     #>(JOY_UP | JOY_DOWN)
+        beq     @Done
+        lda     z4d
+        beq     @Done
+        eor     #$03
+        sta     z4d
+        jmp     PlayMoveSfx
+@Done:  rts
+
+; quantity: d-pad and steps, ':' before the count (no attack / defense)
+ShopDrawHints:
+        jsr     _c3c2f7
+        ldy     #near ShopHintUpText
+        jsr     DrawPosKana
+        ldy     #near ShopHintRightText
+        jsr     DrawPosKana
+        ldy     #near ShopHintDownText
+        jsr     DrawPosKana
+        ldy     #near ShopHintLeftText
+        jsr     DrawPosKana
+        jsr     _c3c2f2
+        longa
+        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | SHOP_DPAD_TILE
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 2 * 2 + 11 * 64)
+        inc
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 3 * 2 + 11 * 64)
+        inc
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 2 * 2 + 12 * 64)
+        inc
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 3 * 2 + 12 * 64)
+        shorta
+        rts
+.else
 @b95a:  jsr     ClearBG3ScreenA
         jsr     ClearBG3ScreenB
         jsr     ClearBG3ScreenC
@@ -806,13 +941,18 @@ _c3b95a:
         ldx_pos BG3A, {21, 7}
         jsr     DrawNum7
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [  ]
 
 _c3b986:
+.if LANG_EN
+        jsr     ShopTopB
+.else
 @b986:  jsr     _c3b95a
+.endif
         ldy     #near ShopBuyMsgText
         jsr     DrawPosKana
         jsr     _c3c2e1
@@ -847,13 +987,23 @@ _c3b986:
         lda     $7e9e89
         clc
 .if LANG_EN
-        adc     #$001a
+        adc     #$0018                  ; ff6 advance: price in columns 14-18
 .else
         adc     #$0056
 .endif
         tax
         shorta
         jsr     DrawNum5
+.if LANG_EN
+        longa
+        lda     $7e9e89
+        clc
+        adc     #11 * 2                 ; ':' in column 13
+        tax
+        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | $c1
+        sta     f:$7e0000,x
+        shorta
+.endif
         inc     ze6
 @b9e4:  ldy     zf1
         iny
@@ -1030,7 +1180,11 @@ AdjustShopPriceTbl:
 
 _c3baa5:
 @baa5:  jsr     InitDMA1BG3ScreenA
+.if LANG_EN
+        jsr     ShopTopB
+.else
         jsr     _c3b95a
+.endif
         jsr     _c3c2e1
         longa
 .if LANG_EN
@@ -1047,7 +1201,11 @@ _c3baa5:
 ; [  ]
 
 _c3baba:
+.if LANG_EN
+        jsr     ShopDrawHints           ; ff6 advance: gba quantity window
+.else
 @baba:  jsr     DrawBuyItemStat
+.endif
         jsr     _c3bc84
         jsr     _c3bca8
         jsr     _c3bfc2
@@ -1064,7 +1222,11 @@ _c3baba:
 _c3bad3:
 @bad3:  jsr     _c3bc9d
         jsr     _c3bf66
+.if LANG_EN
+        jsr     ShopDrawHints
+.else
         jsr     DrawSellItemStat
+.endif
         jsr     _c3bfcb
         jsr     SetItemHiY
         jsr     LoadItemName
@@ -1219,14 +1381,27 @@ _c3bbb7:
 ; [  ]
 
 _c3bbc0:
+.if LANG_EN
+        jsr     _c3c2f2                 ; ff6 advance: "n Gil" in white (gba)
+.else
 @bbc0:  jsr     _c3c2f7
+.endif
         ldy     #near ShopGilText2
         jsr     DrawPosKana
         jsr     _c3c2f2
         lda     zSelIndex
         jsr     HexToDec3
         ldx_pos BG3A, {17, 7}
+.if LANG_EN
+        jsr     DrawNum2
+        longa                           ; ff6 advance: "name : n" (after the
+        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | $c1     ; name, every frame)
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 15 * 2 + 7 * 64)
+        shorta
+        rts
+.else
         jmp     DrawNum2
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1234,7 +1409,11 @@ _c3bbc0:
 
 _c3bbd7:
 @bbd7:  jsr     HexToDec8
+.if LANG_EN
+        ldx_pos BG3A, {6, 9}            ; ff6 advance: "n Gil"
+.else
         ldx_pos BG3A, {12, 9}
+.endif
         jmp     DrawNum7
 
 ; ------------------------------------------------------------------------------
@@ -1244,13 +1423,24 @@ _c3bbd7:
 _c3bbe0:
 @bbe0:  lda     #$01
         sta     hBG1SC
-        lda     #$76                    ; ff6 advance: 2 columns in english too
+.if LANG_EN
+        lda     #$78                    ; ff6 advance: 2 columns, 8 rows
+        sta     z5c
+        lda     #$08
+        sta     z5a
+        lda     #$02
+        sta     z5b
+        ldy     #near ShopSellCursorProp
+        jsr     LoadCursor
+.else
+        lda     #$76
         sta     z5c
         lda     #$0a
         sta     z5a
         lda     #$02
         sta     z5b
         jsr     LoadItemListCursor
+.endif
         ldy     z4d
         sty     z4f
         lda     z4a
@@ -1263,38 +1453,62 @@ _c3bc02:
 @bc02:  jsr     InitItemListText
         jsr     CreateScrollArrowTask1
         longa
-        lda     #$00ea                  ; ff6 advance: 2 columns in english too
+.if LANG_EN
+        lda     #$00ab                  ; ff6 advance: 8 rows from line 82
+        sta     wTaskProp::SpeedY_H,x
+        lda     #$0053
+.else
+        lda     #$00ea
         sta     wTaskProp::SpeedY_H,x
         lda     #$0058
+.endif
         sta     wTaskProp::SpeedX_H,x
         shorta
         rts
 
+.if LANG_EN
+ShopSellCursorProp:
+        cursor_prop {0, 0}, {2, 8}, NO_Y_WRAP
+.endif
+
 ; ------------------------------------------------------------------------------
 
+.if LANG_EN
+; ff6 advance: gba layout (the message on the left, the shop name on the right)
+ShopSellTitleWindow:                    window_pos BG2A, {22, 1}, {7, 2}
+ShopSellMsgWindow:                      window_pos BG2A, {1, 1}, {19, 2}
+ShopSellOptionsWindow:                  window_pos BG2A, {1, 5}, {19, 2}
+ShopSellGilWindow:                      window_pos BG2A, {22, 5}, {7, 2}
+ShopSellListWindow:                     window_pos BG2A, {1, 9}, {28, 12}
+ShopSellDescWindow:                     window_pos BG2A, {1, 23}, {28, 3}
+.else
 ShopSellTitleWindow:                    window_pos BG2A, {1, 1}, {7, 2}
 ShopSellMsgWindow:                      window_pos BG2A, {10, 1}, {19, 2}
-.if LANG_EN
-ShopSellOptionsWindow:                  window_pos BG2A, {1, 5}, {16, 2}
-ShopSellGilWindow:                      window_pos BG2A, {19, 5}, {10, 2}
-.else
 ShopSellOptionsWindow:                  window_pos BG2A, {1, 5}, {12, 2}
 ShopSellGilWindow:                      window_pos BG2A, {15, 5}, {14, 2}
-.endif
 ShopSellListWindow:                     window_pos BG2A, {1, 9}, {28, 16}
+.endif
 
+.if LANG_EN
+ShopBuyTitleWindow:                     window_pos BG2B, {22, 1}, {7, 2}
+ShopBuyMsgWindow:                       window_pos BG2B, {1, 1}, {19, 2}
+ShopBuyListWindow:                      window_pos BG2B, {1, 5}, {17, 12}
+ShopBuyInfoWindow:                      window_pos BG2B, {20, 5}, {9, 12}
+.else
 ShopBuyTitleWindow:                     window_pos BG2B, {1, 1}, {7, 2}
 ShopBuyMsgWindow:                       window_pos BG2B, {10, 1}, {19, 2}
-.if LANG_EN
-ShopBuyListWindow:                      window_pos BG2B, {1, 5}, {28, 12}
-.else
 ShopBuyListWindow1:                     window_pos BG2B, {1, 5}, {17, 12}
 ShopBuyListWindow2:                     window_pos BG2B, {20, 5}, {9, 12}
 .endif
 ShopBuyCharWindow:                      window_pos BG2B, {1, 19}, {28, 6}
 
+.if LANG_EN
+ShopQtyTitleWindow:                     window_pos BG2C, {22, 1}, {7, 2}
+ShopQtyMsgWindow:                       window_pos BG2C, {1, 1}, {19, 2}
+.else
 ShopQtyTitleWindow:                     window_pos BG2C, {1, 1}, {7, 2}
 ShopQtyMsgWindow:                       window_pos BG2C, {10, 1}, {19, 2}
+.endif
 ShopQtyItemWindow:                      window_pos BG2C, {1, 5}, {17, 7}
 ShopQtyDescWindow:                      window_pos BG2C, {1, 14}, {28, 3}
 ShopQtyCharWindow:                      window_pos BG2C, {1, 19}, {28, 6}
@@ -1334,7 +1548,11 @@ _c3bc84:
 @bc84:  jsr     _c3bc92
 _bc87:  lda     z64
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 11}          ; ff6 advance: beside "Stocked"
+.else
         ldx_pos BG3A, {27, 11}
+.endif
         jmp     DrawNum2
 
 ; ------------------------------------------------------------------------------
@@ -1772,7 +1990,11 @@ _c3bf69:
         bne     @bf78
         lda     z65
         jsr     HexToDec3
+.if LANG_EN
+        ldx_pos BG3A, {28, 13}          ; ff6 advance: beside "Equipped"
+.else
         ldx_pos BG3A, {27, 15}
+.endif
         jmp     DrawNum2
 
 ; ------------------------------------------------------------------------------
@@ -1862,7 +2084,11 @@ InitShopScrollHDMA:
         sta     hDMA5::CTRL
         lda     #<hBG3VOFS
         sta     hDMA5::HREG
+.if LANG_EN
+        ldy     #near ShopScrollHDMATblA
+.else
         ldy     #near ShopScrollHDMATbl
+.endif
         sty     hDMA5::ADDR
         lda     #^ShopScrollHDMATbl
         sta     hDMA5::ADDR_B
@@ -1892,6 +2118,23 @@ ShopScrollHDMATbl:
         hdma_word 12, 56
         hdma_word 12, 60
         hdma_end
+
+.if LANG_EN
+
+; ff6 advance: options / sell (gba layout): the top row as on the snes, the
+; options row with two lines 8 pixels apart (rows 6 and 7), blank rows (22-29)
+; over the sell list, the description (big text rows 18-21) at the bottom
+ShopScrollHDMATblA:
+        hdma_word 40, 4
+        hdma_word 24, 0
+        hdma_word 64, 112
+        hdma_word 64, 48
+        hdma_word 12, 147 - 192
+        hdma_word 12, 163 - 204
+        hdma_word 8, 176 - 216
+        hdma_end
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1958,6 +2201,15 @@ InitShopCharSprites:
         sta     near wTaskProp::PosX_H,y
         lda     f:ShopCharSpriteYTbl,x
         sta     near wTaskProp::PosY_H,y
+.if LANG_EN
+        phx                             ; ff6 advance: wounded: darker
+        phy
+        lda     $9e09,x
+        jsl     ShopDimPal_ext
+        ply
+        sta     near wTaskProp::Pal,y
+        plx
+.endif
         clr_a
         sta     near wTaskProp::PosX + 2,y
         sta     near wTaskProp::PosY + 2,y
@@ -2060,9 +2312,19 @@ ShopCharSpriteTask_01:
         jsr     _c3c19c
         bcc     @c189
         ldx     zTaskOffset
+.if LANG_EN
+        lda     near wTaskProp::w7e35c9,x   ; ff6 advance: arm raised (gba)
+        longa
+        and     #$00ff
+        sta     ze0
+        asl3
+        adc     ze0                     ; 9 bytes each
+        adc     #near PartyCharCheerAnim
+.else
         longa_clc
         lda     near wTaskProp::SpeedX_H,x
         adc     #9                      ; add 9 to sprite data pointer to get the jumping animation
+.endif
         bra     @c190
 @c189:  ldx     zTaskOffset
         longa
@@ -2238,8 +2500,18 @@ ShopCharIconTask_01:
         clr_a
         lda     near wTaskProp::w7e35c9,x
         sta     ze0
+.if LANG_EN
+        tax                             ; ff6 advance: no character here
+:       lda     f:$7e9e09,x             ; ($ff ends the list)
+        bmi     @c2dd
+        dex
+        bpl     :-
+.endif
         jsr     _c3bcae
         beq     @c2dd       ; branch if this character can't equip this item
+.if LANG_EN
+        bra     @c2b6                   ; ff6 advance: a heart (gba)
+.endif
         cmp     #$01
         beq     @c2b6
         cmp     #$02
@@ -2336,5 +2608,15 @@ ShopByeMsgText:                 pos_text SHOP_BYE_MSG
 ShopNotEnoughGilMsgText:        pos_text SHOP_NOT_ENOUGH_GIL_MSG
 ShopTooManyMsgText:             pos_text SHOP_TOO_MANY_MSG
 ShopOnlyOneMsgText:             pos_text SHOP_ONLY_ONE_MSG
+.if LANG_EN
+ShopOptBuyText:                 pos_text SHOP_OPT_BUY
+ShopOptSellText:                pos_text SHOP_OPT_SELL
+ShopOptExitText:                pos_text SHOP_OPT_EXIT
+ShopGilText3:                   pos_text SHOP_GIL_3
+ShopHintUpText:                 pos_text SHOP_HINT_UP
+ShopHintRightText:              pos_text SHOP_HINT_RIGHT
+ShopHintDownText:               pos_text SHOP_HINT_DOWN
+ShopHintLeftText:               pos_text SHOP_HINT_LEFT
+.endif
 
 ; ------------------------------------------------------------------------------

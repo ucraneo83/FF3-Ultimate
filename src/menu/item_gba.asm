@@ -12,7 +12,7 @@
 ; and the description in a window at the bottom, so the list is 40 lines
 ; higher than on the SNES. The colosseum's item list moves with it; the shop's
 ; sell list keeps the SNES place (its options and gil windows are above it)
-; until the shop gets its GBA layout. The item list code is shared, so the
+; with 8 rows (the description below, shop_gba.asm). The item list code is shared, so the
 ; bg1 scroll tables and the cursor positions are chosen here by menu type.
 ; Bank $c3 is full: this is in the bestiary bank (jsl, rtl).
 
@@ -62,9 +62,9 @@ ItemListCursorPosGBA:
         .endrep
 
 ShopSellCursorPos:
-        .repeat 10, i
-        cursor_pos {8, 92 + i * 12}
-        cursor_pos {120, 92 + i * 12}
+        .repeat 8, i
+        cursor_pos {8, 87 + i * 12}
+        cursor_pos {120, 87 + i * 12}
         .endrep
 
 ; ------------------------------------------------------------------------------
@@ -163,12 +163,12 @@ ItemBG1HTbl:
         hdma_word 30, $0100
         hdma_end
 
-; shop (sell): the list from line 87, as on the snes
+; shop (sell): 8 rows from line 82 (shop_gba.asm: the description below)
 ShopBG1HTbl:
         hdma_word 40, $0100
-        hdma_word 47, $0100
-        hdma_word 120, $0000
-        hdma_word 30, $0100
+        hdma_word 42, $0100
+        hdma_word 96, $0000
+        hdma_word 46, $0100
         hdma_end
 
 ; the description window at the bottom: bg1 blank there
@@ -302,14 +302,14 @@ Col:    sta     f:wBG3Tiles::ScreenA + ITEM_TARGET_DESC_ROW * 64 + ITEM_TARGET_D
 ; ------------------------------------------------------------------------------
 
 ShopBG1VTbl:
-        hdma_word 39, 128
-        hdma_word 8, 0
-        hdma_word 12, 4
-        hdma_word 12, 8
-        hdma_word 8, 128
-        hdma_word 8, 0
+        hdma_word 30, 0
+        hdma_word 30, 0
+        hdma_word 10, 0
+        hdma_word 4, 0
+        hdma_word 4, 0
+        hdma_word 4, 0
         .repeat 30, i
-        hdma_word 4, -84 + 4 * (i / 3)
+        hdma_word 4, -79 + 4 * (i / 3)
         .endrep
         hdma_word 30, 0
         hdma_end

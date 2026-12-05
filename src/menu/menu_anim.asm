@@ -572,19 +572,52 @@ PartyArrowSprite:
 
 ; shop character sprite x positions
 ShopCharXTbl:
+.if LANG_EN
+        .byte   $0e,$2e,$4e,$6e,$8e,$ae,$ce     ; ff6 advance: the heart, left
+        .byte   $0e,$2e,$4e,$6e,$8e,$ae,$ce     ; of the character
+.else
 @ebb1:  .byte   $10,$30,$50,$70,$90,$b0,$d0
         .byte   $10,$30,$50,$70,$90,$b0,$d0
+.endif
 
 ; shop character sprite y positions
 ShopCharYTbl:
+.if LANG_EN
+        .byte   $a8,$a8,$a8,$a8,$a8,$a8,$a8
+        .byte   $c4,$c4,$c4,$c4,$c4,$c4,$c4
+.else
 @ebbf:  .byte   $ac,$ac,$ac,$ac,$ac,$ac,$ac
         .byte   $c8,$c8,$c8,$c8,$c8,$c8,$c8
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; shop equip symbol animation data
 
 ShopEquipIconAnim:
+
+.if LANG_EN
+; ff6 advance: a heart for every character who can equip the item (gba)
+        .addr   ShopHeartSprite
+        .byte   $fe
+
+ShopHeartSprite:
+        .byte   1
+        .byte   $00,$00,SHOP_HEART_TILE,$3c     ; obj palette 6
+
+; shop party window: the raised arm (the shop's alternate sprite), held; 9
+; bytes like the other animations (the frame offset, 0/3/6, carries over when
+; the task switches animations)
+PartyCharCheerAnim:
+        .repeat 14, i
+        .addr   .ident(.sprintf("PartyCharAltSprite_%02x", i))
+        .byte   $10
+        .addr   .ident(.sprintf("PartyCharAltSprite_%02x", i))
+        .byte   $10
+        .addr   .ident(.sprintf("PartyCharAltSprite_%02x", i))
+        .byte   $ff
+        .endrep
+.endif
 
 ; "E" (already equipped)
 ShopEquipIconAnim1:

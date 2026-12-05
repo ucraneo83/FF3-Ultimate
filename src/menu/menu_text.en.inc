@@ -338,28 +338,36 @@ MENU_TEXT_INC = 1
 ; ------------------------------------------------------------------------------
 
 ; shop menu text strings
-.define SHOP_TYPE_1                     BG3A, {2, 3}, {"Weapon{0}"}
-.define SHOP_TYPE_2                     BG3A, {3, 3}, {"Armor{0}"}
-.define SHOP_TYPE_3                     BG3A, {3, 3}, {"Item{0}"}
-.define SHOP_TYPE_4                     BG3A, {2, 3}, {"Relics{0}"}
-.define SHOP_TYPE_5                     BG3A, {2, 3}, {"Vendor{0}"}
+.define SHOP_TYPE_1                     BG3A, {23, 3}, {"Weapon{0}"}
+.define SHOP_TYPE_2                     BG3A, {23, 3}, {"Armor{0}"}
+.define SHOP_TYPE_3                     BG3A, {23, 3}, {"Item{0}"}
+.define SHOP_TYPE_4                     BG3A, {23, 3}, {"Relics{0}"}
+.define SHOP_TYPE_5                     BG3A, {23, 3}, {"Vendor{0}"}
 .define SHOP_OPTIONS_TEXT               BG3A, {3, 7}, {"BUY  SELL  EXIT{0}"}
-.define SHOP_GIL_1                      BG3A, {28, 7}, {"GP{0}"}
-.define SHOP_GIL_2                      BG3A, {17, 11}, {"GP{0}"}
-.define SHOP_OWNED                      BG3A, {21, 9}, {"Owned:{0}"}
-.define SHOP_EQUIPPED                   BG3A, {21, 13}, {"Equipped:{0}"}
+.define SHOP_GIL_1                      BG3A, {27, 7}, {"GP{0}"}
+.define SHOP_GIL_2                      BG3A, {14, 9}, {"GP{0}"}
+.define SHOP_GIL_3                      BG3A, {27, 9}, {"GP{0}"}
+.define SHOP_OWNED                      BG3A, {21, 11}, {"Owned{0}"}
+.define SHOP_EQUIPPED                   BG3A, {21, 13}, {"Equipped{0}"}
+.define SHOP_OPT_BUY                    BG3A, {3, 6}, {"BUY{0}"}
+.define SHOP_OPT_SELL                   BG3A, {14, 6}, {"SELL{0}"}
+.define SHOP_OPT_EXIT                   BG3A, {14, 7}, {"EXIT{0}"}
+.define SHOP_HINT_UP                    BG3A, {4, 11}, {"Up: +10{0}"}
+.define SHOP_HINT_RIGHT                 BG3A, {11, 11}, {"Right: +1{0}"}
+.define SHOP_HINT_DOWN                  BG3A, {4, 13}, {"Down: -10{0}"}
+.define SHOP_HINT_LEFT                  BG3A, {11, 13}, {"Left: -1{0}"}
 .define SHOP_POWER                      BG3A, {3, 13}, {"Bat Pwr{0}"}
 .define SHOP_DEFENSE                    BG3A, {3, 13}, {"Defense{0}"}
 .define SHOP_DOTS                       BG3A, {14, 13}, {"_{0}"}
-.define SHOP_GREETING_MSG               BG3A, {11, 3}, {"Hi! Can I help you?{0}"}
-.define SHOP_BUY_MSG                    BG3A, {11, 3}, {"Help yourself!{0}"}
-.define SHOP_BUY_QTY_MSG                BG3A, {11, 3}, {"How many?{0}"}
-.define SHOP_SELL_MSG                   BG3A, {11, 3}, {"Whatcha got?{0}"}
-.define SHOP_SELL_QTY_MSG               BG3A, {11, 3}, {"How many?{0}"}
-.define SHOP_BYE_MSG                    BG3A, {11, 3}, {"Bye!          {0}"}
-.define SHOP_NOT_ENOUGH_GIL_MSG         BG3A, {11, 3}, {"You need more GP!{0}"}
-.define SHOP_TOO_MANY_MSG               BG3A, {11, 3}, {"Too many!       {0}"}
-.define SHOP_ONLY_ONE_MSG               BG3A, {11, 3}, {"One's plenty! {0}"}
+.define SHOP_GREETING_MSG               BG3A, {2, 3}, {"Hi! Can I help you?{0}"}
+.define SHOP_BUY_MSG                    BG3A, {2, 3}, {"Help yourself!{0}"}
+.define SHOP_BUY_QTY_MSG                BG3A, {2, 3}, {"How many?{0}"}
+.define SHOP_SELL_MSG                   BG3A, {2, 3}, {"Whatcha got?{0}"}
+.define SHOP_SELL_QTY_MSG               BG3A, {2, 3}, {"How many?{0}"}
+.define SHOP_BYE_MSG                    BG3A, {2, 3}, {"Bye!          {0}"}
+.define SHOP_NOT_ENOUGH_GIL_MSG         BG3A, {2, 3}, {"You need more GP!{0}"}
+.define SHOP_TOO_MANY_MSG               BG3A, {2, 3}, {"Too many!       {0}"}
+.define SHOP_ONLY_ONE_MSG               BG3A, {2, 3}, {"One's plenty! {0}"}
 
 ; ------------------------------------------------------------------------------
 
