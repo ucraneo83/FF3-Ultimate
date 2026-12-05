@@ -3,13 +3,12 @@
 
 Usage: python3 -I tools/gba_text_import.py <ff6 advance.gba> [name...]
 
-Scope (decided 2026-12-02): the port keeps the SNES text for everything the SNES game
-has; only the FF6 Advance-exclusive entries (the ones assets/text_ex appends: new items,
-spells, monsters...) get their GBA text. With no list names, the EXCLUSIVE lists are
-imported in that mode. Exceptions: names use the GBA names everywhere (2026-12-04), so the
-NAMES lists are imported whole, and the field dialogue (dlg) is the whole GBA script
-(2026-12-05) (shortened to the SNES field sizes). --all imports whole lists instead (the earlier full-script
-experiment; its dialogue needs more ROM space than the SNES layout has).
+Scope (user, 2026-12-04: the whole GBA script in the end): with no list names, the
+EXCLUSIVE lists are imported. The names (NAMES, shortened to the SNES field sizes), the
+field dialogue and the battle text are whole GBA lists; the other lists only give the
+entries assets/text_ex appends (new items, spells, monsters...) their GBA text and keep
+the SNES text for the rest (descriptions: S4 of docs/script_import_plan.md).
+--all imports whole lists instead.
 
 For each list <name>, reads the SNES list (assets/text/<name>.en.txt plus
 assets/text_ex/<name>.en.txt, merged) for its headers and labels, replaces the
@@ -92,16 +91,13 @@ LISTS.update({
 # entries apart from the SNES-equivalent ones (menu bank 2648-2661: new spells/espers)
 EXCLUSIVE = ["item_name", "item_desc", "magic_name", "magic_desc", "monster_name",
              "monster_special_name", "genju_attack_name", "genju_attack_desc",
-             "map_title", "monster_dlg"]
+             "map_title"]
 LISTS["magic_desc"].update(new_base=2655, count=99)
 # the GBA prefixes each esper attack description with its name ("Tidal Wave:{09D}..."),
 # which the SNES descriptions don't; Gilgamesh's attack is "???" in the GBA menus, so its
 # name stays the text_ex one (keep)
 LISTS["genju_attack_desc"].update(new_base=2658, count=99, strip_name=True)
 LISTS["genju_attack_name"].update(new_base=5392, count=99, keep={30})
-# new_ids: Advance-only entries that sit in slots the SNES list leaves empty (the new
-# monsters' AI dialogue: Gilgamesh, Glutturn, Malboro Menace, the Soul Shrine dragons)
-LISTS["monster_dlg"].update(new_ids=range(0x8D, 0xA0))
 # names: whole lists by default (GBA names everywhere)
 NAMES = ["item_name", "magic_name", "monster_name", "monster_special_name", "genju_name",
          "genju_attack_name", "attack_name", "bushido_name", "dance_name", "battle_cmd_name",
@@ -110,6 +106,11 @@ for _n in NAMES:
     LISTS[_n]["whole"] = True
 EXCLUSIVE += [n for n in NAMES if n not in EXCLUSIVE]
 EXCLUSIVE.append("dlg")
+# battle text: the whole GBA lists (S3 2026-12-05): battle event dialogue, attack and
+# battle messages, monster AI dialogue (with the new monsters' in slots $8d-$9f)
+for _n in ("battle_dlg", "attack_msg", "monster_dlg"):
+    LISTS[_n]["whole"] = True
+    EXCLUSIVE.append(_n)
 NEW_ONLY = True
 DESC_WIDTH = 223
 MENU_CODES = {"09D": " ", "0A1": "``"}
