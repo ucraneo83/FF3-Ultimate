@@ -52,6 +52,9 @@ _c37114:
 @7114:  jsr     CreateCursorTask
         jsr     _c375c5
         jsr     DrawPartyMenu
+.if LANG_EN
+        jsl     PartyInitGfx_ext        ; ff6 advance: wounded: darker
+.endif
         jsr     _c3793f
         jsr     DrawPartyCharBlock
         jsr     InitDMA1BG1ScreenA
@@ -296,6 +299,20 @@ _c37296:
 @72cb:  jsr     PlayInvalidSfx
         lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
+.if LANG_EN
+        clr_a                           ; ff6 advance: gba messages
+        lda     r0201
+        and     #%11
+        dec
+        asl
+        tax
+        longa
+        lda     f:PartyErrorMsgTbl,x
+        tay
+        shorta
+        jsr     DrawPosKana
+        bra     @72ef
+.endif
         lda     r0201
         and     #%111
         cmp     #1
@@ -652,10 +669,15 @@ ThreePartyCursorPos:
 ; [ draw menu for party character select ]
 
 DrawPartyMenu:
+.if LANG_EN
+        jsr     ClearBG2ScreenA         ; ff6 advance: no window under the
+.endif                                  ; party windows (gba)
 @7522:  ldy     #near PartyTopWindow
         jsr     DrawWindow
-        ldy     #near PartyBtmWindow
+.if !LANG_EN
+        ldy     #near PartyBtmWindow    ; ff6 advance: none (gba)
         jsr     DrawWindow
+.endif
         ldy     #near PartyMidWindow
         jsr     DrawWindow
         ldy     #near PartyMsgWindow
@@ -688,14 +710,24 @@ _c3755f:
 DrawPartyMsg:
 @7562:  lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
+.if LANG_EN
+        clr_a                           ; ff6 advance: gba message for the
+        lda     r0201                   ; number of parties
+        and     #%11
+        dec
+        asl
+        tax
+        longa
+        lda     f:PartyMsgTbl,x
+        tay
+        shorta
+        jmp     DrawPosKana
+.else
         ldy     #near PartyMsgText
         jsr     DrawPosKana
-.if LANG_EN
-        ldx_pos BG1A, {15, 3}
-.else
         ldx_pos BG1A, {16, 3}
-.endif
         jmp     DrawNumParties
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -735,11 +767,19 @@ DrawOnePartyWindows:
 ; ------------------------------------------------------------------------------
 
 ; window data for party select menu
+.if LANG_EN
+PartyTitleWindow:                       window_pos BG2A, {22, 1}, {7, 2}
+.else
 PartyTitleWindow:                       window_pos BG2A, {1, 1}, {6, 2}
 PartyBtmWindow:                         window_pos BG2A, {1, 18}, {28, 7}
+.endif
 PartyTopWindow:                         window_pos BG2A, {1, 5}, {28, 5}
 PartyMidWindow:                         window_pos BG2A, {1, 11}, {28, 6}
+.if LANG_EN
+PartyMsgWindow:                         window_pos BG2A, {1, 1}, {19, 2}
+.else
 PartyMsgWindow:                         window_pos BG2A, {9, 1}, {20, 2}
+.endif
 Party1Window:                           window_pos BG2A, {1, 19}, {8, 6}
 Party2Window:                           window_pos BG2A, {11, 19}, {8, 6}
 Party3Window:                           window_pos BG2A, {21, 19}, {8, 6}
@@ -775,12 +815,21 @@ _c375c5:
         rts
 
 _c375e4:
+.if LANG_EN
+        hdma_word 32, 2                 ; ff6 advance: the three lines 8 px
+        hdma_word 8, 0                  ; higher (inside the window, gba)
+        hdma_word 3, 12
+        hdma_word 12, 16
+        hdma_word 12, 20
+        hdma_word 12, 24
+.else
         hdma_word 32, 2
         hdma_word 8, 0
         hdma_word 11, 4
         hdma_word 12, 8
         hdma_word 12, 12
         hdma_word 12, 16
+.endif
         hdma_end
 
 ; ------------------------------------------------------------------------------
@@ -899,6 +948,9 @@ _c37683:
         sta     near wTaskProp::PosY + 2,y
         lda     #^PartyCharAnimTbl
         sta     near wTaskProp::AnimBank,y
+.if LANG_EN
+        jsl     PartyDimTask_ext        ; ff6 advance: wounded: darker
+.endif
 @76bf:  inx
         cpx     #$0010
         bne     @7685
@@ -1147,6 +1199,9 @@ _c37853:
         sta     near wTaskProp::PosY + 2,y
         lda     #^PartyCharAnimTbl
         sta     near wTaskProp::AnimBank,y
+.if LANG_EN
+        jsl     PartyDimTask_ext        ; ff6 advance: wounded: darker
+.endif
 @78c0:  inx
         cpx     #4
         bne     @7881
@@ -1279,16 +1334,17 @@ DrawPartyCharBlock:
         ldy     #sizeof_PartyCharTextList
         jsr     DrawPosList
 .if LANG_EN
-        ldy_pos BG1A, {9, 8}
+        ldy_pos BG1A, {9, 10}           ; ff6 advance: under the name (gba)
+        ldx     #make_word 72, 52
 .else
         ldy_pos BG1A, {9, 7}
-.endif
         ldx     #make_word 72, 48
+.endif
         lda     #1
         sta     z48
         jsr     DrawStatusIcons
 .if LANG_EN
-        ldy_pos BG1A, {9, 10}
+        ldy_pos BG1A, {9, 8}
         jsr     DrawCharName
         ldy_pos BG1A, {9, 12}
 .else
@@ -1502,7 +1558,24 @@ PartySpriteTaskTbl:
 
 ; ------------------------------------------------------------------------------
 
+.if LANG_EN
+PartyMsgTbl:
+        .addr   PartyMsg1Text
+        .addr   PartyMsg2Text
+        .addr   PartyMsg3Text
+
+PartyErrorMsgTbl:
+        .addr   PartyErrorMsg2Text      ; one party: nobody in it
+        .addr   PartyErrorMsg1Text
+        .addr   PartyErrorMsg3Text
+
+PartyMsg1Text:          pos_text PARTY_MSG_1
+PartyMsg2Text:          pos_text PARTY_MSG_2
+PartyMsg3Text:          pos_text PARTY_MSG_3
+PartyErrorMsg3Text:     pos_text PARTY_ERROR_MSG3
+.else
 PartyMsgText:           pos_text PARTY_MSG
+.endif
 PartyTitleText:         pos_text PARTY_TITLE
 PartyErrorMsg1Text:     pos_text PARTY_ERROR_MSG1
 PartyErrorMsg2Text:     pos_text PARTY_ERROR_MSG2

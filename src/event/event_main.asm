@@ -113313,7 +113313,7 @@ DebugEvent:
         shop_menu NARSHE_WEAPONS_1      ; test harness: open a shop
 .endif
 .if ::DEBUG_PARTY
-        party_menu 3                    ; test harness: party menu
+        party_menu ::DEBUG_PARTY, RESET ; test harness: party menu (n parties)
 .endif
 .if ::DEBUG_COLO
         colosseum_menu                  ; test harness: colosseum item menu

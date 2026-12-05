@@ -815,6 +815,10 @@ MENU_LABELS = [
     ("CONFIG_VHELP_13_0", ("line", 193, 0), 27), ("CONFIG_VHELP_13_1", ("line", 193, 1), 27), ("CONFIG_VHELP_13_2", ("line", 193, 2), 27),
     ("CONFIG_VHELP_16_0", ("line", 198, 0), 27), ("CONFIG_VHELP_16_1", ("line", 198, 1), 27), ("CONFIG_VHELP_16_2", ("line", 198, 2), 27),
     ("CONFIG_VHELP_17_0", ("line", 199, 0), 27), ("CONFIG_VHELP_17_1", ("line", 199, 1), 27), ("CONFIG_VHELP_17_2", ("line", 199, 2), 27),
+    # party select
+    ("PARTY_TITLE", 40, 7), ("PARTY_MSG_1", 241, 19), ("PARTY_MSG_2", 242, 19),
+    ("PARTY_MSG_3", 243, 19), ("PARTY_ERROR_MSG2", 244, 19),
+    ("PARTY_ERROR_MSG1", 245, 19), ("PARTY_ERROR_MSG3", 246, 19),
     # colosseum, name change, final battle order
     ("COLOSSEUM_ITEM_TITLE", 147, 11), ("COLOSSEUM_ITEM_MSG", 148, 17),
     ("COLOSSEUM_CHAR_MSG", 264, 20), ("NAME_CHANGE_MSG", 248, 21),

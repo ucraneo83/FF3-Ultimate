@@ -286,10 +286,14 @@ MENU_TEXT_INC = 1
 .define PARTY_HP_SLASH                  BG1A, {25, 10}, {"/{0}"}
 .define PARTY_MP_SLASH                  BG1A, {25, 12}, {"/{0}"}
 
-.define PARTY_MSG                       BG1A, {10, 3}, {"Form   group(s).      {0}"}
-.define PARTY_TITLE                     BG1A, {2, 3}, {"Lineup{0}"}
-.define PARTY_ERROR_MSG1                BG1A, {10, 3}, {"You need   group(s)!{0}"}
-.define PARTY_ERROR_MSG2                BG1A, {10, 3}, {"No one there!       {0}"}
+; ff6 advance: message on the left, title on the right (gba wording at build)
+.define PARTY_MSG_1                     BG1A, {2, 3}, {"Form 1 group.      {0}"}
+.define PARTY_MSG_2                     BG1A, {2, 3}, {"Form 2 groups.     {0}"}
+.define PARTY_MSG_3                     BG1A, {2, 3}, {"Form 3 groups.     {0}"}
+.define PARTY_TITLE                     BG1A, {23, 3}, {"Lineup{0}"}
+.define PARTY_ERROR_MSG1                BG1A, {2, 3}, {"You need 2 groups! {0}"}
+.define PARTY_ERROR_MSG3                BG1A, {2, 3}, {"You need 3 groups! {0}"}
+.define PARTY_ERROR_MSG2                BG1A, {2, 3}, {"No one there!      {0}"}
 
 ; ------------------------------------------------------------------------------
 
