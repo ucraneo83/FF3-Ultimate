@@ -170,8 +170,22 @@ Branch `advance`. `main` stays vanilla.
   Tested: both pages, L/R, Gogo command change, Wounded label; regression
   set unchanged in image counts, release build. Not tested: Status opened
   from party formation. Bank $c3: about 256 bytes free.
-- **Next:** GBA layouts for Save/Load, Shop, party select; M4 regression.
-  The bg3 text pool (142 tiles) is nearly full on the shop screen.
+- **GBA title menu and Save/Load (M3, 1cc7ff1):** the load menu starts with a
+  New Game / Load Game / Extra window (the GBA title menu, on plain navy;
+  chosen by the user over keeping a top bar). Files are shown one at a time,
+  like the main menu: party, "File n / 3", A Confirm / B Back, location,
+  time, steps, gil; a star on a cleared file; "EMPTY" for an empty one;
+  up/down or left/right changes file. Confirm: "Load this data?" /
+  "Overwrite this save file?", cursor on No. Saving to an empty file saves
+  at once. Extra: Bestiary (pick a file) and Music Player (once cleared).
+  New `src/menu/save_gba.asm`; the old three-slot screen is not built in
+  English (bank $c3: about 1.2 KB free). Tested with the user's save: title
+  menu, file view, load, New Game, Extra/Bestiary/Music Player and back,
+  save to empty file, overwrite No/Yes (SRAM checksums), regression set,
+  release build. Not tested: the save-only menu (event $67), a game with no
+  save at all, real hardware.
+- **Next:** GBA layouts for Shop and party select; M4 regression. The bg3
+  text pool (142 tiles) is nearly full on the shop screen.
 
 ## Missing
 | Area | What is left |
