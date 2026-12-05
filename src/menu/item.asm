@@ -2239,7 +2239,7 @@ _c38a47:
 .endif
         longa
 .if LANG_EN
-        lda_pos BG3A, {21, 7}
+        lda_pos BG3A, {20, 7}                   ; (the icon cell on the border)
 .else
         lda_pos BG3A, {1, 2}
 .endif

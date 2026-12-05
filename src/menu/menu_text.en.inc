@@ -118,32 +118,34 @@ MENU_TEXT_INC = 1
 ; skills menu strings
 .define SKILLS_LIST_GENJU               BG3A, {2, 3}, {"Espers{0}"}
 .define SKILLS_LIST_MAGIC               BG3A, {2, 5}, {"Magic{0}"}
-.define SKILLS_LIST_BUSHIDO             BG3A, {2, 9}, {"SwdTech{0}"}
-.define SKILLS_LIST_BLITZ               BG3A, {2, 11}, {"Blitz{0}"}
-.define SKILLS_LIST_LORE                BG3A, {2, 13}, {"Lore{0}"}
-.define SKILLS_LIST_RAGE                BG3A, {2, 15}, {"Rage{0}"}
-.define SKILLS_LIST_DANCE               BG3A, {2, 17}, {"Dance{0}"}
+.define SKILLS_LIST_BUSHIDO             BG3A, {2, 10}, {"SwdTech{0}"}
+.define SKILLS_LIST_BLITZ               BG3A, {2, 12}, {"Blitz{0}"}
+.define SKILLS_LIST_LORE                BG3A, {2, 14}, {"Lore{0}"}
+.define SKILLS_LIST_RAGE                BG3A, {2, 16}, {"Rage{0}"}
+.define SKILLS_LIST_DANCE               BG3A, {2, 18}, {"Dance{0}"}
 
-.define SKILLS_MP_COST                  BG3B, {23, 5}, {"MP_    {0}"}
-.define SKILLS_LORE_TITLE               BG3B, {23, 5}, {"Lore{0}"}
-.define SKILLS_RAGE_TITLE               BG3B, {23, 5}, {"Rage{0}"}
-.define SKILLS_DANCE_TITLE              BG3B, {23, 5}, {"Dance{0}"}
-.define SKILLS_GENJU_TITLE              BG3B, {23, 5}, {"Espers{0}"}
-.define SKILLS_BLITZ_TITLE              BG3B, {23, 5}, {"Blitz{0}"}
-.define SKILLS_BUSHIDO_TITLE            BG3B, {23, 5}, {"SwdTech{0}"}
+; ff6 advance: the list's title top left, the mp cost in the description window
+.define SKILLS_MP_COST                  BG3B, {21, 26}, {"MP_{0}"} ; fit 6
+.define SKILLS_MAGIC_TITLE              BG3B, {2, 4}, {"Magic{0}"} ; fit 6
+.define SKILLS_LORE_TITLE               BG3B, {2, 4}, {"Lore{0}"} ; fit 6
+.define SKILLS_RAGE_TITLE               BG3B, {2, 4}, {"Rage{0}"} ; fit 6
+.define SKILLS_DANCE_TITLE              BG3B, {2, 4}, {"Dance{0}"} ; fit 6
+.define SKILLS_GENJU_TITLE              BG3B, {2, 4}, {"Espers{0}"} ; fit 6
+.define SKILLS_BLITZ_TITLE              BG3B, {2, 4}, {"Blitz{0}"} ; fit 6
+.define SKILLS_BUSHIDO_TITLE            BG3B, {2, 4}, {"SwdTech{0}"} ; fit 6
 
-.define SKILLS_CHAR_LEVEL               BG1B, {18, 7}, {"LV{0}"}
-.define SKILLS_CHAR_HP                  BG1B, {18, 9}, {"HP{0}"}
-.define SKILLS_CHAR_MP                  BG1B, {18, 11}, {"MP{0}"}
-.define SKILLS_CHAR_HP_SLASH            BG1B, {25, 9}, {"/{0}"}
-.define SKILLS_CHAR_MP_SLASH            BG1B, {25, 11}, {"/{0}"}
+.define SKILLS_CHAR_LEVEL               BG1B, {17, 4}, {"LV{0}"}
+.define SKILLS_CHAR_HP                  BG1B, {17, 5}, {"HP{0}"}
+.define SKILLS_CHAR_MP                  BG1B, {17, 6}, {"MP{0}"}
+.define SKILLS_CHAR_HP_SLASH            BG1B, {24, 5}, {"/{0}"}
+.define SKILLS_CHAR_MP_SLASH            BG1B, {24, 6}, {"/{0}"}
 
 .define SKILLS_MP_NEEDED                BG3A, {6, 7}, {"MP{0}"}
 .define SKILLS_MP_NEEDED_2              BG3A, {2, 8}, {"Needed{0}"}
 
 .define GENJU_EQUIP_ERROR_MSG           {" has it!{0}"}
-.define GENJU_LEARN_PCT                 BG1B, {24, 15}, {"Skill{0}"}
-.define GENJU_LEARN_RATE                BG1B, {13, 15}, {"Learn.Rate{0}"}
+.define GENJU_LEARN_PCT                 BG1B, {23, 15}, {"Skill{0}"} ; fit 6
+.define GENJU_LEARN_RATE                BG1B, {12, 15}, {"Learn.Rate{0}"} ; fit 10
 .define GENJU_AT_LEVEL_UP               {"At level up..."}
 
 ; ------------------------------------------------------------------------------

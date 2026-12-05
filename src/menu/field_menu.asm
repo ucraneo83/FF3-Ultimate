@@ -191,6 +191,9 @@ _c31b2e:
         jsr     RestoreSkillsCursorPos
 @1b85:  jsr     InitSkillsCursor
         jsr     CreateCursorTask
+.if LANG_EN
+        jsr     SkillsPortraitTaskNew   ; ff6 advance: portrait with the options
+.endif
         jsr     InitBigText
         lda     #MENU_STATE::FADE_IN
         sta     zMenuState
@@ -1172,7 +1175,7 @@ SelectSkillsOptionTbl:
 .if LANG_EN
         lda     #$0c00                  ; scroll bar step ($6000 / 8 pages)
         sta     wTaskProp::SpeedY_H,x
-        lda     #$0068
+        lda     #$0068 - SKILLS_LIST_DY
         sta     wTaskProp::SpeedX_H,x
         shorta
         jsr     LoadGenjuCursor
@@ -1261,7 +1264,7 @@ _c32130:
 .if LANG_EN
         lda     #$050d
         sta     wTaskProp::SpeedY_H,x
-        lda     #$0068
+        lda     #$0068 - SKILLS_LIST_DY
 .else
         lda     #$08ba
         sta     wTaskProp::SpeedY_H,x
@@ -1318,7 +1321,7 @@ InitMagicMenu:
 .if LANG_EN
         lda     #$0600
         sta     wTaskProp::SpeedY_H,x
-        lda     #$0068
+        lda     #$0068 - SKILLS_LIST_DY
         sta     wTaskProp::SpeedX_H,x
         shorta
         jsr     LoadLoreCursor
@@ -1362,7 +1365,7 @@ InitMagicMenu:
 .if LANG_EN
         lda     #$00cc
         sta     wTaskProp::SpeedY_H,x
-        lda     #$0068
+        lda     #$0068 - SKILLS_LIST_DY
         sta     wTaskProp::SpeedX_H,x
         shorta
         jsr     LoadRageCursor
@@ -2755,7 +2758,11 @@ ReloadSkillsMenu:
         lda     z5e
         sta     z4e
         jsr     InitSkillsCursor
+.if LANG_EN
+        jmp     SkillsPortraitTask      ; ff6 advance: keep the portrait
+.else
         jmp     _c35807
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -3582,9 +3589,15 @@ _c32eeb:
         ldy     #near MultiCursorTask
         jsr     CreateTask
         longa
+.if LANG_EN
+        lda     #152                    ; ff6 advance: the esper name, top right
+        sta     wTaskProp::PosX_H,x
+        lda     #11
+.else
         lda     #$0038
         sta     wTaskProp::PosX_H,x
         lda     #$0036
+.endif
         sta     wTaskProp::PosY_H,x
         shorta
         rts

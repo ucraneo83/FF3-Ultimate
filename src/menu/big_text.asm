@@ -258,27 +258,28 @@ _c3a662:
         stx     zeb
         lda     #^wBG3Tiles::ScreenB
         sta     zed
-        ldy     #$00bc
+; ff6 advance: rows 24-27 (the skills window at the bottom, skills.asm)
+        ldy     #$063c
         sty     ze7
-        ldy     #$0084
+        ldy     #$0604
         ldx     #$3500
         stx     ze0
         jsr     _c3a783
-        ldy     #$00fc
+        ldy     #$067c
         sty     ze7
-        ldy     #$00c4
+        ldy     #$0644
         ldx     #$3501
         stx     ze0
         jsr     _c3a783
-        ldy     #$013c
+        ldy     #$06bc
         sty     ze7
-        ldy     #$0104
+        ldy     #$0684
         ldx     #$3538
         stx     ze0
         jsr     _c3a783
-        ldy     #$017c
+        ldy     #$06fc
         sty     ze7
-        ldy     #$0144
+        ldy     #$06c4
         ldx     #$3539
         stx     ze0
         jmp     _c3a783

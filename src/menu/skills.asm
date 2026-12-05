@@ -27,6 +27,14 @@
 
 .import MagicProp, GenjuOrder, GenjuProp, BlitzCode
 
+; ff6 advance: the GBA layout puts the character window at the top and the
+; description at the bottom, so the lists are 40 lines higher (english)
+.if LANG_EN
+SKILLS_LIST_DY = 40
+.else
+SKILLS_LIST_DY = 0
+.endif
+
 .segment "menu_code"
 
 ; ------------------------------------------------------------------------------
@@ -66,6 +74,15 @@ SkillsCursorProp:
 
 ; skills cursor positions
 SkillsCursorPos:
+.if LANG_EN
+@4b74:  cursor_pos {0, 20}
+        cursor_pos {0, 36}
+        cursor_pos {0, 76}
+        cursor_pos {0, 92}
+        cursor_pos {0, 108}
+        cursor_pos {0, 124}
+        cursor_pos {0, 140}
+.else
 @4b74:  cursor_pos {0, 20}
         cursor_pos {0, 36}
         cursor_pos {0, 68}
@@ -73,6 +90,7 @@ SkillsCursorPos:
         cursor_pos {0, 100}
         cursor_pos {0, 116}
         cursor_pos {0, 132}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -120,8 +138,8 @@ MagicCursorProp:
 MagicCursorPos:
 .if LANG_EN
         .repeat 8, yy
-        cursor_pos {8, 116 + yy * 12}
-        cursor_pos {112, 116 + yy * 12}
+        cursor_pos {8, 116 - SKILLS_LIST_DY + yy * 12}
+        cursor_pos {112, 116 - SKILLS_LIST_DY + yy * 12}
         .endrep
 .else
         .repeat 9, yy
@@ -161,13 +179,13 @@ AbilityCursorProp:
 AbilityCursorPos:
 .if LANG_EN
         .repeat 4, yy
-        cursor_pos {8, 116 + yy * 24}
-        cursor_pos {120, 116 + yy * 24}
+        cursor_pos {8, 116 - SKILLS_LIST_DY + yy * 24}
+        cursor_pos {120, 116 - SKILLS_LIST_DY + yy * 24}
         .endrep
 .else
         .repeat 4, yy
-        cursor_pos {24, 116 + yy * 24}
-        cursor_pos {136, 116 + yy * 24}
+        cursor_pos {24, 116 - SKILLS_LIST_DY + yy * 24}
+        cursor_pos {136, 116 - SKILLS_LIST_DY + yy * 24}
         .endrep
 .endif
 ; ------------------------------------------------------------------------------
@@ -200,7 +218,7 @@ LoreCursorProp:
 ; lore cursor positions
 LoreCursorPos:
         .repeat 8, yy
-        cursor_pos {8, 116 + yy * 12}
+        cursor_pos {8, 116 - SKILLS_LIST_DY + yy * 12}
         .endrep
 
 .else
@@ -244,8 +262,8 @@ GenjuCursorProp:
 GenjuCursorPos:
 .if LANG_EN
         .repeat 8, yy
-        cursor_pos {8, 116 + yy * 12}
-        cursor_pos {120, 116 + yy * 12}
+        cursor_pos {8, 116 - SKILLS_LIST_DY + yy * 12}
+        cursor_pos {120, 116 - SKILLS_LIST_DY + yy * 12}
         .endrep
 .else
         .repeat 9, yy
@@ -287,8 +305,8 @@ RageCursorProp:
 RageCursorPos:
 .if LANG_EN
         .repeat 8, yy
-        cursor_pos {24, 116 + yy * 12}
-        cursor_pos {136, 116 + yy * 12}
+        cursor_pos {24, 116 - SKILLS_LIST_DY + yy * 12}
+        cursor_pos {136, 116 - SKILLS_LIST_DY + yy * 12}
         .endrep
 .else
         .repeat 9, yy
@@ -446,8 +464,50 @@ DrawMagicMenu:
 .endif
         ldy     #near SkillsMPCostText
         jsr     DrawPosText
-        jsr     CreateSubPortraitTask
+.if LANG_EN
+        ldy     #near SkillsMagicTitleText
+        jsr     DrawPosText
+.endif
+        jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
+
+; ------------------------------------------------------------------------------
+
+; [ create portrait task (skills) ]
+
+.if LANG_EN
+
+; ff6 advance: the portrait in the character window at the top right
+SkillsPortraitTask:
+        jsr     _c35807                 ; remove the one shown
+SkillsPortraitTaskNew:
+        jsr     CreateOnePortraitTask
+        phb
+        lda     #$7e
+        pha
+        plb
+        clr_a
+        lda     zSelIndex
+        tay
+        jsr     InitPortraitRowPos
+        longa
+        lda     near wTaskProp::PosX_H,x
+        clc
+        adc     #72
+        sta     near wTaskProp::PosX_H,x
+        shorta
+        jsr     GetPortraitAnimDataPtr
+        longa
+        lda     #19
+        sta     near wTaskProp::PosY_H,x
+        shorta
+        jsr     InitAnimTask
+        plb
+        rts
+
+.else
+SkillsPortraitTask := CreateSubPortraitTask
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -455,15 +515,17 @@ DrawMagicMenu:
 
 .if LANG_EN
 
-SkillsOptionsWindow1:                   window_pos BG2A, {1, 1}, {7, 4}
-SkillsOptionsWindow2:                   window_pos BG2A, {1, 7}, {7, 10}
-SkillsCharWindow1:                      window_pos BG2A, {1, 6}, {28, 5}
-SkillsMagicWindow1:                     window_pos BG2A, {1, 13}, {28, 12}
-SkillsDescWindow1:                      window_pos BG2A, {1, 1}, {28, 3}
-SkillsCharWindow2:                      window_pos BG2B, {1, 6}, {28, 5}
-SkillsMagicWindow2:                     window_pos BG2B, {1, 13}, {28, 12}
-SkillsMPWindow:                         window_pos BG2B, {22, 4}, {7, 1}
-SkillsDescWindow2:                      window_pos BG2B, {1, 1}, {28, 3}
+; ff6 advance: GBA layout. Options (or the list's title) top left, the
+; character top right, the list, the description (and mp cost) at the bottom
+SkillsOptionsWindow1:                   window_pos BG2A, {1, 1}, {7, 5}
+SkillsOptionsWindow2:                   window_pos BG2A, {1, 8}, {7, 10}
+SkillsCharWindow1:                      window_pos BG2A, {10, 1}, {19, 5}
+SkillsMagicWindow1:                     window_pos BG2A, {1, 8}, {28, 12}
+SkillsDescWindow1:                      window_pos BG2A, {1, 22}, {28, 3}
+SkillsCharWindow2:                      window_pos BG2B, {10, 1}, {19, 5}
+SkillsMagicWindow2:                     window_pos BG2B, {1, 8}, {28, 12}
+SkillsMPWindow:                         window_pos BG2B, {1, 1}, {7, 5}
+SkillsDescWindow2:                      window_pos BG2B, {1, 22}, {28, 3}
 
 .else
 
@@ -531,8 +593,18 @@ InitSkillsBGScrollHDMA:
 
 ; bg3 vertical scroll hdma table (skills)
 SkillsBG3VScrollHDMATbl:
+.if LANG_EN
+; ff6 advance: the description (bg3 rows 24-27) in two 12-line rows in the
+; window at the bottom, the mp cost on the second
+        hdma_word 127, 2
+        hdma_word 55, 2
+        hdma_word 12, 10
+        hdma_word 12, 14
+        hdma_word 1, -50
+.else
         hdma_word 79, 2
         hdma_word 64, 2
+.endif
         hdma_end
 
 ; ------------------------------------------------------------------------------
@@ -578,13 +650,19 @@ LoadSkillsBG1VScrollHDMATbl:
 
 ; ------------------------------------------------------------------------------
 
+.if LANG_EN
+.segment "bestiary_code"                ; ff6 advance: bank $c3 is full
+.endif
+
 ; bg1 horizontal scroll hdma table (skills)
 SkillsBG1HScrollHDMATbl:
-        hdma_word 39, $0100
 .if LANG_EN
-        hdma_word 72, $0100
-        hdma_word 96, $0000
+        hdma_word 39, $0100                     ; character (bg1 b)
+        hdma_word 32, $0100
+        hdma_word 96, $0000                     ; list (bg1 a; bg1 b for the
+                                                ; esper detail: $7e9a10)
 .else
+        hdma_word 39, $0100
         hdma_word 60, $0100
         hdma_word 108, $0000
 .endif
@@ -594,37 +672,43 @@ SkillsBG1HScrollHDMATbl:
 
 ; bg1 vertical scroll hdma table (skills)
 SkillsBG1VScrollHDMATbl:
+.if LANG_EN
+        .repeat 5
+        hdma_word 12, 0                         ; character, rows 2-6
+        .endrep
+        hdma_word 11, 0
+.else
         hdma_word 63, 0
         hdma_word 12, 4
         hdma_word 12, 8
         hdma_word 10, 12
         hdma_word 1, 12
+.endif
 .if LANG_EN
-        hdma_word 13, 8
-        hdma_word 4, -108
-        hdma_word 4, -108
-        hdma_word 4, -108
-        hdma_word 4, -104
-        hdma_word 4, -104
-        hdma_word 4, -104
-        hdma_word 4, -100
-        hdma_word 4, -100
-        hdma_word 4, -100
-        hdma_word 4, -96
-        hdma_word 4, -96
-        hdma_word 4, -96
-        hdma_word 4, -92
-        hdma_word 4, -92
-        hdma_word 4, -92
-        hdma_word 4, -88
-        hdma_word 4, -88
-        hdma_word 4, -88
-        hdma_word 4, -84
-        hdma_word 4, -84
-        hdma_word 4, -84
-        hdma_word 4, -80
-        hdma_word 4, -80
-        hdma_word 4, -80
+        hdma_word 4, -68
+        hdma_word 4, -68
+        hdma_word 4, -68
+        hdma_word 4, -64
+        hdma_word 4, -64
+        hdma_word 4, -64
+        hdma_word 4, -60
+        hdma_word 4, -60
+        hdma_word 4, -60
+        hdma_word 4, -56
+        hdma_word 4, -56
+        hdma_word 4, -56
+        hdma_word 4, -52
+        hdma_word 4, -52
+        hdma_word 4, -52
+        hdma_word 4, -48
+        hdma_word 4, -48
+        hdma_word 4, -48
+        hdma_word 4, -44
+        hdma_word 4, -44
+        hdma_word 4, -44
+        hdma_word 4, -40
+        hdma_word 4, -40
+        hdma_word 4, -40
 .else
         hdma_word 1, 12
         hdma_word 4, -96
@@ -655,9 +739,17 @@ SkillsBG1VScrollHDMATbl:
         hdma_word 4, -64
         hdma_word 4, -64
 .endif
+.if LANG_EN
+        hdma_word 30, -111                      ; bg1 b rows 7-14: blank
+.else
         hdma_word 30, -224
+.endif
         hdma_end
         calc_size SkillsBG1VScrollHDMATbl
+
+.if LANG_EN
+.segment "menu_code"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -682,8 +774,12 @@ _c34ee5:
 
 ; ???
 .if LANG_EN
-@4eed:  ldy_pos BG1B, {10, 10}
-        ldx     #make_word 80, 79
+@4eed:  lda     #BG1_TEXT_COLOR::DEFAULT        ; ff6 advance: name and class
+        sta     zTextColor
+        ldy_pos BG1B, {17, 3}
+        jsr     DrawCharName
+        ldy_pos BG1B, {22, 3}                   ; class, or status icons
+        ldx     #make_word 176, 23
 .else
 @4eed:  ldy_pos BG1B, {9, 10}
         ldx     #make_word 72, 71
@@ -700,7 +796,7 @@ _c34f08:
 @4f08:  lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
 .if LANG_EN
-        ldy_pos BG1B, {10, 7}
+        ldy_pos BG1B, {22, 2}                   ; ff6 advance: over the class
 .else
         ldy_pos BG1B, {9, 6}
 .endif
@@ -710,11 +806,19 @@ _c34f08:
 
 ; ram addresses for lv/hp/mp text (skills)
 SkillsCharBlockTextPosTbl:
+.if LANG_EN
+        bg_pos BG1B, {23, 4}
+        bg_pos BG1B, {20, 5}
+        bg_pos BG1B, {25, 5}
+        bg_pos BG1B, {20, 6}
+        bg_pos BG1B, {25, 6}
+.else
         bg_pos BG1B, {23, 7}
         bg_pos BG1B, {21, 9}
         bg_pos BG1B, {26, 9}
         bg_pos BG1B, {21, 11}
         bg_pos BG1B, {26, 11}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1239,7 +1343,7 @@ DrawListMPCost:
         sta     zTextColor
         longa
 .if LANG_EN
-        lda_pos BG3B, {27, 5}
+        lda_pos BG3B, {28, 26}
 .else
         lda_pos BG3B, {5, 2}
 .endif
@@ -1271,7 +1375,7 @@ InitLoreList:
         sta     zTextColor
         ldy     #near SkillsLoreTitleText
         jsr     DrawPosKana
-        jsr     CreateSubPortraitTask
+        jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
 
 ; ------------------------------------------------------------------------------
@@ -1436,7 +1540,7 @@ _c352d7:
         sta     zTextColor
         ldy     #near SkillsBushidoTitleText
         jsr     DrawPosKana
-        jsr     CreateSubPortraitTask
+        jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
 
 ; ------------------------------------------------------------------------------
@@ -1556,7 +1660,7 @@ InitRageList:
         sta     zTextColor
         ldy     #near SkillsRageTitleText
         jsr     DrawPosKana
-        jsr     CreateSubPortraitTask
+        jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
 
 ; ------------------------------------------------------------------------------
@@ -1684,7 +1788,7 @@ DrawGenjuMenu:
         sta     zTextColor
         ldy     #near SkillsGenjuTitleText
         jsr     DrawPosKana
-        jsr     CreateSubPortraitTask
+        jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
 
 ; ------------------------------------------------------------------------------
@@ -1954,7 +2058,7 @@ DrawBlitzMenu:
         sta     zTextColor
         ldy     #near SkillsBlitzTitleText
         jsr     DrawPosKana
-        jsr     CreateSubPortraitTask
+        jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
 
 ; ------------------------------------------------------------------------------
@@ -2244,7 +2348,7 @@ DrawDanceMenu:
         sta     zTextColor
         ldy     #near SkillsDanceTitleText
         jsr     DrawPosKana
-        jsr     CreateSubPortraitTask
+        jsr     SkillsPortraitTask
         jmp     InitDMA1BG3ScreenB
 
 ; ------------------------------------------------------------------------------
@@ -2516,7 +2620,7 @@ _c35913:
         lda     #$1333
 .endif
         sta     wTaskProp::SpeedY_H,x
-        lda     #$0060
+        lda     #$0060 - SKILLS_LIST_DY
         sta     wTaskProp::SpeedX_H,x
         shorta
         jsr     LoadGenjuCursor
@@ -2585,13 +2689,10 @@ GenjuDetailCursorProp:
         cursor_prop {0, 0}, {1, 7}, NO_X_WRAP
 
 GenjuDetailCursorPos:
-@5991:  cursor_pos {16, 112}
-        cursor_pos {24, 124}
-        cursor_pos {24, 136}
-        cursor_pos {24, 148}
-        cursor_pos {24, 160}
-        cursor_pos {24, 172}
-        cursor_pos {24, 184}
+@5991:  cursor_pos {16, 112 - SKILLS_LIST_DY}
+        .repeat 6, i
+        cursor_pos {24, 124 - SKILLS_LIST_DY + i * 12}
+        .endrep
 
 ; ------------------------------------------------------------------------------
 
@@ -2974,6 +3075,7 @@ BlitzInputTileTbl:
 @5c2c:  .word   $a0d4,$60d6,$20d5,$c0d6,$20d4,$a0d6,$60d5
 .endif
 
+.if !LANG_EN
 ; unused
 SkillsListTextPtrs:
 @5c3a:  .addr   SkillsGenjuText
@@ -2983,6 +3085,7 @@ SkillsListTextPtrs:
         .addr   SkillsLoreText
         .addr   SkillsRageText
         .addr   SkillsDanceText
+.endif
 
 SkillsGenjuText:                pos_text SKILLS_LIST_GENJU
 SkillsMagicText:                pos_text SKILLS_LIST_MAGIC
@@ -3007,6 +3110,9 @@ SkillsCharLabelTextList:
 SkillsBlankTitleText:           pos_text SKILLS_BLANK_TITLE
 .endif
 SkillsMPCostText:               pos_text SKILLS_MP_COST
+.if LANG_EN
+SkillsMagicTitleText:           pos_text SKILLS_MAGIC_TITLE
+.endif
 SkillsLoreTitleText:            pos_text SKILLS_LORE_TITLE
 SkillsRageTitleText:            pos_text SKILLS_RAGE_TITLE
 SkillsDanceTitleText:           pos_text SKILLS_DANCE_TITLE
