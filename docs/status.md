@@ -144,9 +144,24 @@ Branch `advance`. `main` stays vanilla.
   all, B back, L/R; regression set, item-use and release build. Bank
   $c3: 80 bytes free. Left for the script import: the GBA attack name
   before the esper description ("Judgment Bolt:").
-- **Next:** GBA layouts for Equip, Relic, Status,
-  Save/Load, Shop, party select; M4 regression. The bg3 text pool (142 tiles) is nearly full on
-  the equip and shop screens.
+- **GBA Equip/Relic screen (M3, 5dee1f2):** options 2x2 with the title
+  window (Equip/Remove/Relic, teal, centered by a BG3 HDMA scroll), slots
+  with the portrait on the right, the item list with ": nn" quantities
+  beside the stats and their preview arrows (9 rows), and a one-line
+  description of the selected slot or list item (lines joined; empty for
+  items the SNES has no description for). L/R icons, "Equipment changed /
+  Optimum" messages. Option, slot and description texts are in the BG1 B
+  buffer (BG1 HDMA picks rows), stats and title in BG3; the hidden list
+  shows a cleared BG1A. New `src/menu/equip_gba.asm` (bestiary bank).
+  Fixed on the way: the tilemap DMA overran vblank (HDMA disabled for the
+  frame, garbled layout), now BG1 and BG3 alternate frames on this screen
+  (`VWF_ALTDMA`). Tested: options, slot select, list, remove, optimum,
+  R to switch characters, relic list and Ribbon/Gauntlet; regression set,
+  item-use, Status/Skills unchanged, release build. Bank $c3: about 160
+  bytes free.
+- **Next:** GBA layouts for Status, Save/Load, Shop, party select; M4
+  regression. The bg3 text pool (142 tiles) is nearly full on the shop
+  screen.
 
 ## Missing
 | Area | What is left |
