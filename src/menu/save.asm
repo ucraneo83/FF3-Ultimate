@@ -206,13 +206,19 @@ SaveConfirmCursorProp:
         cursor_prop {0, 0}, {1, 2}, NO_X_WRAP
 
 SaveConfirmCursorPos:
+.if LANG_EN
+        cursor_pos {183, 70}            ; ff6 advance (save_gba.asm)
+        cursor_pos {183, 83}
+.else
 @15e8:  cursor_pos {191, 68}
         cursor_pos {191, 84}
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ draw save select menu ]
 
+.if !LANG_EN
 DrawGameSaveMenu:
 @15ec:  jsr     ClearBG2ScreenA
         jsr     DrawSaveSlotWindows
@@ -586,6 +592,8 @@ SaveSlot3Window:                        window_pos BG2A, {1, 20}, {28, 5}
 
 ; ------------------------------------------------------------------------------
 
+.endif
+
 ; [ save sram at 7e/ac8d ]
 
 PushSRAM:
@@ -641,6 +649,7 @@ _c318f0:
         hdma_word 88, 0
         hdma_end
 
+.if !LANG_EN
 ; ------------------------------------------------------------------------------
 
 ; [ update character sprites (save menu) ]
@@ -744,6 +753,8 @@ SaveMenuCharTask:
 
 ; ------------------------------------------------------------------------------
 
+.endif
+
 ; [ calculate saved game data checksum ]
 
 CalcSaveSlotChecksum:
@@ -816,6 +827,7 @@ CheckSaveSlotChecksum:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 SaveSlot1EmptyText:                     pos_text SAVE_SLOT_1_EMPTY
 SaveSlot2EmptyText:                     pos_text SAVE_SLOT_2_EMPTY
 SaveSlot3EmptyText:                     pos_text SAVE_SLOT_3_EMPTY
@@ -834,5 +846,10 @@ SaveSlot3HPSlashText:                   pos_text SAVE_SLOT_3_HP_SLASH
 
 SaveTitleText:                          pos_text SAVE_TITLE
 NewGameText:                            pos_text NEW_GAME_TITLE
+.else
+DrawSaveMenuChars:                      ; ff6 advance: no party sprites
+        sec                             ; (save_gba.asm)
+        rts
+.endif
 
 ; ------------------------------------------------------------------------------

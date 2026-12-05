@@ -758,6 +758,11 @@ MENU_LABELS = [
     ("STATUS_EQ_RHAND", 75, 7), ("STATUS_EQ_LHAND", 76, 7), ("STATUS_EQ_HEAD", 77, 7),
     ("STATUS_EQ_BODY", 78, 7), ("STATUS_EQ_RELIC1", 276, 7), ("STATUS_EQ_RELIC2", 276, 7),
     ("STATUS_EQ_ESPER", 211, 7),
+    # save / load
+    ("FILE_SAVE_TITLE", 176, 8), ("FILE_LOAD_TITLE", 177, 8), ("FILE_LABEL", 174, 4), ("FILE_LABEL_TOP", 174, 4),
+    ("FILE_CONFIRM_A", ("A ", 213), 9), ("FILE_BACK_B", ("B ", 225), 9),
+    ("FILE_SAVE_MSG_1", ("line", 159, 0), 9), ("FILE_SAVE_MSG_2", ("line", 159, 1), 9),
+    ("FILE_LOAD_MSG", 167, 9), ("FILE_YES", 32, 4), ("FILE_NO", 33, 4), ("FILE_EMPTY", 262, 8),
     # shop
     ("SHOP_OPTIONS_TEXT", (232, 233, 234), 0),
     ("SHOP_OWNED", (235, ":"), 6), ("SHOP_EQUIPPED", (236, ":"), 9),

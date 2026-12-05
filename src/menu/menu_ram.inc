@@ -181,10 +181,10 @@
 ; ff6 advance: load screen "Extra" and the bestiary
         ram_word zBKillOfs              ; bestiary kill counts: 0 live block,
                                         ; slot * $400 a save slot, $ffff none
-        ram_byte zLoadMode              ; load screen: 0 normal, 1 extra menu,
-                                        ; 2 choose a file for the bestiary
-        ram_byte zTopSel                ; modes 0/1: choice in the title box,
-                                        ; mode 2: file (0-2)
+        ram_byte zLoadMode              ; load screen: 0 title menu, 1 extra
+                                        ; menu, 2 file (bestiary), 3 file (load)
+        ram_byte zTopSel                ; modes 0/1: menu choice, modes 2/3 and
+                                        ; the save screen: file (0-2)
         ram_byte zSong                  ; music player: song playing, 0 none
 
         .assert _ram_offset <= $e0, error, "Menu zero page RAM overfilled"

@@ -32,6 +32,7 @@
 ; codes the english small font leaves blank (no character uses them).
 
 BUTTON_ICON_TILE        = $eb           ; L top, L bottom, R top, R bottom
+STAR_ICON_TILE          = $ef           ; a cleared file (save_gba.asm)
 
 ; upload the icon tiles after the bg3 font (VwfReset_ext; a16, i16)
 ButtonIconUpload:
@@ -55,6 +56,7 @@ ButtonIconGfx:
         .byte   $ff, $c3, $ff, $ff, $7e, $7e, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00  ; L bottom
         .byte   $00, $00, $00, $00, $7e, $7e, $ff, $c7, $ff, $db, $ff, $db, $ff, $c7, $ff, $d7  ; R top
         .byte   $ff, $db, $ff, $ff, $7e, $7e, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00  ; R bottom
+        .byte   $10, $10, $10, $10, $fe, $fe, $7c, $7c, $38, $38, $6c, $6c, $44, $44, $00, $00  ; star
 ButtonIconGfx_end:
 
 ; draw the icons in the bg3 a buffer (skills menu, DrawSkillsWindow)

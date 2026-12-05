@@ -259,8 +259,9 @@ SaveOnly:
         jsr     CheckSRAM
         bcc     SRAMInvalid             ; branch if sram is invalid
 .if ::LANG_EN
-        stz     zLoadMode               ; the plain list (see bestiary.asm)
-        stz     zTopSel
+        stz     zLoadMode               ; the title menu (see save_gba.asm)
+        lda     #1                      ; on Load Game
+        sta     zTopSel
 .endif
         lda     #SONG::PRELUDE
         sta     $1301

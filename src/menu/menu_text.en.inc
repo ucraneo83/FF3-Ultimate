@@ -560,6 +560,32 @@ MENU_TEXT_INC = 1
 .define SAVE_SLOT_2_HP_SLASH            BG3A, {25, 17}, {"/{0}"}
 .define SAVE_SLOT_3_HP_SLASH            BG3A, {25, 24}, {"/{0}"}
 
+; ff6 advance: title menu and save / load screens (save_gba.asm)
+.define FILE_SAVE_TITLE                 BG3A, {22, 1}, {"Save Game{0}"}
+.define FILE_LOAD_TITLE                 BG3A, {22, 1}, {"Load Game{0}"}
+.define FILE_PICK_TITLE                 BG3A, {23, 1}, {"Bestiary{0}"}
+.define FILE_LABEL                      BG3A, {21, 7}, {"File{0}"}
+.define FILE_LABEL_TOP                  BG3A, {21, 1}, {"File{0}"}
+.define FILE_NUM_1                      BG3A, {26, 7}, {"1 / 3{0}"}
+.define FILE_NUM_2                      BG3A, {26, 7}, {"2 / 3{0}"}
+.define FILE_NUM_3                      BG3A, {26, 7}, {"3 / 3{0}"}
+.define FILE_TOP_1                      BG3A, {26, 1}, {"1 / 3{0}"}
+.define FILE_TOP_2                      BG3A, {26, 1}, {"2 / 3{0}"}
+.define FILE_TOP_3                      BG3A, {26, 1}, {"3 / 3{0}"}
+.define FILE_CONFIRM_A                  BG3A, {21, 9}, {"A Confirm{0}"}
+.define FILE_BACK_B                     BG3A, {21, 11}, {"B Back{0}"}
+.define FILE_SAVE_MSG_1                 BG3A, {21, 3}, {"Overwrite this{0}"}
+.define FILE_SAVE_MSG_2                 BG3A, {21, 5}, {"save file?{0}"}
+.define FILE_LOAD_MSG                   BG3A, {21, 3}, {"Load this data?{0}"}
+.define FILE_YES                        BG3A, {25, 9}, {"Yes{0}"}
+.define FILE_NO                         BG3A, {25, 11}, {"No{0}"}
+.define FILE_EMPTY                      BG1A, {8, 13}, {"Empty{0}"}
+.define TITLE_MENU_NEW                  BG1A, {13, 11}, {"New Game{0}"}
+.define TITLE_MENU_LOAD                 BG1A, {13, 13}, {"Load Game{0}"}
+.define TITLE_MENU_EXTRA                BG1A, {13, 15}, {"Extra{0}"}
+.define TITLE_MENU_BESTIARY             BG1A, {13, 11}, {"Bestiary{0}"}
+.define TITLE_MENU_MUSIC                BG1A, {13, 13}, {"Music Player{0}"}
+
 .define SAVE_TITLE                      BG3A, {15, 4}, {"Save{0}"}
 .define NEW_GAME_TITLE                  BG3A, {13, 4}, {"New Game{0}"}
 ; ff6 advance: title box of the load screen (26 wide, drawn over each other)

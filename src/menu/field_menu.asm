@@ -433,6 +433,9 @@ InitStatusCursor:
 ; [ menu state $13: save select (init) ]
 
         array_label MENU_STATE, MENU_STATE::SAVE_INIT
+.if LANG_EN
+        jmp     SaveInitEN            ; ff6 advance: save_gba.asm
+.else
 @1ca0:  jsr     DisableInterrupts
         ldy     #2
         sty     zBG1VScroll
@@ -462,6 +465,7 @@ InitStatusCursor:
         lda     #MENU_STATE::SAVE_SELECT
         sta     zNextMenuState
         jmp     EnableInterrupts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -472,9 +476,17 @@ InitStatusCursor:
         jsr     InitCharProp
         jsr     DrawGameSaveConfirmMenu
         jsr     LoadSaveConfirmCursor
+.if LANG_EN
+        lda     #1                      ; ff6 advance: on No
+        sta     z4e
+.endif
         jsr     InitSaveConfirmCursor
         jsr     CreateCursorTask
+.if LANG_EN
+        jsl     InitMainMenuBG3VScrollHDMA_ext
+.else
         jsr     _c318d1
+.endif
         lda     #MENU_STATE::SAVE_CONFIRM_SELECT
         sta     zNextMenuState
         lda     #MENU_STATE::FADE_IN
@@ -486,6 +498,9 @@ InitStatusCursor:
 ; [ menu state $20: restore game (init) ]
 
         array_label MENU_STATE, MENU_STATE::LOAD_INIT
+.if LANG_EN
+        jmp     LoadInitEN            ; ff6 advance: save_gba.asm
+.else
 @1d03:  jsr     DisableInterrupts
 .if LANG_EN
         jsr     LoadExtraRestore        ; the bestiary changes these
@@ -525,6 +540,7 @@ InitStatusCursor:
         lda     #MENU_STATE::SAVE_FADE_IN
         sta     zMenuState
         jmp     EnableInterrupts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -535,9 +551,17 @@ InitStatusCursor:
         jsr     InitCharProp
         jsr     DrawGameLoadConfirmMenu
         jsr     LoadSaveConfirmCursor
+.if LANG_EN
+        lda     #1                      ; ff6 advance: on No
+        sta     z4e
+.endif
         jsr     InitSaveConfirmCursor
         jsr     CreateCursorTask
+.if LANG_EN
+        jsl     InitMainMenuBG3VScrollHDMA_ext
+.else
         jsr     _c318d1
+.endif
         lda     #MENU_STATE::LOAD_CONFIRM
         sta     zNextMenuState
         lda     #MENU_STATE::FADE_IN
@@ -2025,6 +2049,9 @@ UpdatePlayer2Chars:
 ; [ menu state $14: save select ]
 
         array_label MENU_STATE, MENU_STATE::SAVE_SELECT
+.if LANG_EN
+        jmp     SaveSelectEN            ; ff6 advance: save_gba.asm
+.else
 @2540:  lda     z4b
         inc
         sta     zSelSaveSlot
@@ -2078,6 +2105,7 @@ UpdatePlayer2Chars:
         lda     #MENU_STATE::SAVE_FADE_OUT
         sta     zMenuState
 @259c:  rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2800,6 +2828,9 @@ ReloadSkillsMenu:
 
         array_label MENU_STATE, MENU_STATE::LOAD_SELECT
 .if LANG_EN
+        jmp     LoadSelectEN            ; ff6 advance: save_gba.asm
+.else
+.if LANG_EN
         lda     zLoadMode
         beq     :+
         jmp     LoadExtraSelect         ; extra menu, choose a file
@@ -2852,6 +2883,7 @@ ReloadSkillsMenu:
         lda     #MENU_STATE::SAVE_FADE_OUT
         sta     zMenuState
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -4101,6 +4133,10 @@ DrawMainMenu:
 ; [ draw menu for confirming a save slot to save ]
 
 DrawGameSaveConfirmMenu:
+.if LANG_EN
+        lda     #FILE_KIND_SAVE_CONFIRM
+        jmp     DrawFileConfirm        ; save_gba.asm
+.else
 @3128:  jsr     InitFontColor
         jsr     LoadPortraitGfx
         jsr     LoadPortraitPal
@@ -4113,12 +4149,17 @@ DrawGameSaveConfirmMenu:
         jsr     _c33295
         jsr     DrawGameSaveChoiceText
         jmp     _c3319f
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ draw menu for confirming a save slot to load ]
 
 DrawGameLoadConfirmMenu:
+.if LANG_EN
+        lda     #FILE_KIND_LOAD_CONFIRM
+        jmp     DrawFileConfirm        ; save_gba.asm
+.else
 @314c:  jsr     InitFontColor
         jsr     LoadPortraitGfx
         jsr     LoadPortraitPal
@@ -4131,6 +4172,7 @@ DrawGameLoadConfirmMenu:
         jsr     _c33295
         jsr     DrawGameLoadChoiceText
         jmp     _c3319f
+.endif
 
 ; ------------------------------------------------------------------------------
 
