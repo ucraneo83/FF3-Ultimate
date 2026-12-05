@@ -7,9 +7,8 @@
 
 LoreDesc:
 .if LANG_EN
-        fixed_block $02d0
+; ff6 advance: the GBA descriptions, in bank f0 (cfg/ff6-en.cfg)
         .incbin "assets/text/lore_desc.bin"
-        end_fixed_block
 .else
         .incbin "assets/text/lore_desc.bin"
 .endif

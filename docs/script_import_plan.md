@@ -68,6 +68,15 @@ build was attempted, and then everything was put back. The rebuilt ROMs match
      using the small widths.
    - Screens: Items, item/magic target, Skills (magic, espers, lores,
      bushido, blitz), Equip/Relic, Shop, esper bonus.
+   - As built (S4): the importer keeps the GBA line breaks when each line
+     fits 224 px and re-wraps otherwise. The target column is 9 columns of
+     10 tiles with 12-px lines (at most 6). The description text buffer
+     moved to `DESC_TEXT` ($7EA9A0, 192 bytes): the old 80-byte buffer at
+     $7E9EC9 overflowed into the window tile table. The magic, lore, esper
+     and bushido/blitz description segments moved to bank F0 (EN) because the
+     longer text overflowed their fixed blocks. Equip/Relic draws 2 lines
+     (BG1 B rows 14-15; the BG1 copy now covers row 15). The MP Cost label on
+     Skills moved to column 23 so it clears line 2.
 
 ## Phases
 

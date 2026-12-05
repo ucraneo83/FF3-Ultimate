@@ -9,12 +9,13 @@
 
 GenjuAttackDesc:
 .if LANG_EN
-        fixed_block $0300
+; ff6 advance: the GBA descriptions, in bank f0 (cfg/ff6-en.cfg)
+        .incbin "assets/text/genju_attack_desc.bin"
 .else
         fixed_block $0260
-.endif
         .incbin "assets/text/genju_attack_desc.bin"
         end_fixed_block
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -44,9 +45,14 @@ GenjuBonusName:
 .segment "genju_bonus_desc"
 
 GenjuBonusDesc:
+.if LANG_EN
+; ff6 advance: the GBA descriptions, in bank f0 (cfg/ff6-en.cfg)
+        .incbin "assets/text/genju_bonus_desc.bin"
+.else
         fixed_block $01d0
         .incbin "assets/text/genju_bonus_desc.bin"
         end_fixed_block
+.endif
 
 ; ------------------------------------------------------------------------------
 

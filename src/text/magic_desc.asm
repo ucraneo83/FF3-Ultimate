@@ -7,12 +7,13 @@
 
 MagicDesc:
 .if LANG_EN
-        fixed_block $0500
+; ff6 advance: the GBA descriptions, in bank f0 (cfg/ff6-en.cfg)
+        .incbin "assets/text/magic_desc.bin"
 .else
         fixed_block $0400
-.endif
         .incbin "assets/text/magic_desc.bin"
         end_fixed_block
+.endif
 
 ; ------------------------------------------------------------------------------
 

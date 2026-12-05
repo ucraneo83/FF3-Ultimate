@@ -13,9 +13,9 @@
 ;   rows  1-4   options (2x2) and the title window
 ;   rows  5-12  the slots, the portrait on the right
 ;   rows 13-23  the item list (left) and the stats (right), 9 rows
-;   rows 24-26  the description of the slot or list item, one line
+;   rows 24-27  the description of the slot or list item, two lines
 ; The texts of the top windows and the description are in the bg1 b buffer
-; (bg1 hdma: rows 0-13 show its rows 0-13, row 25 its row 14), so the bg3
+; (bg1 hdma: rows 0-13 show its rows 0-13, rows 25-26 its rows 14-15), so the bg3
 ; pool keeps the stats and the title. Bank $c3 is full: this is in the
 ; bestiary bank (jsl, rtl).
 
@@ -354,37 +354,42 @@ EquipGbaBG3VTbl:
 
 ; [ draw the description of item a (a16; $fffd or more: none) ]
 
-; the description's lines are joined (one space), runs of spaces made one
-; (a double space would start a column), the open quote is the close one
-; (the menu font has no open quote)
+; its two lines (the GBA's, in 8-pixel rows), bg1 b rows 14 and 15; runs of
+; spaces made one (a double space would start a column), the open quote is
+; the close one (the menu font has no open quote)
 
         .a16
 .proc EquipDescDraw
-        pha
-        lda     #.loword(BG_SCREEN::BG1B + 1 * 2 + 14 * 64)
-        sta     f:EQUIP_DESC_BUF
-        lda     #VWF_FIT | EQUIP_DESC_CELLS << 8
-        sta     f:EQUIP_DESC_BUF+2
-        pla
-        ldx     #4                      ; output offset
+        ldy     #$ffff                  ; no text
         cmp     #$fffd
-        bcs     @End
+        bcs     :+
         asl
         tax
         lda     f:ItemDescPtrs,x
         tay
+:       lda     #.loword(BG_SCREEN::BG1B + 1 * 2 + 14 * 64)
+        jsr     Line
+        lda     #.loword(BG_SCREEN::BG1B + 1 * 2 + 15 * 64)
+; fall through
+
+; a16 = position, y = text offset ($ffff: none); out: y = the next line's
+Line:   sta     f:EQUIP_DESC_BUF
+        lda     #VWF_FIT | EQUIP_DESC_CELLS << 8
+        sta     f:EQUIP_DESC_BUF+2
         lda     #.loword(ItemDesc)
         sta     z:ze0
         sep     #$20
         .a8
         lda     #^ItemDesc
         sta     z:ze2
-        ldx     #4
-@Copy:  lda     [ze0],y
+        ldx     #4                      ; output offset
+        cpy     #$ffff
         beq     @End
+@Copy:  lda     [ze0],y
+        beq     @Last
         iny
-        cmp     #$01                    ; new line: a space
-        beq     @Space
+        cmp     #$01                    ; the line's end
+        beq     @End
         cmp     #$ff
         beq     @Space
         cmp     #$d3                    ; open quote
@@ -401,6 +406,13 @@ EquipGbaBG3VTbl:
         inx
         cpx     #EQUIP_DESC_MAX + 4
         bcc     @Copy
+@Skip:  lda     [ze0],y                 ; too long: the rest of the line
+        beq     @Last
+        iny
+        cmp     #$01
+        beq     @End
+        bra     @Skip
+@Last:  ldy     #$ffff                  ; no more lines
 @End:   sep     #$20
         .a8
         cpx     #4
@@ -420,7 +432,9 @@ EquipGbaBG3VTbl:
         .a8
         lda     #^EQUIP_DESC_BUF
         sta     z:ze9
+        phy
         jsl     VwfDrawPos_ext
+        ply
         rep     #$20
         .a16
         rts

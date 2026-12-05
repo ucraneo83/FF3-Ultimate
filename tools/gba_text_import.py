@@ -5,9 +5,9 @@ Usage: python3 -I tools/gba_text_import.py <ff6 advance.gba> [name...]
 
 Scope (user, 2026-12-04: the whole GBA script in the end): with no list names, the
 EXCLUSIVE lists are imported. The names (NAMES, shortened to the SNES field sizes), the
-field dialogue and the battle text are whole GBA lists; the other lists only give the
-entries assets/text_ex appends (new items, spells, monsters...) their GBA text and keep
-the SNES text for the rest (descriptions: S4 of docs/script_import_plan.md).
+field dialogue, the battle text and the descriptions are whole GBA lists; the other
+lists only give the entries assets/text_ex appends their GBA text and keep the SNES text
+for the rest.
 --all imports whole lists instead.
 
 For each list <name>, reads the SNES list (assets/text/<name>.en.txt plus
@@ -111,8 +111,18 @@ EXCLUSIVE.append("dlg")
 for _n in ("battle_dlg", "attack_msg", "monster_dlg"):
     LISTS[_n]["whole"] = True
     EXCLUSIVE.append(_n)
+# descriptions: the whole GBA lists (S4 2026-12-05), drawn in the GBA menu font
+# (menu/big_text.asm, CopySmallLetterGfx) in lines of DESC_WIDTH pixels; the esper
+# attack descriptions keep the attack's name in front, as the GBA shows them
+DESC_LISTS = ("item_desc", "magic_desc", "lore_desc", "bushido_desc", "blitz_desc",
+              "rare_item_desc", "genju_attack_desc", "genju_bonus_desc")
+for _n in DESC_LISTS:
+    LISTS[_n]["whole"] = True
+    if _n not in EXCLUSIVE:
+        EXCLUSIVE.append(_n)
+del LISTS["genju_attack_desc"]["strip_name"]
 NEW_ONLY = True
-DESC_WIDTH = 223
+DESC_WIDTH = 224
 MENU_CODES = {"09D": " ", "0A1": "``"}
 
 # field dialogue window: text from x=4, the engine wraps words past x=224 and starts
@@ -510,7 +520,7 @@ def reflow(text):
     return out
 
 
-def split_balanced(line, width):
+def split_balanced(line, width, line_width=line_width):
     """Split at spaces into the fewest lines <= width, with the widest one as narrow as
     possible (so "a long sentence" does not leave a single word on its last line)."""
     words = line.split(" ")
@@ -564,13 +574,47 @@ def snes_list(name):
     return header, [(lbl, "".join(t)) for lbl, t in entries]
 
 
+_DESC_FONT = []
+
+
+def desc_width(text):
+    """Pixel width of description text in the GBA menu font (the description lists'
+    codes; the open quote is drawn as the close one, menu/big_text.asm)."""
+    if not _DESC_FONT:
+        sys.path.insert(0, os.path.join(HERE, "romtools"))
+        import romtools as rt
+        font = os.path.join(ROOT, "assets", "data", "vwf", "menu_font.bin")
+        if not os.path.exists(font):
+            raise SystemExit("run tools/gba_menu_font.py first (assets/data/vwf/menu_font.bin)")
+        codec = rt.TextCodec()
+        for t in ("big_symbols_en", "null_terminated_en", "text_en"):
+            codec.load_char_table(os.path.join(HERE, "char_table", t + ".json"))
+        _DESC_FONT.extend([codec, open(font, "rb").read()])
+    codec, font = _DESC_FONT
+    w = 0
+    for c in codec.encode(text):
+        c = 0xC2 if c == 0xD3 else c
+        g = font[(c - 0x80) * 17] if c >= 0x80 else 0
+        assert g, f"no GBA menu font glyph for {c:#x} in {text!r}"
+        w += g
+    return w
+
+
 def desc_convert(raw, lines, where):
-    """Menu-bank description -> SNES desc text wrapped to <lines> lines; None if it doesn't fit."""
-    text = re.sub(r"\{([0-9A-F]{3})\}", lambda m: MENU_CODES[m.group(1)], raw)
-    text = re.sub(r" +", " ", "".join(ASCII_FIX.get(c, c) for c in text)).strip()
-    text = re.sub(r'"', "''", text)
-    pieces = [text] if line_width(text) <= DESC_WIDTH else split_balanced(text, DESC_WIDTH)
-    if len(pieces) > lines or any(line_width(p) > DESC_WIDTH for p in pieces):
+    """Menu-bank description -> SNES desc text in <lines> lines; None if it doesn't fit.
+    The GBA line breaks ({09D}) are kept where its lines fit (they leave room for the MP
+    cost on the second line, and put a blitz's or esper attack's name on a line of its
+    own); otherwise the text is re-wrapped."""
+    def clean(t):
+        t = re.sub(r"\{([0-9A-F]{3})\}", lambda m: MENU_CODES[m.group(1)], t)
+        t = re.sub(r" +", " ", "".join(ASCII_FIX.get(c, c) for c in t)).strip()
+        return re.sub(r'"', "''", t)
+    pieces = [p for p in (clean(t) for t in raw.split("{09D}")) if p]
+    if len(pieces) > lines or any(desc_width(p) > DESC_WIDTH for p in pieces):
+        text = " ".join(pieces)
+        pieces = [text] if desc_width(text) <= DESC_WIDTH else split_balanced(text, DESC_WIDTH,
+                                                                              desc_width)
+    if len(pieces) > lines or any(desc_width(p) > DESC_WIDTH for p in pieces):
         return None
     return "{n}".join(pieces) + "{0}"
 
@@ -801,7 +845,7 @@ MENU_LABELS = [
     ("MAIN_MENU_GIL", 11, 4), ("BESTIARY_GP", 11, 0),
     # skills
     ("SKILLS_LIST_BUSHIDO", 50, 7), ("SKILLS_BUSHIDO_TITLE", 50, 6),
-    ("SKILLS_MP_COST", 63, 6), ("SKILLS_MP_NEEDED", 63, 6), ("SKILLS_MAGIC_TITLE", 49, 6),
+    ("SKILLS_MP_COST", 63, 5), ("SKILLS_MP_NEEDED", 63, 6), ("SKILLS_MAGIC_TITLE", 49, 6),
     ("GENJU_AT_LEVEL_UP", 55, 0),
     ("GENJU_LEARN_RATE", 230, 10), ("GENJU_LEARN_PCT", 231, 6),
     # items

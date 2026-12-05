@@ -455,7 +455,7 @@ Loop:   .repeat 32, i
 
 ; [ description text task ]
 
-; +$33ca = current text string position (+$7e9ec9) wTaskProp::PosX_H
+; +$33ca = current text string position (+DESC_TEXT) wTaskProp::PosX_H
 ; +$344a = pointer to text graphics buffer (+$7ea271) wTaskProp::PosY_H
 
 .proc BigTextTask
@@ -538,7 +538,7 @@ BigTextTaskTbl:
         ldx     near wTaskProp::PosY_H,y                 ; +$ed = pointer to text graphics buffer
         stx     zed
         ldx     near wTaskProp::PosX_H,y                 ; pointer to text buffer
-        lda     $7e9ec9,x               ; get next letter
+        lda     $7e0000+DESC_TEXT,x     ; get next letter
         beq     @a89c                   ; branch if end of string
         cmp     #$01
         bne     @a875                   ; branch if not new line
@@ -550,10 +550,16 @@ BigTextTaskTbl:
         bra     @a87d
 
 ; write letter
+.if LANG_EN
+@a875:  phx                             ; ff6 advance: the GBA menu font
+        jsl     CopySmallLetterGfx_ext  ; (item_gba.asm)
+        plx
+.else
 @a875:  jsr     GetLetter
         phx
         jsr     CopyBigLetterGfx
         plx
+.endif
 @a87d:  inx                 ; increment text string position
         ldy     zTaskOffset
         longa

@@ -125,7 +125,8 @@ MENU_TEXT_INC = 1
 .define SKILLS_LIST_DANCE               BG3A, {2, 18}, {"Dance{0}"}
 
 ; ff6 advance: the list's title top left, the mp cost in the description window
-.define SKILLS_MP_COST                  BG3B, {21, 26}, {"MP_{0}"} ; fit 6
+; (right of the description's second line, which is up to 158 pixels)
+.define SKILLS_MP_COST                  BG3B, {23, 26}, {"MP_{0}"} ; fit 5
 .define SKILLS_MAGIC_TITLE              BG3B, {2, 4}, {"Magic{0}"} ; fit 6
 .define SKILLS_LORE_TITLE               BG3B, {2, 4}, {"Lore{0}"} ; fit 6
 .define SKILLS_RAGE_TITLE               BG3B, {2, 4}, {"Rage{0}"} ; fit 6

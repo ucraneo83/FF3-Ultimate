@@ -19,7 +19,10 @@
 .if LANG_EN
 
 ITEM_TARGET_DESC_COLS = 9               ; item target select: the description
-ITEM_TARGET_DESC_LINES = 5              ; lines (9 tiles)
+ITEM_TARGET_DESC_TILES = 10             ; in 9 columns of 10 tiles (80 pixels),
+ITEM_TARGET_DESC_PITCH = 12             ; lines 12 pixels apart
+ITEM_TARGET_DESC_LINES = 6
+DESC_TEXT_ROW = 4                       ; a line's first pixel row in the buffer
 
 .segment "bestiary_code"
 
@@ -187,7 +190,167 @@ ItemBG1VTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ word wrap the description at $7e9ec9 in lines of 72 pixels ($01) ]
+; [ copy letter graphics to the description buffer (GBA menu font) ]
+
+; ff6 advance: the descriptions (BigTextTask, big_text.asm) are drawn in the
+; GBA menu font (vwf.asm VwfFont), 8 pixels high from row DESC_TEXT_ROW of the
+; line; the buffer ($7ea271) is in columns of 2 tiles, 8x16 (32 bytes), the
+; second line $380 after the first.
+; a = letter, z8d = pen x (advanced by the letter's width), zed = the line's
+; offset in the buffer
+
+.proc CopySmallLetterGfx_ext
+        .a8
+        .i16
+        ldy     #32
+        jsr     DescLetter
+        rtl
+.endproc
+
+; [ draw the wrapped description at DESC_TEXT (item target select) ]
+
+; the lines ($01) in columns of ITEM_TARGET_DESC_TILES tiles
+
+.proc ItemTargetDrawText_ext
+        .a8
+        .i16
+        ldx     #0
+        stx     zed
+        stz     z8d
+Loop:   lda     f:$7e0000+DESC_TEXT,x
+        beq     Done
+        cmp     #$01
+        bne     Letter
+        stz     z8d                     ; next line
+        longa
+        lda     zed
+        clc
+        adc     #ITEM_TARGET_DESC_PITCH * 2
+        sta     zed
+        cmp     #ITEM_TARGET_DESC_LINES * ITEM_TARGET_DESC_PITCH * 2
+        shorta
+        bcs     Done                    ; no room
+        bra     Next
+Letter: phx
+        ldy     #ITEM_TARGET_DESC_TILES * 16
+        jsr     DescLetter
+        plx
+Next:   inx
+        bra     Loop
+Done:   rtl
+.endproc
+
+; [ one letter in the GBA menu font ]
+
+; a = letter, y = bytes per buffer column, z8d = pen x, zed = line offset;
+; the glyph's planes are swapped: its shadow (colour 1) is colour 2 of the
+; description palette, as the big font's
+
+.proc DescLetter
+        .a8
+        .i16
+        sty     ze0                     ; bytes per column
+        cmp     #$d3
+        bne     :+
+        lda     #$c2                    ; no open quote in the menu font
+:       cmp     #$80
+        bcc     Done
+        longa
+        and     #$00ff
+        sec
+        sbc     #$0080
+        sta     ze2
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     ze2                     ; 17 bytes per letter
+        adc     #.loword(VwfFont)
+        sta     ze7
+        shorta
+        lda     #^VwfFont
+        sta     ze9
+        lda     [ze7]                   ; width
+        beq     Done                    ; no GBA glyph
+        longa
+        lda     z8d
+        and     #$00f8
+        asl
+        asl
+        sta     ze2                     ; column * 32
+        lda     ze0
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        tay                             ; column size / 32
+        lda     zed
+:       clc
+        adc     ze2
+        dey
+        bne     :-
+        tax                             ; the column's offset
+        lda     z8d
+        and     #$0007
+        sta     ze2                     ; shift
+        shorta
+        ldy     #1
+Row:    iny                             ; plane 1 -> plane 0
+        jsr     Byte
+        dey                             ; plane 0 -> plane 1
+        jsr     Byte
+        iny
+        iny
+        cpy     #17
+        bne     Row
+        lda     [ze7]
+        clc
+        adc     z8d
+        sta     z8d
+Done:   rts
+
+; glyph byte y, shifted right by the pen, into buffer byte x and the next
+; column's; x + 1
+Byte:   lda     [ze7],y
+        xba
+        lda     #0
+        longa
+        phx
+        ldx     ze2
+        beq     :++
+:       lsr
+        dex
+        bne     :-
+:       plx
+        shorta
+        pha
+        xba
+        ora     f:$7ea271 + DESC_TEXT_ROW * 2,x
+        sta     f:$7ea271 + DESC_TEXT_ROW * 2,x
+        longa
+        txa
+        clc
+        adc     ze0
+        tax
+        shorta
+        pla
+        ora     f:$7ea271 + DESC_TEXT_ROW * 2,x
+        sta     f:$7ea271 + DESC_TEXT_ROW * 2,x
+        longa
+        txa
+        sec
+        sbc     ze0
+        tax
+        inx
+        shorta
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ word wrap the description at DESC_TEXT in lines of 72 pixels ($01) ]
 
 ; item target select (item.asm ItemTargetDrawDesc): the snes line breaks
 ; become spaces; a word that doesn't fit starts a new line
@@ -204,7 +367,7 @@ ItemBG1VTbl:
 Word:   txy                             ; measure the word
         stz     ze1
 Measure:
-        lda     $9ec9,y
+        lda     DESC_TEXT,y
         beq     :+
         cmp     #$01
         beq     :+
@@ -224,17 +387,17 @@ Measure:
         cmp     #ITEM_TARGET_DESC_COLS * 8 + 1
         bcc     Fits
 Break:  lda     #$01                    ; the space before the word
-        sta     $9ec8,x
+        sta     DESC_TEXT-1,x
         stz     ze0
 Fits:   lda     ze0
         clc
         adc     ze1
         sta     ze0
         tyx
-        lda     $9ec9,x
+        lda     DESC_TEXT,x
         beq     Done
         lda     #$ff                    ; snes line break: space
-        sta     $9ec9,x
+        sta     DESC_TEXT,x
         lda     #$ff
         jsr     Width
         clc
@@ -245,18 +408,28 @@ Fits:   lda     ze0
 Done:   plb
         rtl
 
-; letter width (the description font)
-Width:  sec
-        sbc     #$60
+; letter width (the GBA menu font, DescLetter)
+Width:  cmp     #$d3
+        bne     :+
+        lda     #$c2
+:       sec
+        sbc     #$80
         bcs     :+
         lda     #0
         rts
 :       phx
-        xba
-        lda     #0
-        xba
+        longa
+        and     #$00ff
+        sta     ze2
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     ze2
         tax
-        lda     f:FontWidth,x
+        shorta
+        lda     f:VwfFont,x
         plx
         rts
 .endproc
@@ -265,8 +438,8 @@ Width:  sec
 
 ; [ description tilemap (item target select) ]
 
-; line k of the graphics buffer: tiles $100 + 2 * (9k + n) (top) and the next
-; (bottom), from bg3 row ITEM_TARGET_DESC_ROW + 2k, column ITEM_TARGET_DESC_COL
+; column n of the graphics buffer: tiles $100 + 10n + t, t = 0-9, from bg3
+; row ITEM_TARGET_DESC_ROW, column ITEM_TARGET_DESC_COL + n
 
 ITEM_TARGET_DESC_ROW = 12
 ITEM_TARGET_DESC_COL = 21
@@ -275,26 +448,24 @@ ITEM_TARGET_DESC_COL = 21
         .a8
         .i16
         longa
-        ldx     #0
+        ldx     #0                      ; column * 2
         lda     #$3500
-Line:   ldy     #ITEM_TARGET_DESC_COLS
+Col:    ldy     #ITEM_TARGET_DESC_TILES
         phx
-Col:    sta     f:wBG3Tiles::ScreenA + ITEM_TARGET_DESC_ROW * 64 + ITEM_TARGET_DESC_COL * 2,x
+Tile:   sta     f:wBG3Tiles::ScreenA + ITEM_TARGET_DESC_ROW * 64 + ITEM_TARGET_DESC_COL * 2,x
         inc
-        sta     f:wBG3Tiles::ScreenA + (ITEM_TARGET_DESC_ROW + 1) * 64 + ITEM_TARGET_DESC_COL * 2,x
-        inc
-        inx2
-        dey
-        bne     Col
-        plx
         pha
         txa
         clc
-        adc     #128
+        adc     #64
         tax
         pla
-        cpx     #ITEM_TARGET_DESC_LINES * 128
-        bne     Line
+        dey
+        bne     Tile
+        plx
+        inx2
+        cpx     #ITEM_TARGET_DESC_COLS * 2
+        bne     Col
         shorta
         rtl
 .endproc

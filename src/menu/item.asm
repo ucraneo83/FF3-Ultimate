@@ -1100,7 +1100,7 @@ GetItemDescPtr:
         sta     ze9
         lda     #^ItemDesc
         sta     zed
-        ldx     #$9ec9
+        ldx     #DESC_TEXT
         stx     hWMADDL
         rts
 
@@ -2320,8 +2320,8 @@ ItemTargetDrawQty:
 
 ; [ draw the description (item target select) ]
 
-; ff6 advance: the description in the right column, in lines of 9 tiles
-; (72 pixels) of the description graphics buffer (item_gba.asm)
+; ff6 advance: the description in the right column, in lines of 72 pixels
+; in the GBA menu font (item_gba.asm)
 
 ItemTargetDrawDesc:
         jsr     GetItemDescPtr
@@ -2332,33 +2332,12 @@ ItemTargetDrawDesc:
         jsr     SetItemHiB
         jsr     LoadItemDesc
 
-; the description text at $7e9ec9 (magic target select too)
+; the description text at DESC_TEXT (magic target select too)
 ItemTargetRenderDesc:
         jsl     WrapItemTargetDesc_ext
         jsr     ClearBigTextBuf
-        ldx     zZero
-        stx     zed
-        stz     z8d
-@loop:  lda     $7e9ec9,x
-        beq     @done
-        cmp     #$01
-        bne     @letter
-        stz     z8d                     ; next line
-        longa
-        lda     zed
-        clc
-        adc     #ITEM_TARGET_DESC_COLS * 32
-        sta     zed
-        shorta
-        bra     @next
-@letter:
-        jsr     GetLetter
-        phx
-        jsr     CopyBigLetterGfx
-        plx
-@next:  inx
-        bra     @loop
-@done:  jsl     ItemTargetDescMap_ext
+        jsl     ItemTargetDrawText_ext
+        jsl     ItemTargetDescMap_ext
         ldy     #$6800
         jsr     _c3a600
         ldy     #$0700

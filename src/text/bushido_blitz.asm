@@ -43,14 +43,23 @@ BushidoName:
 .segment "bushido_blitz_desc"
 
 BlitzDesc:
+.if LANG_EN
+; ff6 advance: the GBA descriptions, in bank f0 (cfg/ff6-en.cfg)
+        .incbin "assets/text/blitz_desc.bin"
+.else
         fixed_block $0100
         .incbin "assets/text/blitz_desc.bin"
         end_fixed_block
+.endif
 
 BushidoDesc:
+.if LANG_EN
+        .incbin "assets/text/bushido_desc.bin"
+.else
         fixed_block $0100
         .incbin "assets/text/bushido_desc.bin"
         end_fixed_block
+.endif
 
 ; ------------------------------------------------------------------------------
 

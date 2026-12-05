@@ -407,6 +407,16 @@
 
 ; ------------------------------------------------------------------------------
 
+; description text (+$7e0000): ff6 advance, the GBA descriptions are longer
+; than the 80 bytes before the shop prices ($7e9f09) and the window tiles
+; ($7e9f19); after the description graphics buffer ($7ea271-$7ea970, a letter
+; past its last column reaches $7ea990) and before $7eaa71, 192 bytes
+.if LANG_EN
+DESC_TEXT       = $a9a0
+.else
+DESC_TEXT       = $9ec9
+.endif
+
 ; ff6 advance: proportional menu text (menu/vwf.asm), work ram in bank $7f
 ; (free while a menu is open: the field and the world map reload theirs)
 VWF_OWN         = $9000                 ; per slot: its cell, bit 15: may be taken

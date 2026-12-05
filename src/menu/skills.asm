@@ -2347,7 +2347,7 @@ LoadBlitzDesc:
 
 .proc LoadBigText
 
-_572a:  ldx     #$9ec9
+_572a:  ldx     #DESC_TEXT
         stx     hWMADDL
         clr_a
         lda     z4b
@@ -2515,7 +2515,7 @@ _c35812:
 .if LANG_EN
         jsr     DrawTargetMenuGBA       ; ff6 advance: the item target layout
         jsr     GetMagicDescPtr         ; the description in the right column
-        ldx     #$9ec9                  ; (before the mp cost: its map covers
+        ldx     #DESC_TEXT              ; (before the mp cost: its map covers
         stx     hWMADDL                 ; 5 lines)
         jsr     GetSelMagic
         jsr     LoadItemDesc
@@ -3059,7 +3059,7 @@ LoadGenjuProp:
 ; [  ]
 
 _c35b93:
-@5b93:  ldx     #$9ec9
+@5b93:  ldx     #DESC_TEXT
         stx     hWMADDL
         clr_a
         lda     z4b

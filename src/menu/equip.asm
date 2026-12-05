@@ -1278,7 +1278,7 @@ EquipBtmWindow1:                        window_pos BG2A, {0, 13}, {13, 9}
 EquipTopWindow1:                        window_pos BG2A, {0, 5}, {30, 6}
 EquipOptionsWindow:                     window_pos BG2A, {0, 1}, {20, 2}
 EquipBtmWindow2:                        window_pos BG2A, {15, 13}, {15, 9}
-EquipTopWindow2:                        window_pos BG2A, {0, 24}, {30, 1}
+EquipTopWindow2:                        window_pos BG2A, {0, 24}, {30, 2}
 EquipTitleWindow:                       window_pos BG2A, {22, 1}, {8, 2}
 .else
 EquipBtmWindow1:                        window_pos BG2A, {1, 12}, {28, 13}
@@ -2942,7 +2942,7 @@ _c39e37:
         lda     #$7e
         sta     zDMA1Src_B
 .if LANG_EN
-        ldy     #$0bc0                  ; ff6 advance: and bg1 b rows 0-14
+        ldy     #$0c00                  ; ff6 advance: and bg1 b rows 0-15
 .else
         ldy     #$0800
 .endif
