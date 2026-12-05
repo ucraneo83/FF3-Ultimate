@@ -248,8 +248,8 @@ Branch `advance`. `main` stays vanilla.
   $7EA9A0); description segments moved to bank F0. Tested: captures of Items,
   item/magic target, Skills (magic, espers, lore, blitz), Equip/Relic, rare
   items and shop against the GBA; regression set, release build. Not tested:
-  real hardware. Seen, older than S4: a stray "Fire" mid-list on the Magic
-  screen in the regression capture.
+  real hardware. (The lone "Fire" mid-list on the Magic screen is Terra's
+  starting Cure + Fire in their fixed slots, as in vanilla: not a bug.)
 - **GBA script import complete (S5):** docs and release ROMs updated; the text
   comes from the GBA ROM at build and is never committed.
 
