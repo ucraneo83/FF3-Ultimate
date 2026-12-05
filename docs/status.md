@@ -239,7 +239,18 @@ Branch `advance`. `main` stays vanilla.
   wide; the Whelk and frozen esper intros play in the GBA wording; two-line
   attack messages shown a line at a time; regression set, release build.
   Not tested: a longer playthrough, real hardware.
-- **Next:** S4, the descriptions in the GBA font.
+- **GBA script import, S4 (b505536):** all description lists (items, rare
+  items, magic, lore, espers, esper bonuses, bushido, blitz) are the whole GBA
+  lists, drawn in the GBA small menu font with the GBA line breaks. Item and
+  magic target column shows up to 6 lines; Equip/Relic shows 2 lines; esper
+  attack descriptions keep the GBA "Name:" prefix. Fixed on the way: the
+  description text buffer overflowed into the window tiles (moved to
+  $7EA9A0); description segments moved to bank F0. Tested: captures of Items,
+  item/magic target, Skills (magic, espers, lore, blitz), Equip/Relic, rare
+  items and shop against the GBA; regression set, release build. Not tested:
+  real hardware. Seen, older than S4: a stray "Fire" mid-list on the Magic
+  screen in the regression capture.
+- **Next:** S5, docs, release and memory.
 
 ## Missing
 | Area | What is left |
