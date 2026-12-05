@@ -116,7 +116,22 @@ Branch `advance`. `main` stays vanilla.
   needs 5). The item list's BG3 scroll HDMA is off on this screen. Tested:
   using a Potion (HP and stock update, last one returns to the list), B
   back to the list, long description. Bank $c3: 109 bytes free.
-- **Next:** GBA layouts for Skills, Equip, Relic, Status,
+- **GBA Skills screen, part 1 (M3, c0b0b8c):** options window top left
+  (Espers/Magic, then Bushido/Blitz/Lore/Rage/Dance), the character block
+  to its right (portrait, name, class or status, LV/HP/MP, equipped esper
+  on row 2 with the SNES esper-slot hand pointing at it), the list below
+  with a GBA title per skill type (Magic, Bushido, Blitz, Lore, Rage,
+  Dance, Espers) and the description at the bottom with "MP Cost" beside
+  it. The list moved up 40 px (`SKILLS_LIST_DY`); cursor rows, scroll
+  arrows and the BG1/BG3 HDMA tables follow it. Esper detail: cursors
+  shifted, "Acquisition Rate"/"Progress" labels from the GBA menu text.
+  Same pass: the item-use item name lines up with "Stocked". Tested: every
+  list, esper detail, R to switch characters, B back; regression set,
+  item-use and release build. Bank $c3: 117 bytes free.
+  Left for part 2: espers in 3 columns with the MP cost in the
+  description, the spell target screen in the item-use layout. The GBA
+  L/R hint icons are not added (evaluate in part 2).
+- **Next:** Skills part 2, then GBA layouts for Equip, Relic, Status,
   Save/Load, Shop, party select; M4 regression. The bg3 text pool (142 tiles) is nearly full on
   the equip and shop screens.
 
