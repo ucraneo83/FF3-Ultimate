@@ -128,10 +128,23 @@ Branch `advance`. `main` stays vanilla.
   Same pass: the item-use item name lines up with "Stocked". Tested: every
   list, esper detail, R to switch characters, B back; regression set,
   item-use and release build. Bank $c3: 117 bytes free.
-  Left for part 2: espers in 3 columns with the MP cost in the
-  description, the spell target screen in the item-use layout. The GBA
-  L/R hint icons are not added (evaluate in part 2).
-- **Next:** Skills part 2, then GBA layouts for Equip, Relic, Status,
+- **GBA Skills screen, part 2 (M3, da4b14b):** espers in 3 columns (11
+  rows, 8 shown), names only, the selected esper's MP cost beside the
+  description; Leviathan shows its full GBA name (short/full pairs for
+  the added espers in `tools/gba_text_import.py`). Spell target select in
+  the item-use layout: party left; "Use on whom?", the caster and the
+  spell, the description (wrapped to 9 tiles) with a teal MP Cost, and
+  A Confirm / B Back on the right (`DrawTargetMenuGBA`, shared with
+  items). L/R button icons on the option and character windows of the
+  skills menu (our own 8x8 tiles in blank small-font codes $eb-$ee; the
+  SNES already switches characters with L/R). Fixed on the way: the
+  esper detail returned to a 2-column list (wrong names after
+  scrolling) and put the scroll arrow on the window border. Tested:
+  esper list scroll to the last row, detail and back, Cure on one and on
+  all, B back, L/R; regression set, item-use and release build. Bank
+  $c3: 80 bytes free. Left for the script import: the GBA attack name
+  before the esper description ("Judgment Bolt:").
+- **Next:** GBA layouts for Equip, Relic, Status,
   Save/Load, Shop, party select; M4 regression. The bg3 text pool (142 tiles) is nearly full on
   the equip and shop screens.
 
