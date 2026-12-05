@@ -219,8 +219,12 @@ Branch `advance`. `main` stays vanilla.
   navy, no Quicksave, bestiary and music player screens of their own,
   battle menus untouched. Regression set and release build pass. Not
   tested: Config controller sub-menu capture, real hardware.
-- **Next:** import of the whole GBA script (dialogue, battle text,
-  descriptions).
+- **GBA script import, S1 (b3c63ec):** dialogue moved to banks F5-F7 (3 banks;
+  the GBA dialogue is 16% bigger than the SNES one), second bank switch in
+  GetDlgPtr. Still the SNES text. Tested: dialogue before, across and after
+  each bank boundary (SNES text, and the GBA text for the third bank),
+  regression set, release build. Plan: docs/script_import_plan.md.
+- **Next:** S2, the GBA dialogue.
 
 ## Missing
 | Area | What is left |
