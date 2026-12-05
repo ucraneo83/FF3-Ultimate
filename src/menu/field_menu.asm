@@ -384,6 +384,9 @@ InitStatusCursor:
 ; [ menu state $0d: config (init) ]
 
         array_label MENU_STATE, MENU_STATE::CONFIG_INIT
+.if LANG_EN
+        jmp     ConfigInitEN            ; ff6 advance (menu/config_gba.asm)
+.endif
 @1c7d:  jsr     DisableInterrupts
         stz     z4a         ; set page to 0
         jsr     InitWindow2PosHDMA
@@ -1531,6 +1534,9 @@ InitMagicMenu:
 ; [ menu state $0e: config ]
 
         array_label MENU_STATE, MENU_STATE::CONFIG_SELECT
+.if LANG_EN
+        jmp     ConfigSelectEN          ; ff6 advance (menu/config_gba.asm)
+.endif
 @22c5:  jsr     InitDMA1BG1ScreenAB
         lda     zRepCtrlState_H
         bit     #>JOY_DOWN
@@ -1634,23 +1640,24 @@ SelectConfigOptionTbl1:
         .addr   SelectConfigOptionReturn
 .if !LANG_EN
         .addr   SelectConfigOption_08j
-.endif
         .addr   SelectConfigOption_08
-.if LANG_EN
-        .addr   SelectConfigOptionReturn ; ff6 advance: auto-dash
 .endif
 
 ; config option jump table (page 2)
 SelectConfigOptionTbl2:
+.if LANG_EN
+        .addr   SelectConfigOptionReturn ; magic order
+        .addr   SelectConfigOption_08   ; ff6 advance: controller
+        .addr   SelectConfigOptionReturn ; auto-dash
+        .addr   SelectConfigOptionBestiary ; (menu/bestiary.asm)
+.else
 @235c:  .addr   SelectConfigOptionReturn
         .addr   SelectConfigOptionReturn
         .addr   SelectConfigOption_0b
-.if LANG_EN
-        .addr   SelectConfigOptionBestiary ; ff6 advance (menu/bestiary.asm)
-.endif
         .addr   SelectConfigOption_0c
         .addr   SelectConfigOption_0d
         .addr   SelectConfigOption_0e
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1692,6 +1699,11 @@ SelectConfigOption_08:
 @2379:  lda     $1d54
         bpl     SelectConfigOptionReturn
         jsr     PlaySelectSfx
+.if LANG_EN
+        lda     z5f                     ; ff6 advance: come back to page 2
+        ora     #$80
+        sta     z5f
+.endif
         lda     #MENU_STATE::CHAR_CTRL_INIT
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT

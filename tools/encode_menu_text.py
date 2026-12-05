@@ -85,11 +85,15 @@ if __name__ == '__main__':
 
         match_start, match_end = match_text.span()
 
-        # a GBA label replaces the string (its {0} kept)
-        cells = 0
+        # a GBA label replaces the string (its {0} kept); '; fit n' after a
+        # string: it covers n cells either way
+        match_fit = re.search(r';\s*fit\s+(\d+)\s*$', src_line)
+        cells = int(match_fit.group(1)) if match_fit else 0
         match_define = define_re.match(src_line)
         if match_define and match_define.group(1) in overrides:
             cells, text = overrides[match_define.group(1)]
+            if match_fit:
+                cells = int(match_fit.group(1))
             if match_text.group(2).endswith('{0}'):
                 text += '{0}'
             match_text = re.match(r'([a-z_]*)?\"([^\"\n]*)\"',

@@ -762,11 +762,45 @@ MENU_LABELS = [
     ("CONFIG_MONO", 109, 8), ("CONFIG_RESET", 111, 8), ("CONFIG_MEMORY", 112, 8),
     ("CONFIG_OPTIMUM", 114, 8), ("CONFIG_EMPTY", 115, 8), ("CONFIG_CTRL_SINGLE", 119, 8),
     ("CONFIG_CTRL_MULTI", 120, 8),
+    # config help texts: ("line", string, line): one line of a GBA help text
+    # (Sound and Controller have none on the GBA)
+    ("CONFIG_HELP_0_0", ("line", 178, 0), 27), ("CONFIG_HELP_0_1", ("line", 178, 1), 27), ("CONFIG_HELP_0_2", ("line", 178, 2), 27),
+    ("CONFIG_HELP_1_0", ("line", 181, 0), 27), ("CONFIG_HELP_1_1", ("line", 181, 1), 27), ("CONFIG_HELP_1_2", ("line", 181, 2), 27),
+    ("CONFIG_HELP_2_0", ("line", 183, 0), 27), ("CONFIG_HELP_2_1", ("line", 183, 1), 27), ("CONFIG_HELP_2_2", ("line", 183, 2), 27),
+    ("CONFIG_HELP_3_0", ("line", 185, 0), 27), ("CONFIG_HELP_3_1", ("line", 185, 1), 27), ("CONFIG_HELP_3_2", ("line", 185, 2), 27),
+    ("CONFIG_HELP_4_0", ("line", 188, 0), 27), ("CONFIG_HELP_4_1", ("line", 188, 1), 27), ("CONFIG_HELP_4_2", ("line", 188, 2), 27),
+    ("CONFIG_HELP_6_0", ("line", 194, 0), 27), ("CONFIG_HELP_6_1", ("line", 194, 1), 27), ("CONFIG_HELP_6_2", ("line", 194, 2), 27),
+    ("CONFIG_HELP_7_0", ("line", 191, 0), 27), ("CONFIG_HELP_7_1", ("line", 191, 1), 27), ("CONFIG_HELP_7_2", ("line", 191, 2), 27),
+    ("CONFIG_HELP_8_0", ("line", 203, 0), 27), ("CONFIG_HELP_8_1", ("line", 203, 1), 27), ("CONFIG_HELP_8_2", ("line", 203, 2), 27),
+    ("CONFIG_HELP_10_0", ("line", 197, 0), 27), ("CONFIG_HELP_10_1", ("line", 197, 1), 27), ("CONFIG_HELP_10_2", ("line", 197, 2), 27),
+    ("CONFIG_HELP_11_0", ("line", 207, 0), 27), ("CONFIG_HELP_11_1", ("line", 207, 1), 27), ("CONFIG_HELP_11_2", ("line", 207, 2), 27),
+    # config option names (top left window), value help texts (A on an option)
+    ("CONFIG_NAME_0", 86, 19), ("CONFIG_NAME_1", 89, 19), ("CONFIG_NAME_2", 100, 19), ("CONFIG_NAME_3", 101, 19), ("CONFIG_NAME_4", 104, 19), ("CONFIG_NAME_5", 107, 19), ("CONFIG_NAME_6", 110, 19), ("CONFIG_NAME_7", 113, 19), ("CONFIG_NAME_8", 221, 19), ("CONFIG_NAME_9", 116, 19), ("CONFIG_NAME_10", 217, 19), ("CONFIG_NAME_11", 226, 19),
+    ("CONFIG_VHELP_0_0", ("line", 180, 0), 27), ("CONFIG_VHELP_0_1", ("line", 180, 1), 27), ("CONFIG_VHELP_0_2", ("line", 180, 2), 27),
+    ("CONFIG_VHELP_1_0", ("line", 179, 0), 27), ("CONFIG_VHELP_1_1", ("line", 179, 1), 27), ("CONFIG_VHELP_1_2", ("line", 179, 2), 27),
+    ("CONFIG_VHELP_2_0", ("line", 182, 0), 27), ("CONFIG_VHELP_2_1", ("line", 182, 1), 27), ("CONFIG_VHELP_2_2", ("line", 182, 2), 27),
+    ("CONFIG_VHELP_3_0", ("line", 184, 0), 27), ("CONFIG_VHELP_3_1", ("line", 184, 1), 27), ("CONFIG_VHELP_3_2", ("line", 184, 2), 27),
+    ("CONFIG_VHELP_4_0", ("line", 186, 0), 27), ("CONFIG_VHELP_4_1", ("line", 186, 1), 27), ("CONFIG_VHELP_4_2", ("line", 186, 2), 27),
+    ("CONFIG_VHELP_5_0", ("line", 187, 0), 27), ("CONFIG_VHELP_5_1", ("line", 187, 1), 27), ("CONFIG_VHELP_5_2", ("line", 187, 2), 27),
+    ("CONFIG_VHELP_6_0", ("line", 189, 0), 27), ("CONFIG_VHELP_6_1", ("line", 189, 1), 27), ("CONFIG_VHELP_6_2", ("line", 189, 2), 27),
+    ("CONFIG_VHELP_7_0", ("line", 190, 0), 27), ("CONFIG_VHELP_7_1", ("line", 190, 1), 27), ("CONFIG_VHELP_7_2", ("line", 190, 2), 27),
+    ("CONFIG_VHELP_10_0", ("line", 195, 0), 27), ("CONFIG_VHELP_10_1", ("line", 195, 1), 27), ("CONFIG_VHELP_10_2", ("line", 195, 2), 27),
+    ("CONFIG_VHELP_11_0", ("line", 196, 0), 27), ("CONFIG_VHELP_11_1", ("line", 196, 1), 27), ("CONFIG_VHELP_11_2", ("line", 196, 2), 27),
+    ("CONFIG_VHELP_12_0", ("line", 192, 0), 27), ("CONFIG_VHELP_12_1", ("line", 192, 1), 27), ("CONFIG_VHELP_12_2", ("line", 192, 2), 27),
+    ("CONFIG_VHELP_13_0", ("line", 193, 0), 27), ("CONFIG_VHELP_13_1", ("line", 193, 1), 27), ("CONFIG_VHELP_13_2", ("line", 193, 2), 27),
+    ("CONFIG_VHELP_16_0", ("line", 198, 0), 27), ("CONFIG_VHELP_16_1", ("line", 198, 1), 27), ("CONFIG_VHELP_16_2", ("line", 198, 2), 27),
+    ("CONFIG_VHELP_17_0", ("line", 199, 0), 27), ("CONFIG_VHELP_17_1", ("line", 199, 1), 27), ("CONFIG_VHELP_17_2", ("line", 199, 2), 27),
     # colosseum, name change, final battle order
     ("COLOSSEUM_ITEM_TITLE", 147, 11), ("COLOSSEUM_ITEM_MSG", 148, 17),
     ("COLOSSEUM_CHAR_MSG", 264, 20), ("NAME_CHANGE_MSG", 248, 21),
     ("FINAL_ORDER_MSG", 247, 20),
 ]
+
+
+# the GBA's button icons in the config help texts, as SNES words (the battle
+# menu reads the same buttons: btlgfx/cursor.asm)
+HELP_BUTTONS = {"{0B7}": "Up", "{0B9}": "Down", "{0BA}": "Left",
+                "{0B8}": "Right", "{0B6}": "Control Pad"}
 
 
 def menu_label_text(raw):
@@ -799,7 +833,13 @@ def write_menu_text(banks):
 
     out, kept = [], []
     for name, spec, cells in MENU_LABELS:
-        if isinstance(spec, tuple) and all(isinstance(i, int) for i in spec):
+        if isinstance(spec, tuple) and spec[0] == "line":
+            raw = gba_text.decode(g_rom, ptrs[spec[1]], dec, end)
+            for code, word in HELP_BUTTONS.items():
+                raw = raw.replace(code, word)
+            parts = raw.split("{09D}")
+            text = menu_label_text(parts[spec[2]]) if spec[2] < len(parts) else ""
+        elif isinstance(spec, tuple) and all(isinstance(i, int) for i in spec):
             text = "  ".join(gba(i) for i in spec)
         elif isinstance(spec, tuple):
             text = "".join(gba(i) for i in spec)

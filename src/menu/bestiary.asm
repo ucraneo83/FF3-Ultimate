@@ -98,6 +98,8 @@ MONSTER_PROP_SIZE = 32
         array_label MENU_STATE, MENU_STATE::BESTIARY_INIT
 BestiaryInit:
         jsr     DisableInterrupts
+        lda     #BIT_7                  ; config help hdma off (ch7)
+        trb     zEnableHDMA
         jsl     VwfInvalidate_ext       ; the picture uses the text tiles' vram
         lda     #1                      ; text in the GBA font (vwf.asm)
         sta     f:$7f0000+VWF_BEST
@@ -817,18 +819,18 @@ BestDrawConfigRow_ext:
         stx     zBKillOfs               ; the live kill counts
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
-        best_label_b BestTxtTitle, 3, 17
+        best_label_b BestTxtTitle, 3, 1
         lda     #BG1_TEXT_COLOR::DEFAULT ; monsters slain / entries
         sta     zTextColor
         jsr     BestCountSlain
         stz     zBZero
-        ldx     #best_pos_b 14, 17
+        ldx     #best_pos_b 14, 1
         ldy     #3
         jsr     BestNum
-        best_label_b BestTxtSlash, 17, 17
+        best_label_b BestTxtSlash, 17, 1
         ldx     #BESTIARY_COUNT
         stx     zBNum
-        ldx     #best_pos_b 18, 17
+        ldx     #best_pos_b 18, 1
         ldy     #3
         jsr     BestNum
         lda     #0
@@ -838,7 +840,7 @@ BestDrawConfigRow_ext:
 
 ; ------------------------------------------------------------------------------
 
-; [ config menu: draw the auto-dash row (page 1, last row) ]
+; [ config menu: draw the auto-dash row ]
 
 BestDrawAutoDashRow_ext:
         phb
@@ -849,7 +851,7 @@ BestDrawAutoDashRow_ext:
         plb
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
-        best_label CfgTxtAutoDash, 3, 23
+        best_label CfgTxtAutoDash, 3, 31
         lda     f:SAVE_EX_FLAGS
         and     #SAVE_EX_FLAG_AUTODASH
         beq     :+
@@ -861,13 +863,13 @@ BestDrawAutoDashRow_ext:
         jsr     @On
         lda     #BG1_TEXT_COLOR::DEFAULT
 @Off:   sta     zTextColor
-        best_label BestTxtOff, 22, 23
+        best_label BestTxtOff, 22, 31
         lda     #0
         sta     f:$7f0000+VWF_BEST
         plb
         rtl
 @On:    sta     zTextColor
-        best_label BestTxtOn, 14, 23
+        best_label BestTxtOn, 14, 31
         rts
 
 BestTxtOn:      .byte   $8e,$a7,$00             ; On (the SNES config text)

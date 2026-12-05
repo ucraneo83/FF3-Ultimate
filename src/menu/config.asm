@@ -36,8 +36,12 @@ InitConfigPage1Cursor:
 
 ; ------------------------------------------------------------------------------
 
-; English: the 10th row is auto-dash (ff6 advance)
+; English: one list of 12 options (ff6 advance, menu/config_gba.asm)
+.if LANG_EN
+        CONFIG_PAGE_1_NUM_ROWS = 12
+.else
         CONFIG_PAGE_1_NUM_ROWS = 10
+.endif
 
 ConfigPage1CursorProp:
         cursor_prop {0, 0}, {1, CONFIG_PAGE_1_NUM_ROWS}, NO_XY_WRAP
@@ -69,7 +73,8 @@ InitConfigPage2Cursor:
 ; ------------------------------------------------------------------------------
 
 .if LANG_EN
-        CONFIG_PAGE_2_NUM_ROWS = 7      ; ff6 advance: + bestiary
+        CONFIG_PAGE_2_NUM_ROWS = 4      ; ff6 advance: magic order, controller,
+                                        ; auto-dash, bestiary
 .else
         CONFIG_PAGE_2_NUM_ROWS = 6
 .endif
@@ -78,15 +83,19 @@ ConfigPage2CursorProp:
         cursor_prop {0, 0}, {1, CONFIG_PAGE_2_NUM_ROWS}, NO_XY_WRAP
 
 ConfigPage2CursorPos:
+.if LANG_EN
+        cursor_pos {96, 41}             ; magic order
+        cursor_pos {96, 105}            ; controller (ff6 advance)
+        cursor_pos {96, 121}            ; auto-dash
+        cursor_pos {96, 137}            ; bestiary
+.else
 @3892:  cursor_pos {96, 41}
         cursor_pos {96, 105}
         cursor_pos {96, 121}
-.if LANG_EN
-        cursor_pos {96, 137}            ; bestiary (ff6 advance)
-.endif
         cursor_pos {96, 153}
         cursor_pos {96, 169}
         cursor_pos {96, 185}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -100,6 +109,12 @@ DrawConfigMenu:
         jsr     ClearBG2ScreenA
         ldy     #near ConfigMainWindow
         jsr     DrawWindow
+.if LANG_EN
+        ldy     #near ConfigHelpWindow
+        jsr     DrawWindow
+        ldy     #near ConfigNameWindow
+        jsr     DrawWindow
+.endif
         ldy     #near ConfigLabelWindow
         jsr     DrawWindow
         jsr     TfrBG2ScreenAB
@@ -147,16 +162,20 @@ DrawConfigMenu:
         ldx     #near ConfigLabelTextList3
         ldy     #sizeof_ConfigLabelTextList3
         jsr     DrawPosKanaList
+.if !LANG_EN
         jsr     _c33950
+.endif
         lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
         ldx     #near ConfigLabelTextList4
         ldy     #sizeof_ConfigLabelTextList4
         jsr     DrawPosList
         jsr     DrawConfigMagicOrder
+.if !LANG_EN
         jsr     DrawConfigWindowNumList
         jsr     DrawConfigColors
         jsr     UpdateConfigColorBars
+.endif
         jsr     ShowConfigPage1
         jsr     TfrBG1ScreenAB
         jsr     TfrBG3ScreenAB
@@ -234,6 +253,23 @@ ConfigScrollArrowTask_00:
 ; state 1: update
 
 ConfigScrollArrowTask_01:
+.if LANG_EN
+        ldy     zTaskOffset             ; ff6 advance: list scroll position
+        ldx     #4                      ; both arrows
+        lda     f:CONFIG_SCROLL_PX
+        bne     :+
+        ldx     #0                      ; at the top: down arrow
+:       cmp     #CONFIG_MAX_PX
+        bne     :+
+        ldx     #2                      ; at the bottom: up arrow
+:       longa
+        lda     f:ConfigScrollArrowAnimTbl,x
+        sta     near wTaskProp::AnimPtr,y
+        shorta
+        jsr     UpdateAnimTask
+        sec
+        rts
+.endif
 @39ab:  ldy     zTaskOffset
         lda     z4a                     ; page number
         beq     @39b5
@@ -255,6 +291,27 @@ ConfigScrollArrowTask_01:
 ConfigScrollArrowAnimTbl:
 @39c7:  .addr   ConfigScrollArrowAnim_00
         .addr   ConfigScrollArrowAnim_01
+.if LANG_EN
+        .addr   ConfigScrollArrowAnim_02
+
+; both arrows (ff6 advance)
+ConfigScrollArrowAnim_02:
+        .addr   HiddenArrowSprite
+        .byte   $10
+        .addr   ConfigBothArrowSprite
+        .byte   $10
+        .addr   HiddenArrowSprite
+        .byte   $ff
+
+ConfigUpArrowSprite:
+        .byte   1
+        .byte   $80,$04,$03,$be         ; on the list top border
+
+ConfigBothArrowSprite:
+        .byte   2
+        .byte   $80,$04,$03,$be
+        .byte   $80,$8c,$03,$3e
+.endif
 
 ; page indicator animation data (pointing down)
 ConfigScrollArrowAnim_00:
@@ -269,7 +326,11 @@ ConfigScrollArrowAnim_00:
 ConfigScrollArrowAnim_01:
 @39d4:  .addr   HiddenArrowSprite
         .byte   $10
+.if LANG_EN
+        .addr   ConfigUpArrowSprite
+.else
         .addr   UpArrowSprite
+.endif
         .byte   $10
         .addr   HiddenArrowSprite
         .byte   $ff
@@ -277,10 +338,20 @@ ConfigScrollArrowAnim_01:
 ; page indicator sprite data (pointing down)
 ConfigDownArrowSprite:
 @39dd:  .byte   1
+.if LANG_EN
+        .byte   $80,$8c,$03,$3e         ; above the help window
+.else
         .byte   $80,$b0,$03,$3e
+.endif
 
 ; config window data
+.if LANG_EN
+ConfigMainWindow:                       window_pos BG2A, {1, 3}, {28, 16}
+ConfigHelpWindow:                       window_pos BG2A, {1, 21}, {28, 4}
+ConfigNameWindow:                       window_pos BG2A, {1, 1}, {20, 2}
+.else
 ConfigMainWindow:                       window_pos BG2A, {1, 3}, {28, 22}
+.endif
 .if LANG_EN
 ConfigLabelWindow:                      window_pos BG2A, {23, 1}, {6, 2}
 .else
@@ -400,10 +471,17 @@ DisableWindow2PosHDMA:
 ; ------------------------------------------------------------------------------
 
 Window2PosHDMATbl:
+.if LANG_EN
+        hdma_2byte 45, {$ff, $ff}       ; the list: 8 rows (ff6 advance)
+        hdma_2byte 60, {$08, $f7}
+        hdma_2byte 60, {$08, $f7}
+        hdma_2byte 59, {$ff, $ff}
+.else
         hdma_2byte 39, {$ff, $ff}
         hdma_2byte 80, {$08, $f7}
         hdma_2byte 80, {$08, $f7}
         hdma_2byte 16, {$ff, $ff}
+.endif
         hdma_end
 
 ; ------------------------------------------------------------------------------
@@ -902,23 +980,26 @@ ChangeConfigOptionTbl1:
         .addr   ChangeConfigOption_07
 .if !LANG_EN
         .addr   ChangeConfigOption_08j
-.endif
         .addr   ChangeConfigOption_08
-.if LANG_EN
-        .addr   ChangeConfigOptionAutoDash ; ff6 advance
 .endif
 
 ; page 2
 ChangeConfigOptionTbl2:
+.if LANG_EN
+        .addr   ChangeConfigOption_09
+        .addr   ChangeConfigOption_08   ; ff6 advance: controller
+        .addr   ChangeConfigOptionAutoDash
+        .addr   SelectConfigOptionReturn ; bestiary (no setting)
+.else
 @3d55:  .addr   ChangeConfigOption_09
         .addr   ChangeConfigOption_0a
         .addr   ChangeConfigOption_0b
-.if LANG_EN
-        .addr   SelectConfigOptionReturn ; ff6 advance: bestiary (no setting)
-.endif
         .addr   ChangeConfigOption_0c
         .addr   ChangeConfigOption_0d
         .addr   ChangeConfigOption_0e
+.endif
+
+; ------------------------------------------------------------------------------
 
 ; ------------------------------------------------------------------------------
 
@@ -1403,12 +1484,18 @@ DrawConfigMagicOrder:
 
 ; positions for highlighted numeral for magic order
 ConfigMagicOrderNumPos:
+.if LANG_EN
+        .repeat 6, i
+        bg_pos BG1A, {14 + i * 2, 21}  ; ff6 advance: one list
+        .endrep
+.else
         bg_pos BG1B, {14, 5}
         bg_pos BG1B, {16, 5}
         bg_pos BG1B, {18, 5}
         bg_pos BG1B, {20, 5}
         bg_pos BG1B, {22, 5}
         bg_pos BG1B, {24, 5}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1498,9 +1585,9 @@ DrawConfigMagicTypeName:
 .if LANG_EN
 
 ConfigMagicTypeTextPos:
-        bg_pos BG1B, {16, 11}
-        bg_pos BG1B, {16, 9}
-        bg_pos BG1B, {16, 7}
+        bg_pos BG1A, {16, 27}           ; ff6 advance: one list
+        bg_pos BG1A, {16, 25}
+        bg_pos BG1A, {16, 23}
 
 ConfigMagicTypeTextPtrs:
 @40d2:  .byte   $00,$0a,$14,$00
@@ -1827,6 +1914,9 @@ ColorBarTiles:
 
         array_label MENU_STATE, MENU_STATE::CMD_ARRANGE_INIT
 @42c2:  jsr     DisableInterrupts
+.if LANG_EN
+        jsr     DisableConfigHelpHDMA   ; ff6 advance
+.endif
         jsr     DrawCmdArrangeMenu
         jsr     InitCmdArrangeScrollHDMA
         jsr     LoadCmdArrangeCharCursor
@@ -2575,6 +2665,9 @@ CmdArrangeScrollHDMATbl:
 
         array_label MENU_STATE, MENU_STATE::CHAR_CTRL_INIT
 @46ad:  jsr     DisableInterrupts
+.if LANG_EN
+        jsr     DisableConfigHelpHDMA   ; ff6 advance
+.endif
         jsr     DrawCharCtrlMenu
         jsr     InitCharCtrlWindowHDMA
         jsr     LoadCharCtrlCursor
@@ -2632,6 +2725,9 @@ DrawCharCtrlMenu:
         jsr     DrawChar2CtrlText
         jsr     DrawChar3CtrlText
         jsr     DrawChar4CtrlText
+.if LANG_EN
+        jsr     DrawConfigHelpBlank     ; ff6 advance: no config help under it
+.endif
         jmp     TfrBG3ScreenAB
 
 ; ------------------------------------------------------------------------------
@@ -2899,7 +2995,11 @@ CharCtrlWindowHDMATbl:
         hdma_2byte 39, {$ff, $ff}
         hdma_2byte 48, {$08, $f7}
         hdma_2byte 104, {$ff, $ff}
+.if LANG_EN
+        hdma_2byte 16, {$ff, $ff}       ; ff6 advance: the list ends above it
+.else
         hdma_2byte 16, {$08, $f7}
+.endif
         hdma_2byte 16, {$ff, $ff}
         hdma_end
 
@@ -3506,8 +3606,10 @@ ConfigCtrlSingleText:           pos_text CONFIG_CTRL_SINGLE
 
 ConfigLabelTextList3:
         .addr   ConfigMagicOrderText
+.if !LANG_EN
         .addr   ConfigWindowLabelText
         .addr   ConfigColorText
+.endif
         calc_size ConfigLabelTextList3
 
 ; color selector bars
@@ -3518,9 +3620,11 @@ ConfigColorBarTextList:
         calc_size ConfigColorBarTextList
 
 ConfigLabelTextList4:
+.if !LANG_EN
         .addr   ConfigColorRText
         .addr   ConfigColorGText
         .addr   ConfigColorBText
+.endif
         .addr   ConfigMagicOrderAText
         .addr   ConfigMagicOrderBText
         .addr   ConfigMagicOrderCText
