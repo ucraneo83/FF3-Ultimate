@@ -106,10 +106,17 @@ Branch `advance`. `main` stays vanilla.
   Scroll tables and list cursor positions are chosen by menu type in
   `src/menu/item_gba.asm` (bestiary bank). Fixed: scrolling a long item list
   garbled or blanked rows (a frame waiting for text tiles skipped a scroll
-  step). Not yet GBA: the item-use screen (GBA: party left, "Use on whom?",
-  item and stock, description, A/B box on the right). Known: a stray "C" at
-  the right of the rare items' first row (older).
-- **Next:** item-use screen; GBA layouts for Skills, Equip, Relic, Status,
+  step). Known: a stray "C" at the right of the rare items' first row
+  (older).
+- **GBA item-use screen (M3, 5d344ce):** the party on the left (same place
+  as the main menu); on the right "Use on whom?", the item with "Stocked"
+  and its count, the description and an A Confirm / B Back box (GBA button
+  icons drawn as the letters A/B). The description keeps the SNES
+  description font, word wrapped in lines of 9 tiles (up to 5 lines; Remedy
+  needs 5). The item list's BG3 scroll HDMA is off on this screen. Tested:
+  using a Potion (HP and stock update, last one returns to the list), B
+  back to the list, long description. Bank $c3: 109 bytes free.
+- **Next:** GBA layouts for Skills, Equip, Relic, Status,
   Save/Load, Shop, party select; M4 regression. The bg3 text pool (142 tiles) is nearly full on
   the equip and shop screens.
 
