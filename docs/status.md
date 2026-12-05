@@ -184,8 +184,21 @@ Branch `advance`. `main` stays vanilla.
   save to empty file, overwrite No/Yes (SRAM checksums), regression set,
   release build. Not tested: the save-only menu (event $67), a game with no
   save at all, real hardware.
-- **Next:** GBA layouts for Shop and party select; M4 regression. The bg3
-  text pool (142 tiles) is nearly full on the shop screen.
+- **GBA shop (M3, 976666b):** message top left, shop name top right; Buy, and
+  Sell over Exit, with the gil beside them. Buy: "name : price" list and a
+  window with gil, Owned and Equipped. Quantity: "name : n", price, a d-pad
+  with the steps (Up +10, Down -10, Right +1, Left -1), description. Sell:
+  two columns of 8 rows, description at the bottom. Party window: all
+  recruited characters (user's choice); one who can equip the item raises an
+  arm with a heart (the GBA can-equip marker, not Charm); a wounded one is
+  drawn darker. The options/sell screen has its own bg3 scroll table. Fixed:
+  the equip icon could show on an empty party slot. Tested in a debug shop:
+  buy, quantity, sell, sell quantity, scrolling with 60 items, wounded
+  characters, descriptions; regression set, release build. Not tested: other
+  shop types in the game, the "Vendor" title (SNES name kept), real hardware.
+  Known: many items have no SNES description (GBA text comes with the script
+  import); only two dark palettes (a third wounded palette reuses the first).
+- **Next:** party select screen; M4 regression.
 
 ## Missing
 | Area | What is left |
