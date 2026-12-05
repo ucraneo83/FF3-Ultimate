@@ -975,7 +975,7 @@ Pass3:  stz     VWF_K
         rts
 :       cmp     #VWF_C_END
         bcs     :+
-        sbc     #VWF_B_END - 2          ; carry set
+        sbc     #VWF_B_END - 2 - 1      ; carry clear
         rts
 :       sbc     #VWF_C_END - VWF_C_TILE ; carry set
         rts

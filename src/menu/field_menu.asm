@@ -367,6 +367,10 @@ _c31c15:
 ; [ init cursor for status menu ]
 
 InitStatusCursor:
+.if LANG_EN
+        lda     f:$7f9efc               ; page 2 (status_gba.asm): no cursor
+        bne     @1c78
+.endif
 @1c5d:  clr_a
         lda     zSelIndex
         asl
@@ -1422,6 +1426,9 @@ InitMagicMenu:
 
         array_label MENU_STATE, MENU_STATE::STATUS_WAIT
 @21f5:  jsr     InitDMA1BG3ScreenA
+.if LANG_EN
+        jsl     StatusGbaInput_ext      ; A: page, SELECT: Gogo (status_gba.asm)
+.endif
 
 ; shoulder R button
         lda     zNewCtrlState_L
@@ -1474,7 +1481,14 @@ InitMagicMenu:
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT
         rts
-@2254:  clr_a
+@2254:
+.if LANG_EN
+        jsl     StatusGbaWait_ext       ; A: the other page (status_gba.asm)
+        bcc     :+
+        jmp     InitStatusCursor
+:
+.endif
+        clr_a
         lda     zSelIndex
         asl
         tax
@@ -1484,7 +1498,7 @@ InitMagicMenu:
         bne     @22b3                   ; return if not Gogo
         jsr     UpdateGogoStatusCursor
 
-; A button
+; A button (gba: SELECT, status_gba.asm)
         lda     zNewCtrlState_L
         bit     #JOY_A
         beq     @22b3
@@ -5252,10 +5266,17 @@ GogoStatusCursorProp:
         cursor_prop {0, 0}, {1, 4}, NO_X_WRAP
 
 GogoStatusCursorPos:
+.if LANG_EN
+        cursor_pos {144, 117}
+        cursor_pos {144, 125}
+        cursor_pos {144, 133}
+        cursor_pos {144, 141}
+.else
 @3713:  cursor_pos {144, 89}
         cursor_pos {144, 101}
         cursor_pos {144, 113}
         cursor_pos {144, 125}
+.endif
 
 ; ------------------------------------------------------------------------------
 

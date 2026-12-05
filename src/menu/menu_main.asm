@@ -57,6 +57,7 @@
 .include "item.asm"
 .include "equip.asm"
 .include "equip_gba.asm"
+.include "status_gba.asm"
 .include "ctrl.asm"
 .include "big_text.asm"
 .include "final_order.asm"

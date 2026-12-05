@@ -40,10 +40,23 @@ DrawStatusMainWindow:
         jsr     ClearBG3ScreenB
         jsr     ClearBG3ScreenC
         jsr     ClearBG3ScreenD
+.if LANG_EN
+        jsr     ClearBG1ScreenC
+        jsr     ClearBG1ScreenB         ; under Gogo's command list
+        jsr     ClearBG2ScreenA         ; the main menu's windows at the edges
+        ldy     #near StatusMainWindow
+        jsr     DrawWindow
+        ldy     #near StatusBtmWindow
+        jsr     DrawWindow
+        ldy     #near StatusTitleWindow
+        jsr     DrawWindow
+        jsl     StatusGbaCopyBG2_ext    ; page 2: no command window
+.else
         ldy     #near StatusMainWindow
         jsr     DrawWindow
         ldy     #near StatusTitleWindow
         jsr     DrawWindow
+.endif
         ldy     #near StatusCmdWindow
         jsr     DrawWindow
         rts
@@ -69,13 +82,18 @@ DrawStatusTopLabelText:
         jsr     DrawPosList
         rts
 
+.if LANG_EN
+        STATUS_LABEL_COLOR = BG1_TEXT_COLOR::TEAL     ; gba layout: bg1 labels
+.else
+        STATUS_LABEL_COLOR = BG3_TEXT_COLOR::TEAL
+.endif
 DrawStatusBtmLabelText:
-@5d5c:  lda     #BG3_TEXT_COLOR::TEAL
+@5d5c:  lda     #STATUS_LABEL_COLOR
         sta     zTextColor
         ldx     #near StatusBtmLabelTextList1
         ldy     #sizeof_StatusBtmLabelTextList1
         jsr     DrawPosList
-        lda     #BG3_TEXT_COLOR::TEAL
+        lda     #STATUS_LABEL_COLOR
         sta     zTextColor
         ldx     #near StatusBtmLabelTextList2
         ldy     #sizeof_StatusBtmLabelTextList2
@@ -87,6 +105,10 @@ DrawStatusBtmLabelText:
 ; [ transfer status menu tiles to vram ]
 
 TfrStatusMenu:
+.if LANG_EN
+        jsr     TfrBG2ScreenCD
+        jsr     TfrBG1ScreenCD
+.endif
 @5d77:  jsr     TfrBG2ScreenAB
         jsr     TfrBG1ScreenAB
         jsr     TfrBG3ScreenAB
@@ -116,9 +138,15 @@ _c35d83:
         jsr     WaitVblank
         ldy     zZero
         sty     zDMA2Dest
+.if LANG_EN
+        ldy     #$0800
+        sty     zDMA1Dest
+        ldy     #near wBG1Tiles::ScreenC
+.else
         ldy     #$4800
         sty     zDMA1Dest
         ldy     #near wBG3Tiles::ScreenC
+.endif
         sty     zDMA1Src
         jmp     WaitVblank
 
@@ -216,6 +244,12 @@ DrawStatusGogoWindow:
         bne     @5e75
         tya
         sta     ze2                     ; number of available commands
+.if LANG_EN
+        cmp     #6                      ; gba: at least 6 rows (it covers the
+        bcs     @5e90                   ; portrait, which wraps to the right)
+        lda     #6
+@5e90:
+.else
         clc
         adc     ze2
         adc     ze2
@@ -223,7 +257,8 @@ DrawStatusGogoWindow:
         beq     @5e90
         inc2
 @5e90:  lsr
-        sta     $7eaa90                 ; set window height
+.endif
+        sta     $7eaa90                 ; set window height (gba: 8-pixel rows)
         sta     $7eaa94
         ldy     #$aa8d
         lda     #$7e
@@ -238,7 +273,7 @@ DrawStatusGogoWindow:
         stz     ze6
         clr_ax
 .if LANG_EN
-        ldy_pos BG3B, {0, 2}
+        ldy_pos BG3B, {1, 4}            ; gba: below the title rows
 .else
         ldy_pos BG3B, {1, 1}
 .endif
@@ -250,7 +285,11 @@ DrawStatusGogoWindow:
         longa
         tya
         clc
+.if LANG_EN
+        adc     #$0040
+.else
         adc     #$0080
+.endif
         tay
         shorta
         plx
@@ -352,7 +391,11 @@ CheckCmdEnabled:
 ; [  ]
 
 _c35f50:
+.if LANG_EN
+        op_pos  ldx #1+, BG2B, {0, 4}   ; gba: the portrait rows
+.else
 @5f50:  op_pos  ldx #1+, BG2B, {0, 6}
+.endif
         stx     ze7
         lda     #$7e
         sta     ze9
@@ -377,16 +420,26 @@ _c35f50:
 
 ; status menu windows
 .if LANG_EN
-StatusTitleWindow:                      window_pos BG2A, {1, 1}, {6, 1}
+; gba layout (status_gba.asm)
+StatusTitleWindow:                      window_pos BG2A, {22, 1}, {7, 2}
+StatusCmdWindow:                        window_pos BG2A, {18, 14}, {9, 4}
+StatusMainWindow:                       window_pos BG2A, {1, 1}, {28, 8}
+StatusBtmWindow:                        window_pos BG2A, {1, 11}, {28, 14}
 .else
 StatusTitleWindow:                      window_pos BG2A, {1, 1}, {5, 1}
-.endif
 StatusCmdWindow:                        window_pos BG2A, {17, 10}, {9, 6}
 StatusMainWindow:                       window_pos BG2A, {1, 1}, {28, 24}
+.endif
 
 ; gogo window is in 2 parts, height gets changed dynamically
+.if LANG_EN
+; gba: all in bg2b (no border column at the screen's right edge), 8-pixel rows
+StatusGogoWindow:                       window_pos BG2B, {0, 3}, {7, 18}
+                                        window_pos BG2B, {0, 3}, {7, 18}
+.else
 StatusGogoWindow:                       window_pos BG2A, {31, 1}, {0, 18}
                                         window_pos BG2B, {31, 0}, {7, 18}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -453,6 +506,32 @@ DrawStatusCharInfoTbl:
         lda     zCharID::_3
 ; fallthrough
 
+.if LANG_EN
+        .define STATUS_POS_STR  BG3A, {13, 13}
+        .define STATUS_POS_SPD  BG3A, {13, 14}
+        .define STATUS_POS_STA  BG3A, {13, 15}
+        .define STATUS_POS_MAG  BG3A, {13, 16}
+        .define STATUS_POS_ATK  BG3A, {13, 17}
+        .define STATUS_POS_DEF  BG3A, {13, 18}
+        .define STATUS_POS_EVA  BG3A, {13, 19}
+        .define STATUS_POS_MDEF BG3A, {13, 20}
+        .define STATUS_POS_MEVA BG3A, {13, 21}
+        .define STATUS_POS_EXP  BG3A, {21, 7}
+        .define STATUS_POS_NEXT BG3A, {21, 8}
+.else
+        .define STATUS_POS_STR  BG3A, {12, 26}
+        .define STATUS_POS_SPD  BG3A, {12, 28}
+        .define STATUS_POS_STA  BG3A, {12, 30}
+        .define STATUS_POS_MAG  BG3C, {12, 0}
+        .define STATUS_POS_ATK  BG3A, {26, 24}
+        .define STATUS_POS_DEF  BG3A, {26, 26}
+        .define STATUS_POS_EVA  BG3A, {26, 28}
+        .define STATUS_POS_MDEF BG3A, {26, 30}
+        .define STATUS_POS_MEVA BG3C, {26, 0}
+        .define STATUS_POS_EXP  BG3A, {7, 18}
+        .define STATUS_POS_NEXT BG3A, {7, 22}
+.endif
+
 DrawStatusCharInfoAll:
 @5fc2:  jsl     UpdateEquip_ext
         ldy     zSelCharPropPtr
@@ -461,19 +540,19 @@ DrawStatusCharInfoAll:
         sta     zTextColor
         lda     $11a6
         jsr     HexToDec3
-        ldx_pos BG3A, {12, 26}
+        ldx_pos STATUS_POS_STR
         jsr     DrawNum3
         lda     $11a4
         jsr     HexToDec3
-        ldx_pos BG3A, {12, 28}
+        ldx_pos STATUS_POS_SPD
         jsr     DrawNum3
         lda     $11a2
         jsr     HexToDec3
-        ldx_pos BG3A, {12, 30}
+        ldx_pos STATUS_POS_STA
         jsr     DrawNum3
         lda     $11a0
         jsr     HexToDec3
-        ldx_pos BG3C, {12, 0}
+        ldx_pos STATUS_POS_MAG
         jsr     DrawNum3
         jsr     CalcNewAttackPower
         lda     $11ac
@@ -484,30 +563,31 @@ DrawStatusCharInfoAll:
         adc     #0
         sta     zf4
         jsr     HexToDec5
-        ldx_pos BG3A, {26, 24}
+        ldx_pos STATUS_POS_ATK
         jsr     Draw16BitNum
         lda     $11ba
         jsr     HexToDec3
-        ldx_pos BG3A, {26, 26}
+        ldx_pos STATUS_POS_DEF
         jsr     DrawNum3
         lda     $11a8
         jsr     HexToDec3
-        ldx_pos BG3A, {26, 28}
+        ldx_pos STATUS_POS_EVA
         jsr     DrawNum3
         lda     $11bb
         jsr     HexToDec3
-        ldx_pos BG3A, {26, 30}
+        ldx_pos STATUS_POS_MDEF
         jsr     DrawNum3
         lda     $11aa
         jsr     HexToDec3
-        ldx_pos BG3C, {26, 0}
+        ldx_pos STATUS_POS_MEVA
         jsr     DrawNum3
 .if ::LANG_EN
-        ldy_pos BG1A, {3, 5}
+        jsl     StatusGbaPage2_ext      ; labels, page 2 (before the esper)
+        ldy_pos BG1A, {3, 3}
         jsr     DrawCharName
-        ldy_pos BG1A, {10, 5}
+        ldy_pos BG1A, {10, 3}
         jsr     DrawCharTitle
-        ldy_pos BG1A, {20, 5}
+        ldy_pos BG1C, {14, 20}          ; page 2
 .else
         ldy_pos BG1A, {3, 4}
         jsr     DrawCharName
@@ -529,11 +609,11 @@ DrawStatusCharInfoAll:
         lda     a:$0013,x
         sta     zf3
         jsr     HexToDec8
-        ldx_pos BG3A, {7, 18}
+        ldx_pos STATUS_POS_EXP
         jsr     DrawNum8
         jsr     CalcNextLevelExp
         jsr     HexToDec8
-        ldx_pos BG3A, {7, 22}
+        ldx_pos STATUS_POS_NEXT
         jsr     DrawNum8
         stz     z47                     ; terminate group 1 sprite tasks
         jsr     ExecTasks
@@ -543,11 +623,19 @@ DrawStatusCharInfoAll:
 
 ; ram addresses for lv/hp/mp text (status)
 StatusCharBlockTextPosTbl:
+.if LANG_EN
+        bg_pos BG1A, {14, 4}
+        bg_pos BG1A, {12, 5}
+        bg_pos BG1A, {17, 5}
+        bg_pos BG1A, {12, 6}
+        bg_pos BG1A, {17, 6}
+.else
         bg_pos BG1A, {15, 7}
         bg_pos BG1A, {13, 8}
         bg_pos BG1A, {18, 8}
         bg_pos BG1A, {13, 9}
         bg_pos BG1A, {18, 9}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -621,22 +709,24 @@ loop:   clc
 
 _c36102:
 .if LANG_EN
-        @Y_POS = 14
+        @Y_POS = 15
+        @Y_STEP = 1
 .else
         @Y_POS = 13
+        @Y_STEP = 2
 .endif
 @6102:  ldy_pos BG3A, {20, @Y_POS}
         jsr     InitTextBuf
         jsr     DrawCmdName
-        ldy_pos BG3A, {20, @Y_POS+2}
+        ldy_pos BG3A, {20, @Y_POS+@Y_STEP}
         jsr     InitTextBuf
         iny
         jsr     DrawCmdName
-        ldy_pos BG3A, {20, @Y_POS+4}
+        ldy_pos BG3A, {20, @Y_POS+2*@Y_STEP}
         jsr     InitTextBuf
         iny2
         jsr     DrawCmdName
-        ldy_pos BG3A, {20, @Y_POS+6}
+        ldy_pos BG3A, {20, @Y_POS+3*@Y_STEP}
         jsr     InitTextBuf
         iny3
         jmp     DrawCmdName
@@ -804,7 +894,7 @@ SetSubPortraitPos:
 @61fb:  jsr     GetPortraitAnimDataPtr
         longa
 .if LANG_EN
-        lda     #$0038                  ; y position
+        jsl     StatusGbaPortraitY_ext  ; y position (status: gba layout)
 .else
         lda     #$0030                  ; y position
 .endif
@@ -817,6 +907,10 @@ SetSubPortraitPos:
 ; [ init bg3 scroll hdma data for status menu ]
 
 InitStatusBG3ScrollHDMA:
+.if LANG_EN
+        jsl     StatusGbaInit_ext       ; gba layout, page 1
+        rts
+.else
 @620b:  lda     #$02
         sta     hDMA5::CTRL
         lda     #<hBG3VOFS
@@ -830,10 +924,12 @@ InitStatusBG3ScrollHDMA:
         lda     #BIT_5
         tsb     zEnableHDMA
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; hdma data for status menu
+.if !LANG_EN
 StatusBG3ScrollHDMATbl:
         hdma_word 39, 0
         hdma_word 12, 4
@@ -852,6 +948,7 @@ StatusBG3ScrollHDMATbl:
         hdma_word 12, 56
         hdma_word 12, 60
         hdma_end
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -859,8 +956,8 @@ StatusBG3ScrollHDMATbl:
 
 _c3625b:
 .if LANG_EN
-@625b:  ldy_pos BG1A, {10, 5}
-        ldx     #$2050
+@625b:  ldy_pos BG1A, {21, 5}
+        ldx     #$20a8
 .else
         ldy_pos BG1A, {10, 2}
         ldx     #$1050
@@ -1130,13 +1227,14 @@ GogoCmdListProp:
 
 GogoCmdListPos:
 .if LANG_EN
-        @X_OFFSET = 240
-.else
-        @X_OFFSET = 248
-.endif
         .repeat 16, i
-        cursor_pos {@X_OFFSET, 16 + i * 12}
+        cursor_pos {248, 29 + i * 8}    ; gba: 8-pixel rows from row 4
         .endrep
+.else
+        .repeat 16, i
+        cursor_pos {248, 16 + i * 12}
+        .endrep
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1146,18 +1244,15 @@ StatusBtmLabelTextList1:
         .addr   StatusMagPwrText
         .addr   StatusEvadeText
         .addr   StatusMagEvadeText
+.if !LANG_EN
         .addr   StatusStrengthSepText
         .addr   StatusSpeedSepText
         .addr   StatusStaminaSepText
         .addr   StatusMagPwrSepText
         .addr   StatusDefenseSepText
         .addr   StatusEvadeSepText
-.if LANG_EN
-        .addr   StatusAttackPwrSepText
-        .addr   StatusMagDefSepText
-        .addr   StatusMagEvadeSepText
+        .addr   StatusTitleText         ; gba: bg3, status_gba.asm
 .endif
-        .addr   StatusTitleText
         calc_size StatusBtmLabelTextList1
 
 StatusTopLabelTextList2:
@@ -1182,7 +1277,9 @@ StatusBtmLabelTextList2:
         .addr   StatusLevelUpExpText
         calc_size StatusBtmLabelTextList2
 
+.if !LANG_EN
 StatusTitleText:                pos_text STATUS_TITLE
+.endif
 StatusHPSlashText:              pos_text STATUS_HP_SLASH
 StatusMPSlashText:              pos_text STATUS_MP_SLASH
 StatusEvadePercentText:         pos_text STATUS_EVADE_PERCENT
@@ -1195,16 +1292,13 @@ StatusStaminaText:              pos_text STATUS_STAMINA
 StatusMagPwrText:               pos_text STATUS_MAG_PWR
 StatusEvadeText:                pos_text STATUS_EVADE
 StatusMagEvadeText:             pos_text STATUS_MAG_EVADE
+.if !LANG_EN
 StatusStrengthSepText:          pos_text STATUS_STRENGTH_SEP
 StatusSpeedSepText:             pos_text STATUS_SPEED_SEP
 StatusStaminaSepText:           pos_text STATUS_STAMINA_SEP
 StatusMagPwrSepText:            pos_text STATUS_MAG_PWR_SEP
 StatusDefenseSepText:           pos_text STATUS_DEFENSE_SEP
 StatusEvadeSepText:             pos_text STATUS_EVADE_SEP
-.if LANG_EN
-StatusAttackPwrSepText:         pos_text STATUS_ATTACK_PWR_SEP
-StatusMagDefSepText:            pos_text STATUS_MAG_DEF_SEP
-StatusMagEvadeSepText:          pos_text STATUS_MAG_EVADE_SEP
 .endif
 StatusSpeedText:                pos_text STATUS_SPEED
 StatusAttackPwrText:            pos_text STATUS_ATTACK_PWR

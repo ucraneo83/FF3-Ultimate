@@ -294,19 +294,37 @@ MENU_TEXT_INC = 1
 ; ------------------------------------------------------------------------------
 
 ; status menu text strings
-.define STATUS_TITLE                    BG3A, {2, 2}, {"Status{0}"}
-.define STATUS_HP_SLASH                 BG1A, {17, 8}, {"/{0}"}
-.define STATUS_MP_SLASH                 BG1A, {17, 9}, {"/{0}"}
-.define STATUS_EVADE_PERCENT            BG3A, {29, 28}, {"%{0}"}
-.define STATUS_MAG_EVADE_PERCENT        BG3C, {29, 0}, {"%{0}"}
-.define STATUS_LEVEL                    BG1A, {10, 7}, {"LV{0}"}
-.define STATUS_HP                       BG1A, {10, 8}, {"HP{0}"}
-.define STATUS_MP                       BG1A, {10, 9}, {"MP{0}"}
-.define STATUS_STRENGTH                 BG3A, {3, 26}, {"Vigor{0}"}
-.define STATUS_STAMINA                  BG3A, {3, 30}, {"Stamina{0}"}
-.define STATUS_MAG_PWR                  BG3C, {3, 0}, {"Mag.Pwr{0}"}
-.define STATUS_EVADE                    BG3A, {16, 28}, {"Evade %{0}"}
-.define STATUS_MAG_EVADE                BG3C, {16, 0}, {"MBlock%{0}"}
+.define STATUS_TITLE                    BG3A, {24, 3}, {"Status{0}"}
+.define STATUS_HP_SLASH                 BG1A, {16, 5}, {"/{0}"}
+.define STATUS_MP_SLASH                 BG1A, {16, 6}, {"/{0}"}
+.define STATUS_EVADE_PERCENT            BG3A, {16, 19}, {"%{0}"}
+.define STATUS_MAG_EVADE_PERCENT        BG3A, {16, 21}, {"%{0}"}
+.define STATUS_LEVEL                    BG1A, {9, 4}, {"LV{0}"}
+.define STATUS_HP                       BG1A, {9, 5}, {"HP{0}"}
+.define STATUS_MP                       BG1A, {9, 6}, {"MP{0}"}
+.define STATUS_STRENGTH                 BG1A, {3, 13}, {"Vigor{0}"}
+.define STATUS_STAMINA                  BG1A, {3, 15}, {"Stamina{0}"}
+.define STATUS_MAG_PWR                  BG1A, {3, 16}, {"Mag.Pwr{0}"}
+.define STATUS_EVADE                    BG1A, {3, 19}, {"Evade %{0}"}
+.define STATUS_MAG_EVADE                BG1A, {3, 21}, {"MBlock%{0}"}
+.define STATUS_SPEED                    BG1A, {3, 14}, {"Speed{0}"}
+.define STATUS_ATTACK_PWR               BG1A, {3, 17}, {"Bat.Pwr{0}"}
+.define STATUS_DEFENSE                  BG1A, {3, 18}, {"Defense{0}"}
+.define STATUS_MAG_DEF                  BG1A, {3, 20}, {"Mag.Def{0}"}
+.define STATUS_YOUR_EXP                 BG1A, {9, 7}, {"Your Exp:{0}"}
+.define STATUS_LEVEL_UP_EXP             BG1A, {9, 8}, {"For level up:{0}"}
+; gba layout, both pages (status_gba.asm)
+.define STATUS_CMDS                     BG1A, {19, 13}, {"Commands{0}"}
+.define STATUS_SET_CMDS                 BG1A, {18, 23}, {"Select Set{0}"} ; fit 12
+.define STATUS_NEXT                     BG1A, {25, 24}, {"A Next{0}"}
+.define STATUS_NEXT2                    BG1C, {25, 24}, {"A Next{0}"}
+.define STATUS_EQ_RHAND                 BG1C, {7, 14}, {"R-hand{0}"}
+.define STATUS_EQ_LHAND                 BG1C, {7, 15}, {"L-hand{0}"}
+.define STATUS_EQ_HEAD                  BG1C, {7, 16}, {"Head{0}"}
+.define STATUS_EQ_BODY                  BG1C, {7, 17}, {"Body{0}"}
+.define STATUS_EQ_RELIC1                BG1C, {7, 18}, {"Relic{0}"}
+.define STATUS_EQ_RELIC2                BG1C, {7, 19}, {"Relic{0}"}
+.define STATUS_EQ_ESPER                 BG1C, {7, 20}, {"Esper{0}"}
 .define STATUS_STRENGTH_SEP             BG3A, {10, 26}, {"{2dot}{0}"}
 .define STATUS_SPEED_SEP                BG3A, {10, 28}, {"{2dot}{0}"}
 .define STATUS_STAMINA_SEP              BG3A, {10, 30}, {"{2dot}{0}"}
@@ -316,12 +334,6 @@ MENU_TEXT_INC = 1
 .define STATUS_ATTACK_PWR_SEP           BG3A, {25, 24}, {"{2dot}{0}"}
 .define STATUS_MAG_DEF_SEP              BG3A, {25, 30}, {"{2dot}{0}"}
 .define STATUS_MAG_EVADE_SEP            BG3C, {25, 0}, {"{2dot}{0}"}
-.define STATUS_SPEED                    BG3A, {3, 28}, {"Speed{0}"}
-.define STATUS_ATTACK_PWR               BG3A, {16, 24}, {"Bat.Pwr{0}"}
-.define STATUS_DEFENSE                  BG3A, {16, 26}, {"Defense{0}"}
-.define STATUS_MAG_DEF                  BG3A, {16, 30}, {"Mag.Def{0}"}
-.define STATUS_YOUR_EXP                 BG3A, {2, 16}, {"Your Exp:{0}"}
-.define STATUS_LEVEL_UP_EXP             BG3A, {2, 20}, {"For level up:{0}"}
 
 ; ------------------------------------------------------------------------------
 
