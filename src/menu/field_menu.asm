@@ -1236,7 +1236,9 @@ SelectSkillsOptionTbl:
         jsr     DrawGenjuMenu
         lda     #MENU_STATE::SKILLS_GENJU_SELECT
         sta     zMenuState
-        jsr     _c32eeb
+.if !LANG_EN
+        jsr     _c32eeb                 ; ff6 advance: no esper slot cursor
+.endif                                  ; (gba)
         rts
 
 ; ------------------------------------------------------------------------------

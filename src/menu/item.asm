@@ -2204,13 +2204,15 @@ DrawTargetMenuGBA:
         trb     zEnableHDMA
         ldy     zZero                   ; the party where the main menu has it
         sty     zBG1HScroll
-        lda     #$02
-        tsb     z45
+        lda     #$02                    ; portraits by row, as in the main menu
+        trb     z45
         jsr     _c3318a
-        lda     #BG3_TEXT_COLOR::DEFAULT
+        lda     #BG3_TEXT_COLOR::TEAL   ; title in teal (gba)
         sta     zTextColor
         ldy     #near ItemTargetTitleText
         jsr     DrawPosText
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
         ldy     #near ItemTargetConfirmText
         jsr     DrawPosText
         ldy     #near ItemTargetBackText
@@ -2259,10 +2261,18 @@ ItemTargetQtyWindow:                    window_pos BG2A, {1, 5}, {7, 3}
 ; [  ]
 
 _c38a47:
+.if LANG_EN
+        lda     #BG3_TEXT_COLOR::TEAL   ; ff6 advance: "Stocked" in teal (gba)
+.else
 @8a47:  lda     #BG3_TEXT_COLOR::DEFAULT
+.endif
         sta     zTextColor
         ldy     #near ItemOwnedText
         jsr     DrawPosKana
+.if LANG_EN
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+.endif
         longa
 .if LANG_EN
         lda_pos BG3A, {20, 7}                   ; (the icon cell on the border)

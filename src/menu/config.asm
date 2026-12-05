@@ -112,6 +112,8 @@ DrawConfigMenu:
 .if LANG_EN
         ldy     #near ConfigHelpWindow
         jsr     DrawWindow
+        ldy     #near ConfigKeysWindow  ; A Confirm / B Back (gba)
+        jsr     DrawWindow
         ldy     #near ConfigNameWindow
         jsr     DrawWindow
 .endif
@@ -127,6 +129,14 @@ DrawConfigMenu:
         sta     zTextColor
         ldy     #near ConfigTitleText
         jsr     DrawPosKana
+.if LANG_EN
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        ldy     #near ConfigConfirmText
+        jsr     DrawPosText
+        ldy     #near ConfigBackText
+        jsr     DrawPosText
+.endif
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
         ldx     #near ConfigLabelTextList2
@@ -347,7 +357,8 @@ ConfigDownArrowSprite:
 ; config window data
 .if LANG_EN
 ConfigMainWindow:                       window_pos BG2A, {1, 3}, {28, 16}
-ConfigHelpWindow:                       window_pos BG2A, {1, 21}, {28, 4}
+ConfigHelpWindow:                       window_pos BG2A, {1, 21}, {19, 4}
+ConfigKeysWindow:                       window_pos BG2A, {22, 21}, {7, 4}
 ConfigNameWindow:                       window_pos BG2A, {1, 1}, {20, 2}
 .else
 ConfigMainWindow:                       window_pos BG2A, {1, 3}, {28, 22}
@@ -3591,6 +3602,10 @@ ConfigLabelTextList2:
         calc_size ConfigLabelTextList2
 
 ConfigTitleText:                pos_text CONFIG_TITLE
+.if LANG_EN
+ConfigConfirmText:              pos_text CONFIG_CONFIRM
+ConfigBackText:                 pos_text CONFIG_BACK
+.endif
 ConfigBattleModeText:           pos_text CONFIG_BATTLE_MODE
 ConfigBattleSpeedText:          pos_text CONFIG_BATTLE_SPEED
 ConfigMsgSpeedText:             pos_text CONFIG_MSG_SPEED

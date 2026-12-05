@@ -804,7 +804,7 @@ _c34f08:
 @4f08:  lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
 .if LANG_EN
-        ldy_pos BG1B, {22, 2}                   ; ff6 advance: over the class
+        ldy_pos BG1B, {11, 2}                   ; ff6 advance: top left (gba)
 .else
         ldy_pos BG1B, {9, 6}
 .endif
