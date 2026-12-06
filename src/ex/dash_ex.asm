@@ -89,3 +89,35 @@ Event:  pla
 Keep:   pla
         rtl
 .endproc
+
+; ------------------------------------------------------------------------------
+
+; [ walking pose from the position ]
+
+; The walking pose changes every 8 pixels: stride, standing, other stride,
+; standing (ObjMoveTileTbl). At the fastest dash (speed 4, 4 pixels a frame)
+; that is every 2 frames and the legs flicker. Advance (captured with the
+; cleared save, Sprint Shoes forced) shows only the two strides there, one
+; per 16-pixel tile (table entry 1 on even tiles, 3 on odd ones), in all
+; directions; slower speeds are as on the SNES. Done here for the party
+; object at speed 4.
+; In: a = position (pixels, low byte), y = object; out: a = pose counter
+; (field: db = $00)
+
+.a8
+.i16
+.proc ObjWalkPose_ext
+        pha
+        cpy     $0803                   ; the party object?
+        bne     Normal
+        lda     $0875,y                 ; object speed
+        cmp     #4
+        bcc     Normal
+        pla
+        lsr3
+        ora     #1                      ; entry 1 or 3: a stride, every 16 px
+        rtl
+Normal: pla
+        lsr3
+        rtl
+.endproc

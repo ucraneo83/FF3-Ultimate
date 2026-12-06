@@ -1070,12 +1070,20 @@ ObjSpecialTileTbl:
 @587d:  ldx     $0871,y                 ; use horizontal direction to get frame
         beq     @588a
         lda     $086a,y
+.if ::LANG_EN
+        jsl     ObjWalkPose_ext         ; ff6 advance: fastest dash, strides only
+.else
         lsr3
+.endif
         bra     @589d
 @588a:  ldx     $0873,y                 ; use vertical direction
         beq     @58aa
         lda     $086d,y
+.if ::LANG_EN
+        jsl     ObjWalkPose_ext         ; ff6 advance: fastest dash, strides only
+.else
         lsr3
+.endif
         bra     @589d
 @5897:  lda     $46                     ; diagonal, use vblank counter, but only divide by 4 (faster steps)
         lsr2

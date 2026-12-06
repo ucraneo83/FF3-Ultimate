@@ -29,6 +29,7 @@ CODE_EXT_INC = 1
 .global BtlVwfListLetter_ext
 .global BtlVwfLend_ext, BtlVwfUnlend_ext
 .global BtlMonCount_ext
+.global ObjWalkPose_ext
 .global BtlBigAtk_ext, BtlBigGenju_ext, BtlBigMagic_ext, BtlBigItem_ext
 BTL_BIG_NAME = $7f9db4                  ; attack name window: the name to draw
 .global ClearThrowHi_ext, ThrowRowIds_ext, ThrowSelHi_ext, FindActionItem_ext

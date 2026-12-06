@@ -388,6 +388,17 @@ Branch `advance`. `main` stays vanilla.
   longest tested), a dance step and a summon in battle,
   regression set, release build.
 
+## Dash animation (2026-12-06)
+- At the fastest dash (Sprint Shoes + dash, 4 pixels a frame) the walking
+  pose changed every 2 frames (stride, standing, other stride, standing),
+  so the legs flickered. Advance, captured with your cleared save and the
+  Sprint Shoes forced, shows only the two strides at that speed, switching
+  every 16 pixels; we now do the same for the party (`ObjWalkPose_ext`,
+  `ex/dash_ex.asm`). Slower speeds were already the same as Advance.
+- Tested: per-frame pose logs of Advance (`build/p8/gpose.sh`) and of
+  ours before/after (`dpose.sh`) match left, right and down; dash speed test
+  (`dashrun4.sh`), regression set, release build.
+
 ## Missing
 | Area | What is left |
 |---|---|
