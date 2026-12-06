@@ -420,6 +420,15 @@ Branch `advance`. `main` stays vanilla.
   The converter puts each in our places (spells 54-56 in `SPELL_EX_LEARN`),
   plus extended event bits, bestiary kills and the cleared flag.
 
+## Spell target window; MP per level (2026-12-06)
+- **Spell target screen:** the spell's icon sat on the left border of the
+  spell window. The name now starts one column in, under the caster's name
+  (the item target screen was already right: consumables have no icon).
+- **MP gained per level:** Advance uses the Japanese table (GBA `0x62AA54`),
+  not the one of the SNES English release, which gives less MP at most
+  levels (+5 instead of +7 at level 4). The English build now uses the
+  Japanese table. The EXP and HP tables were already the same as Advance's.
+
 ## Missing
 | Area | What is left |
 |---|---|

@@ -44,7 +44,9 @@ LevelUpHP:
 ; e6/f502
 LevelUpMP:
 
-.if LANG_EN
+; ff6 advance: the GBA uses the Japanese MP table (GBA 0x62AA54), not the
+; one of the SNES English release
+.if 0
         .byte   4,4,5,5,6,6,7,8  ; 2-9
         .byte   8,9,9,10,10,10,10,10,11,11  ; 10-19
         .byte   11,11,11,12,12,12,12,12,13,13  ; 20-29
