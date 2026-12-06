@@ -1827,6 +1827,8 @@ LandAirship:
         lda     $20
         cmp     #$02
         beq     @93d4                   ; branch if chocobo
+        jsl     LandAirshipEx_ext       ; ff6 advance: den / soul shrine zones, before
+        jcs     @942c                   ; the can't-land check (the den is on mountains)
         lda     $c2
         bit     #$02
         jne     @942c                   ; return if airship can't land

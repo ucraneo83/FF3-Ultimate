@@ -399,6 +399,27 @@ Branch `advance`. `main` stays vanilla.
   ours before/after (`dpose.sh`) match left, right and down; dash speed test
   (`dashrun4.sh`), regression set, release build.
 
+## Airship landing at the den; your Advance save converted (2026-12-06)
+- **Bug fixed:** the Dragons' Den could never be entered. Its landing tiles
+  (x 49-53, y 5-10) are mountains, and the vanilla "can't land here" test
+  ran before the den / Soul Shrine check, so B did nothing there. The check
+  now runs first (`world/init.asm` `LandAirship`), as in Advance. The Soul
+  Shrine island was not affected (its tiles allow landing).
+- Earlier den landing tests pressed A (A flies forward; B lands), so they
+  never showed this.
+- Tested with your converted save: take the wheel on the Falcon deck, B at
+  the den lands on map `$0E3` ("All right. We're going in!", then the
+  3-party menu); B at the Soul Shrine (with Kaiser marked beaten in a test
+  copy) lands on map `$0E5`; B on open ground lands as before. Regression
+  set and release build pass.
+- **Save conversion** (`build/p8/mksrm.py`, local only, not committed):
+  Advance keeps `$1600-$1FFF` in the SNES layout except the block at
+  `$1869`: learned magic is there (12 characters x 64 bytes, 57 spells + 7
+  padding); the inventory (288 slots), the esper bits and the current party
+  are in its extended area at `0x02039000`; names use its own text encoding.
+  The converter puts each in our places (spells 54-56 in `SPELL_EX_LEARN`),
+  plus extended event bits, bestiary kills and the cleared flag.
+
 ## Missing
 | Area | What is left |
 |---|---|
@@ -422,9 +443,10 @@ Branch `advance`. `main` stays vanilla.
 
 ## Not tested
 - Original story events compared run against run.
-- A real play-through: the den (puzzle order, after battles) and the P4 scenes in the right story state.
+- A real play-through: the den (puzzle order, after battles) and the P4 scenes in the right story state
+  (landing and the party menu are tested; the rest is for your play-test with the converted save).
 - The ending movie and "the end" with the real ending song (tested with faked sound sync).
-- Loading a cleared-game save from the title screen; playing the Soul Shrine by hand through its NPC; losing there.
+- Playing the Soul Shrine by hand through its NPC; losing there.
 - Fleeing Gigantuar; counting real Cactrot kills.
 - Real hardware (FXPak).
 - Music player: songs checked for sound only, not by ear.
