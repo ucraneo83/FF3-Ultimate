@@ -26,6 +26,14 @@
 ; tilemaps (BtlVwfNmi_ext), except while a battle dialogue uses vram $5800;
 ; when the dialogue closes and the font is reloaded, the whole pool is sent
 ; again (BtlVwfReload_ext).
+; Lists (items, magic, lore, rages, tools...) are drawn a row at a time
+; (DrawListText, letters through DrawListKana: BtlVwfListLetter_ext) into one
+; two-row buffer (w7e5e4d) that the nmi sends to one of the list's vram rows
+; (w7e7baa), so their tiles cannot belong to buffer cells: a list piece's
+; tiles are keyed by its column ($8000 + cell offset in the buffer), wait as
+; pending (BV_PEND) until the nmi sends the row, then belong to that vram row
+; (BV_LROW) until the row is sent again with other text. A row drawn again
+; before it was sent drops its pending tiles.
 ; Glyphs: assets/data/vwf/menu_font.bin (tools/gba_menu_font.py, from the
 ; user's GBA ROM, untracked).
 
@@ -36,7 +44,7 @@ BV_SHADOW       = $9000                 ; bank $7f: tile c at $9000 + c * 16
 BV_OWN          = $9800                 ; per tile: its cell ($7e address), 0 = free
 BV_RUN          = $9900                 ; per tile: first tile of a run: its tiles
 BV_FP           = $9a00                 ; per tile: first tile of a run: fingerprint
-BV_REC          = $9b00                 ; letters since the last flush, 6 bytes each:
+BV_REC          = $8e00                 ; letters since the last flush, 6 bytes each:
                                         ; cell, letter, previous letter, flags
 BV_REC_MAX      = 40
 BV_PIECE        = $9c00                 ; pieces, 12 bytes each: first record,
@@ -76,11 +84,40 @@ BV_SKIP         = $9e38                 ; cells before the run (blank)
 BV_A0           = $9e3a                 ; cell of the run's first tile
 BV_DIG          = $9e3c                 ; piece of digits
 BV_LW           = $9e3e                 ; width of the last character
+BV_PEND         = $9d20                 ; per tile (byte): list tile waiting for the nmi
+BV_LROW         = $9e40                 ; per tile: list tile: its vram row, 0 = none
+BV_COMMIT       = $9f40                 ; vram row the nmi sent the list buffer to
+BV_HASPEND      = $9f42                 ; list tiles pending
+BV_LIST         = $9f44                 ; this piece is in the list buffer
+BV_TMP2         = $9f46
+BV_TL           = $9f48                 ; the run's tiles (bytes, 0 after the last)
+BV_K2           = $9f6a
+BV_GO           = $9f6c                 ; glyph offset
+BV_RECM         = $8f00                 ; main thread letters (as BV_REC), joined
+BV_RECMN        = $9f78                 ; to BV_REC by its flush; * 6
+BV_OWNNMI       = $9f70                 ; this flush holds zNMIState
+BV_LINK         = $9f80                 ; per tile (byte): next tile of its run
+BV_NMISTATE     = $7e0046               ; btlgfx zNMIState (0: main thread)
+BV_LEND         = $9f72                 ; list window open: hidden texts lend tiles
+BV_PASS         = $9f74                 ; alloc pass 2: lent tiles too
+BV_SAVE         = $8000                 ; lent tile c: its graphics at $8000 + c * 16
+BV_SMETA        = $8800                 ; lent tile c: own, run, fp, link at + c * 8
+BV_LENT         = $8c00                 ; per tile (byte): saved, to give back
+BV_DEFER        = $8c80                 ; records of texts that found no room
+BV_DEFER_MAX    = 40                    ; while a list borrowed tiles
+BV_DEFN         = $9f76                 ; deferred records * 6
+BV_LEND_LO      = $5855                 ; cells of the texts a list window hides:
+BV_LEND_HI      = $5ca5                 ; commands, monster names, names, hp
 
 BV_TILES        = 128                   ; codes 1-127
 BV_VRAM         = $5800                 ; bg3 tile $100
 BV_NMI_MAX      = 64                    ; tiles per vblank
 BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
+BV_ROWBUF       = $5e4d                 ; list row buffer (w7e5e4d), 2 rows
+BV_ROWSIZE      = $80
+BV_ROWKEY       = $8000                 ; list tiles: $8000 + cell offset
+BV_TFR_ROW      = $7e7ba9               ; wEnableTfrMenuTextTiles
+BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 
 ; ------------------------------------------------------------------------------
 
@@ -96,10 +133,19 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         pha
         rep     #$20
         .a16
-        lda     f:$7f0000+BV_RECN
+        lda     f:BV_NMISTATE           ; main thread: its own records
+        and     #$00ff
+        bne     :+
+        lda     f:$7f0000+BV_RECMN
         cmp     #BV_REC_MAX * 6
         bcs     @Skip
-        tax
+        clc
+        adc     #BV_RECM - BV_REC
+        bra     :++
+:       lda     f:$7f0000+BV_RECN
+        cmp     #BV_REC_MAX * 6
+        bcs     @Skip
+:       tax
         tya
         clc
         adc     z:$4c
@@ -117,7 +163,13 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         txa
         clc
         adc     #6
+        cmp     #BV_RECM - BV_REC
+        bcs     :+
         sta     f:$7f0000+BV_RECN
+        bra     @Skip
+:       sec
+        sbc     #BV_RECM - BV_REC
+        sta     f:$7f0000+BV_RECMN
 @Skip:  sep     #$20
         .a8
         pla
@@ -128,6 +180,69 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         lda     z:$4e
         sta     ($4c),y
         sta     ($4a),y
+        iny
+        plx
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ write a list letter (from btlgfx/menu.asm DrawListKana) ]
+
+; a = letter, b = tile flags, y = buffer offset, ($53) = letter row,
+; ($51) = row above, $55 = its entry; out: as DrawListKana (y += 2)
+
+.proc BtlVwfListLetter_ext
+        .a8
+        .i16
+        phx
+        rep     #$20
+        .a16
+        pha                             ; flags, letter
+        lda     f:BV_NMISTATE           ; main thread: its own records
+        and     #$00ff
+        bne     :+
+        lda     f:$7f0000+BV_RECMN
+        cmp     #BV_REC_MAX * 6
+        bcs     @Skip
+        clc
+        adc     #BV_RECM - BV_REC
+        bra     :++
+:       lda     f:$7f0000+BV_RECN
+        cmp     #BV_REC_MAX * 6
+        bcs     @Skip
+:       tax
+        tya
+        clc
+        adc     z:$53
+        sta     f:$7f0000+BV_REC,x      ; cell
+        sep     #$20
+        .a8
+        lda     1,s
+        sta     f:$7f0000+BV_REC+2,x    ; letter
+        lda     2,s
+        sta     f:$7f0000+BV_REC+4,x    ; flags
+        lda     ($53),y
+        sta     f:$7f0000+BV_REC+3,x    ; what the cell showed
+        rep     #$20
+        .a16
+        txa
+        clc
+        adc     #6
+        cmp     #BV_RECM - BV_REC
+        bcs     :+
+        sta     f:$7f0000+BV_RECN
+        bra     @Skip
+:       sec
+        sbc     #BV_RECM - BV_REC
+        sta     f:$7f0000+BV_RECMN
+@Skip:  pla
+        sta     ($53),y
+        lda     z:$55
+        sta     ($51),y
+        sep     #$20
+        .a8
+        iny
         iny
         plx
         rtl
@@ -149,18 +264,170 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         pea     $7f7f
         plb
         plb
-        lda     BV_RECN
+        stz     BV_OWNNMI
+        lda     f:BV_NMISTATE
+        and     #$00ff
+        bne     @Nmi
+        inc     BV_OWNNMI               ; main thread: the battle nmi waits
+        sep     #$20
+        .a8
+        lda     #1
+        sta     f:BV_NMISTATE
+        rep     #$20
+        .a16
+        ldx     #0                      ; its letters join the batch
+        ldy     BV_RECN
+@MLoop: cpx     BV_RECMN
+        bcs     @MEnd
+        cpy     #BV_REC_MAX * 6
+        bcs     @MEnd
+        lda     BV_RECM,x
+        sta     BV_REC,y
+        lda     BV_RECM+2,x
+        sta     BV_REC+2,y
+        lda     BV_RECM+4,x
+        sta     BV_REC+4,y
+        txa
+        clc
+        adc     #6
+        tax
+        tya
+        clc
+        adc     #6
+        tay
+        bra     @MLoop
+@MEnd:  sty     BV_RECN
+        stz     BV_RECMN
+@Nmi:   lda     BV_DEFN                 ; tiles given back: deferred texts
+        beq     @NoDef
+        lda     BV_LEND
+        bne     @NoDef
+        ldx     #0
+        ldy     BV_RECN
+@DLoop: cpx     BV_DEFN
+        bcs     @DEnd
+        cpy     #BV_REC_MAX * 6
+        bcs     @DEnd
+        lda     BV_DEFER,x
+        sta     BV_REC,y
+        lda     BV_DEFER+2,x
+        sta     BV_REC+2,y
+        lda     BV_DEFER+4,x
+        sta     BV_REC+4,y
+        txa
+        clc
+        adc     #6
+        tax
+        tya
+        clc
+        adc     #6
+        tay
+        bra     @DLoop
+@DEnd:  sty     BV_RECN
+        stz     BV_DEFN
+@NoDef: lda     BV_COMMIT               ; the nmi sent the list buffer
+        beq     :+
+        jsr     BtlVwfCommit
+:       lda     BV_RECN
         beq     @Done
-        jsr     BtlVwfPieces
+        lda     BV_HASPEND              ; list row drawn again, not sent:
+        beq     :+                      ; its pending tiles are free
+        lda     BV_REC
+        sec
+        sbc     #BV_ROWBUF
+        cmp     #BV_ROWSIZE
+        bcs     :+
+        jsr     BtlVwfClrPend
+:       jsr     BtlVwfPieces
         jsr     BtlVwfHits
         jsr     BtlVwfNew
         stz     BV_RECN
-@Done:  ply
+@Done:  lda     BV_OWNNMI
+        beq     :+
+        sep     #$20
+        .a8
+        lda     #0
+        sta     f:BV_NMISTATE           ; battle nmi runs again
+        rep     #$20
+        .a16
+:       ply
         plx
         pla
         plb
         plp
         rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ list buffer sent to vram row BV_COMMIT: pending tiles belong to it, its
+;   old tiles are free ]
+
+        .a16
+.proc BtlVwfCommit
+        ldx     #2
+        ldy     #1
+@Loop:  lda     BV_OWN,x
+        cmp     #BV_ROWKEY
+        bcc     @Next
+        cmp     #BV_ROWKEY + BV_ROWSIZE
+        bcs     @Next
+        lda     BV_PEND,y
+        and     #$00ff
+        beq     @Old
+        lda     BV_COMMIT
+        sta     BV_LROW,x
+        bra     @Next
+@Old:   lda     BV_LROW,x
+        cmp     BV_COMMIT
+        bne     @Next
+        stz     BV_LROW,x
+@Next:  inx
+        inx
+        iny
+        cpy     #BV_TILES
+        bne     @Loop
+        stz     BV_COMMIT
+; fallthrough
+.endproc
+
+; [ no list tiles pending ]
+
+        .a16
+.proc BtlVwfClrPend
+        ldx     #0
+:       stz     BV_PEND,x
+        inx
+        inx
+        cpx     #BV_TILES
+        bne     :-
+        stz     BV_HASPEND
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ list piece: its tiles wait for the nmi ]
+
+        .a16
+.proc BtlVwfMarkPend
+        lda     BV_LIST
+        beq     @Done
+        ldy     #0
+:       lda     BV_TL,y
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+        lda     #1
+        sta     BV_PEND,x
+        rep     #$20
+        .a16
+        iny
+        cpy     BV_N
+        bne     :-
+        sta     BV_HASPEND
+@Done:  rts
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -194,8 +461,12 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         beq     @Other
         sta     BV_W
         lda     BV_TMP
+        cmp     #$00fe                  ; the space inside item names
+        beq     @Space
         cmp     #$00ff
         beq     @Space
+        cmp     #$00c1                  ; a colon stays on its column (lists)
+        beq     @Other
         cmp     #$00b4
         bcc     :+
         cmp     #$00be
@@ -218,7 +489,10 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 
         .a16
 .proc BtlVwfGlyph
-        sec
+        cmp     #$00fe                  ; the space inside item names: a space
+        bne     :+
+        lda     #$00ff
+:       sec
         sbc     #$0080
         sta     BV_CTR
         asl
@@ -419,7 +693,15 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         clc
         adc     BV_A
         sta     BV_A0
-        rts
+        stz     BV_LIST
+        sec                             ; list buffer: key by column
+        sbc     #BV_ROWBUF
+        cmp     #BV_ROWSIZE
+        bcs     :+
+        ora     #BV_ROWKEY
+        sta     BV_A0
+        inc     BV_LIST
+:       rts
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -464,7 +746,8 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         cmp     #BV_TILES
         bcc     @Try
         bra     @Next
-@Hit:   jsr     BtlVwfWrite
+@Hit:   jsr     BtlVwfMarkPend
+        jsr     BtlVwfWrite
         ldx     BV_K
         stz     BV_PIECE+4,x
 @Next:  lda     BV_K
@@ -476,17 +759,12 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 
 ; ------------------------------------------------------------------------------
 
-; [ is BV_T0 the run of this piece? ]
+; [ is the run starting at BV_T0 this piece's? ]
 
-; out: carry clear = yes
+; out: carry clear = yes, its tiles in BV_TL
 
         .a16
 .proc BtlVwfCheck
-        lda     BV_T0
-        clc
-        adc     BV_N
-        cmp     #BV_TILES + 1
-        bcs     @No
         lda     BV_T0
         asl
         tax
@@ -496,16 +774,33 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         lda     BV_FP,x
         cmp     BV_F
         bne     @No
-        ldy     BV_N
         lda     BV_A0
-@Own:   cmp     BV_OWN,x
+        sta     BV_V
+        ldy     #0
+        lda     BV_T0
+@Walk:  sta     BV_TMP
+        beq     @No                     ; the run ends too soon
+        cmp     #BV_TILES
+        bcs     @No
+        sep     #$20
+        .a8
+        sta     BV_TL,y
+        rep     #$20
+        .a16
+        asl
+        tax
+        lda     BV_OWN,x
+        cmp     BV_V
         bne     @No
         inc
         inc
-        inx
-        inx
-        dey
-        bne     @Own
+        sta     BV_V
+        ldx     BV_TMP
+        lda     BV_LINK,x
+        and     #$00ff
+        iny
+        cpy     BV_N
+        bne     @Walk
         clc
         rts
 @No:    sec
@@ -526,20 +821,38 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         lda     BV_PIECE+4,x
         beq     @Next
         jsr     BtlVwfLoadPiece
-        jsr     BtlVwfAlloc
-        bcs     @Next                   ; no room: the 8x8 font
+        lda     BV_LEND                 ; list window open: a text it hides
+        beq     @Try                    ; waits, the list keeps the tiles
+        lda     BV_LIST
+        bne     @Try
+        lda     BV_A
+        cmp     #BV_LEND_LO
+        bcc     @Try
+        cmp     #BV_LEND_HI
+        bcs     @Try
+        jsr     BtlVwfDefer
+        bra     @Next
+@Try:   jsr     BtlVwfAlloc
+        bcc     :+
+        jsr     BtlVwfDefer             ; no room: the 8x8 font for now
+        bra     @Next
+:
+        jsr     BtlVwfMarkPend
         jsr     BtlVwfRender
-        lda     BV_T0                   ; for the nmi
+        ldy     #0                      ; for the nmi
+@Dirty: lda     BV_TL,y
+        and     #$00ff
         cmp     BV_DLO
         bcs     :+
         sta     BV_DLO
-:       lda     BV_T0
-        clc
-        adc     BV_N
+:       inc
         cmp     BV_DHI
         bcc     :+
         sta     BV_DHI
-:       jsr     BtlVwfWrite
+:       iny
+        cpy     BV_N
+        bne     @Dirty
+        jsr     BtlVwfWrite
 @Next:  lda     BV_K
         clc
         adc     #BV_PSIZE
@@ -549,65 +862,176 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 
 ; ------------------------------------------------------------------------------
 
-; [ find BV_N free tiles in a row ]
+; [ a text found no room (or waits for a list window): draw it again later ]
 
-; out: carry clear = BV_T0, the tiles now belong to the piece's cells
+; retried by the next flush with no list window open; records whose cell
+; shows something else by then are dropped
+
+        .a16
+.proc BtlVwfDefer
+        lda     BV_LIST
+        bne     @Done
+        lda     BV_C
+        sta     BV_CTR
+        ldx     BV_I
+@Loop:  ldy     #0                      ; the same cell again: replace it
+@Find:  cpy     BV_DEFN
+        bcs     @New
+        lda     BV_DEFER,y
+        cmp     BV_REC,x
+        beq     @Put
+        tya
+        clc
+        adc     #6
+        tay
+        bra     @Find
+@New:   cpy     #BV_DEFER_MAX * 6
+        bcs     @Done
+        tya
+        clc
+        adc     #6
+        sta     BV_DEFN
+@Put:   lda     BV_REC,x
+        sta     BV_DEFER,y
+        lda     BV_REC+2,x
+        sta     BV_DEFER+2,y
+        lda     BV_REC+4,x
+        sta     BV_DEFER+4,y
+        txa
+        clc
+        adc     #6
+        tax
+        dec     BV_CTR
+        bne     @Loop
+@Done:  rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ find BV_N free tiles ]
+
+; out: carry clear = the tiles in BV_TL, linked (BV_LINK), now belonging to
+; the piece's cells; BV_T0 = the first. A list piece that finds too few free
+; tiles while the list window is open borrows tiles of the texts it hides
+; (saved, given back when the window closes: BtlVwfUnlend_ext)
 
         .a16
 .proc BtlVwfAlloc
-        stz     BV_CNT
+        stz     BV_PASS
+@Pass:  stz     BV_CNT
         lda     BV_NEXT
         sta     BV_J
-        lda     #BV_TILES
-        clc
-        adc     BV_N
+        lda     #BV_TILES - 1
         sta     BV_STEPS
 @Loop:  lda     BV_J
         cmp     #BV_TILES
         bcc     :+
-        lda     #1                      ; wrap: tiles in a row start again
+        lda     #1
         sta     BV_J
-        stz     BV_CNT
 :       lda     BV_J
         asl
         tax
         lda     BV_OWN,x
         beq     @Free
-        tax
+        cmp     #BV_ROWKEY
+        bcc     @Cell
+        cmp     #BV_ROWKEY + BV_ROWSIZE
+        bcs     @Cell
+        lda     BV_LROW,x               ; list tile: on no vram row, not pending
+        bne     @Step
+        ldy     BV_J
+        lda     BV_PEND,y
+        and     #$00ff
+        beq     @Free
+        bra     @Step
+@Cell:  tax
         lda     f:$7e0000,x             ; its cell shows another code: free
         and     #$00ff
         cmp     BV_J
         bne     @Free
-        stz     BV_CNT
-        bra     @Step
-@Free:  inc     BV_CNT
-        lda     BV_CNT
-        cmp     BV_N
+        lda     BV_PASS                 ; a hidden text's tile: lend it
+        beq     @Step
+        cpx     #BV_LEND_LO
+        bcc     @Step
+        cpx     #BV_LEND_HI
+        bcs     @Step
+@Free:  ldy     BV_CNT
+        sep     #$20
+        .a8
+        lda     BV_J
+        sta     BV_TL,y
+        rep     #$20
+        .a16
+        iny
+        sty     BV_CNT
+        cpy     BV_N
         beq     @Got
 @Step:  inc     BV_J
         dec     BV_STEPS
         bne     @Loop
-        sec
+        lda     BV_PASS
+        bne     @Fail
+        lda     BV_LIST
+        beq     @Fail
+        lda     BV_LEND
+        beq     @Fail
+        inc     BV_PASS
+        jmp     @Pass
+@Fail:  sec
         rts
 @Got:   lda     BV_J
         inc
         sta     BV_NEXT
-        sec
-        sbc     BV_N
-        sta     BV_T0
+        sep     #$20
+        .a8
+        lda     #0
+        sta     BV_TL,y                 ; end of the run
+        rep     #$20
+        .a16
+        lda     BV_A0
+        sta     BV_V
+        ldy     #0
+@Own:   lda     BV_TL,y
+        and     #$00ff
+        sta     BV_TMP
         asl
         tax
-        ldy     BV_N
-        lda     BV_A0
-@Own:   sta     BV_OWN,x
+        lda     BV_PASS                 ; a text's tile: save it once
+        beq     @Take
+        lda     BV_OWN,x
+        beq     @Take
+        cmp     #BV_ROWKEY
+        bcc     :+
+        cmp     #BV_ROWKEY + BV_ROWSIZE
+        bcc     @Take
+:       ldx     BV_TMP
+        lda     BV_LENT,x
+        and     #$00ff
+        bne     :+
+        jsr     BtlVwfSave
+:       lda     BV_TMP
+        asl
+        tax
+@Take:  lda     BV_V
+        sta     BV_OWN,x
+        inc
+        inc
+        sta     BV_V
         stz     BV_RUN,x
-        inc
-        inc
-        inx
-        inx
-        dey
+        stz     BV_LROW,x
+        ldx     BV_TMP
+        sep     #$20
+        .a8
+        lda     BV_TL+1,y
+        sta     BV_LINK,x
+        rep     #$20
+        .a16
+        iny
+        cpy     BV_N
         bne     @Own
-        lda     BV_T0
+        lda     BV_TL
+        and     #$00ff
+        sta     BV_T0
         asl
         tax
         lda     BV_N
@@ -620,29 +1044,94 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 
 ; ------------------------------------------------------------------------------
 
-; [ draw the piece into tiles BV_T0 to BV_T0 + BV_N - 1 ]
+; [ save tile BV_TMP before a list borrows it ]
+
+; y kept
 
         .a16
-.proc BtlVwfRender
-        lda     BV_T0
+.proc BtlVwfSave
+        phy
+        ldx     BV_TMP
+        sep     #$20
+        .a8
+        lda     #1
+        sta     BV_LENT,x
+        rep     #$20
+        .a16
+        lda     BV_LINK,x
+        and     #$00ff
+        pha
+        txa
+        asl
+        asl
+        asl
+        tay                             ; its record
+        txa
+        asl
+        tax
+        lda     BV_OWN,x
+        sta     BV_SMETA,y
+        lda     BV_RUN,x
+        sta     BV_SMETA+2,y
+        lda     BV_FP,x
+        sta     BV_SMETA+4,y
+        pla
+        sta     BV_SMETA+6,y
+        lda     BV_TMP                  ; its graphics
+        asl
+        asl
+        asl
+        asl
+        tax
+        ldy     #8
+:       lda     BV_SHADOW,x
+        sta     BV_SAVE,x
+        inx
+        inx
+        dey
+        bne     :-
+        ply
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ tile k of the run (BV_TL) -> its address in BV_SHADOW ]
+
+        .a16
+.proc BtlVwfTileAddr
+        tay
+        lda     BV_TL,y
+        and     #$00ff
         asl
         asl
         asl
         asl
         clc
         adc     #BV_SHADOW
-        sta     BV_DST
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ draw the piece into its tiles (BV_TL) ]
+
+        .a16
+.proc BtlVwfRender
+        stz     BV_K2
+@Clr:   lda     BV_K2
+        jsr     BtlVwfTileAddr
         tax
-        lda     BV_N
-        asl
-        asl
-        asl
-        tay
+        ldy     #8
 :       stz     a:0,x
         inx
         inx
         dey
         bne     :-
+        inc     BV_K2
+        lda     BV_K2
+        cmp     BV_N
+        bne     @Clr
         lda     BV_X0                   ; pen in the run's first tile
         and     #7
         sta     BV_PEN
@@ -653,6 +1142,7 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         lda     BV_REC+2,x
         and     #$00ff
         jsr     BtlVwfGlyph
+        sta     BV_GO
         tax
         lda     f:BtlVwfFont,x
         and     #$00ff
@@ -664,20 +1154,19 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         lsr
         lsr
         lsr
-        sta     BV_TMP
-        inc
-        cmp     BV_N                    ; carry clear: the next tile is in the run
-        lda     #0
-        rol
+        sta     BV_K2
+        jsr     BtlVwfTileAddr          ; tile under the pen
+        sta     BV_DST
+        lda     #1
         sta     BV_SPILL
-        lda     BV_TMP                  ; tile under the pen
-        asl
-        asl
-        asl
-        asl
-        clc
-        adc     BV_DST
-        sta     BV_TMP
+        lda     BV_K2
+        inc
+        cmp     BV_N
+        bcs     :+                      ; no next tile in the run
+        jsr     BtlVwfTileAddr
+        sta     BV_TMP2
+        stz     BV_SPILL
+:       ldx     BV_GO
         ldy     #0
 @Byte:  lda     f:BtlVwfFont+1,x
         and     #$00ff
@@ -693,22 +1182,32 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 :       phx
         tya
         clc
-        adc     BV_TMP
+        adc     BV_DST
         tax
         sep     #$20
         .a8
         lda     BV_V+1
         ora     a:0,x
         sta     a:0,x
+        rep     #$20
+        .a16
         lda     BV_SPILL                ; the part past the tile
         bne     :+
         lda     BV_V
+        and     #$00ff
         beq     :+
-        ora     a:16,x
-        sta     a:16,x
-:       rep     #$20
+        tya
+        clc
+        adc     BV_TMP2
+        tax
+        sep     #$20
+        .a8
+        lda     BV_V
+        ora     a:0,x
+        sta     a:0,x
+        rep     #$20
         .a16
-        plx
+:       plx
 @NextB: inx
         iny
         cpy     #16
@@ -730,7 +1229,7 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 
 ; ------------------------------------------------------------------------------
 
-; [ write the run's codes into the piece's cells, blanks around it ]
+; [ write the run's codes (BV_TL) into the piece's cells, blanks around it ]
 
         .a16
 .proc BtlVwfWrite
@@ -738,24 +1237,24 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         clc
         adc     BV_N
         sta     BV_CTR                  ; cells before the run's end
-        lda     BV_T0
-        sec
-        sbc     BV_SKIP
-        sta     BV_J                    ; code of cell 0
         ldx     BV_A
         ldy     #0
-@Loop:  sep     #$20
-        .a8
-        cpy     BV_SKIP
+@Loop:  cpy     BV_SKIP
         bcc     @Blank
         cpy     BV_CTR
         bcs     @Blank
+        phx
         tya
-        clc
-        adc     BV_J
+        sec
+        sbc     BV_SKIP
+        tax
+        lda     BV_TL,x
+        plx
         bra     @Put
-@Blank: lda     #$ff
-@Put:   sta     f:$7e0000,x
+@Blank: lda     #$00ff
+@Put:   sep     #$20
+        .a8
+        sta     f:$7e0000,x
         rep     #$20
         .a16
         inx
@@ -774,7 +1273,15 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
         php
         sep     #$20
         .a8
-        lda     f:BV_DLG_FLAG           ; dialogue in vram $5800: wait
+        lda     f:BV_TFR_ROW            ; list buffer sent this frame: to which row
+        beq     :+
+        rep     #$20
+        .a16
+        lda     f:BV_TFR_VRAM
+        sta     f:$7f0000+BV_COMMIT
+        sep     #$20
+        .a8
+:       lda     f:BV_DLG_FLAG           ; dialogue in vram $5800: wait
         bne     @Done
         rep     #$30
         .a16
@@ -837,6 +1344,133 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 
 ; ------------------------------------------------------------------------------
 
+; [ list window opens: the texts it hides may lend tiles (btlgfx/menu.asm) ]
+
+.proc BtlVwfLend_ext
+        php
+        rep     #$20
+        .a16
+        pha
+        lda     #1
+        sta     f:$7f0000+BV_LEND
+        pla
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ list window closes: free the list's tiles, give lent tiles back ]
+
+.proc BtlVwfUnlend_ext
+        php
+        phb
+        rep     #$30
+        .a16
+        .i16
+        pha
+        phx
+        phy
+        pea     $7f7f
+        plb
+        plb
+        stz     BV_LEND
+        lda     #1
+        sta     BV_J
+@Loop:  lda     BV_J
+        asl
+        tax
+        lda     BV_OWN,x                ; list tiles: free
+        cmp     #BV_ROWKEY
+        bcc     :+
+        cmp     #BV_ROWKEY + BV_ROWSIZE
+        bcs     :+
+        stz     BV_OWN,x
+        stz     BV_RUN,x
+        stz     BV_LROW,x
+:       ldx     BV_J
+        lda     BV_LENT,x
+        and     #$00ff
+        beq     @Next
+        sep     #$20
+        .a8
+        stz     BV_LENT,x
+        rep     #$20
+        .a16
+        txa                             ; a newer text shows it: keep that
+        asl
+        tax
+        lda     BV_OWN,x
+        beq     @Back
+        cmp     #BV_ROWKEY
+        bcc     :+
+        cmp     #BV_ROWKEY + BV_ROWSIZE
+        bcc     @Back
+:       tax
+        lda     f:$7e0000,x
+        and     #$00ff
+        cmp     BV_J
+        beq     @Next
+@Back:  lda     BV_J
+        asl
+        asl
+        asl
+        tay
+        lda     BV_J
+        asl
+        tax
+        lda     BV_SMETA,y
+        sta     BV_OWN,x
+        lda     BV_SMETA+2,y
+        sta     BV_RUN,x
+        lda     BV_SMETA+4,y
+        sta     BV_FP,x
+        lda     BV_SMETA+6,y
+        ldx     BV_J
+        sep     #$20
+        .a8
+        sta     BV_LINK,x
+        rep     #$20
+        .a16
+        lda     BV_J
+        asl
+        asl
+        asl
+        asl
+        tax
+        ldy     #8
+:       lda     BV_SAVE,x
+        sta     BV_SHADOW,x
+        inx
+        inx
+        dey
+        bne     :-
+        lda     BV_J                    ; for the nmi
+        cmp     BV_DLO
+        bcs     :+
+        sta     BV_DLO
+:       inc
+        cmp     BV_DHI
+        bcc     @Next
+        sta     BV_DHI
+@Next:  inc     BV_J
+        lda     BV_J
+        cmp     #BV_TILES
+        bcs     :+
+        jmp     @Loop
+:       jsr     BtlVwfClrPend
+        stz     BV_COMMIT
+        jsl     BtlVwfFlush_ext         ; texts that waited for tiles
+        ply
+        plx
+        pla
+        plb
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; [ battle start: empty pool (btlgfx/menu.asm LoadMenuGfx) ]
 
 .proc BtlVwfInit_ext
@@ -854,11 +1488,24 @@ BV_DLG_FLAG     = $7e64d5               ; battle dialogue open (w7e64d5)
 :       stz     BV_OWN,x
         stz     BV_RUN,x
         stz     BV_FP,x
+        stz     BV_LROW,x
         inx
         inx
         cpx     #BV_TILES * 2
         bne     :-
+        jsr     BtlVwfClrPend
+        stz     BV_COMMIT
         stz     BV_RECN
+        stz     BV_RECMN
+        stz     BV_OWNNMI
+        stz     BV_LEND
+        stz     BV_DEFN
+        ldx     #0
+:       stz     BV_LENT,x
+        inx
+        inx
+        cpx     #BV_TILES
+        bne     :-
         stz     BV_DHI
         lda     #BV_TILES
         sta     BV_DLO

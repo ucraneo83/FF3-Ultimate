@@ -1,10 +1,10 @@
 # Battle menus in the GBA font, drawn proportionally: plan (2026-12-05)
 
 Goal (user): no SNES font survives; battle menus drawn proportionally like the
-field menus (`src/menu/vwf.asm`). Status: B1 built (2026-12-05, not committed),
-B2 and B3 to do. Before B1 the battle menus showed the GBA menu font's letters,
+field menus (`src/menu/vwf.asm`). Status: B1 committed (2822965), B2 built,
+B3 to do. Before B1 the battle menus showed the GBA menu font's letters,
 each centered in an 8x8 cell (`assets/data/vwf/small_font.bin`), so words
-looked spaced out; lists still do until B2.
+looked spaced out.
 
 ## B1 as built (`src/ex/btl_vwf_ex.asm`)
 - `DrawMenuKana` (every menu letter) calls `BtlVwfLetter_ext`: same writes,
@@ -30,6 +30,32 @@ looked spaced out; lists still do until B2.
 - Checked: commands, character names, HP (and HP after damage), monster names,
   Def., the Ultros battle (messages at the top) and the Whelk battle (its
   dialogue overwrites the font; menus come back right after it closes).
+
+## B2 as built (lists)
+- `DrawListKana` (every list letter) calls `BtlVwfListLetter_ext`; the end of
+  the list row draw (`@63f4`) flushes. A list piece's tiles belong to its place
+  in the row buffer (`$7e5e4d`), not to a screen cell: the nmi copies the
+  buffer to one of the list's vram rows, so its tiles stay pending until that
+  copy (`w7e7ba9`/`w7e7baa`), then belong to that vram row until it is drawn
+  again. Scrolling back reuses the tiles of a row drawn before (same text,
+  same place).
+- Runs need not be contiguous: a piece's tiles are chained (`BV_LINK`), so the
+  pool is used to the last tile.
+- A list window hides the command, monster name, name and HP windows: while it
+  is open (`menu.asm` @5088/@5098), a list piece that finds too few free tiles
+  borrows theirs (saved to $7f8000-$7f8c7f) and the close (@50b6, every list
+  closes there) gives them back, the list's tiles freed. Those hidden texts do
+  not take tiles while the list is open: they wait (`BV_DEFER`), like any text
+  that finds no room, and are drawn at the next flush with no list open.
+- Main thread and nmi both draw menu text (the main thread draws whole list
+  pages): main thread letters have their own records (`BV_RECM`), and its
+  flush holds the battle nmi off (`zNMIState`, the nmi's own guard) so the two
+  never share the pool state. A long page costs a few lag frames at most.
+- RAM: bank $7f $8000-$8fff (lent tiles, deferred and main thread records) and
+  $9000-$9fff.
+- Checked: items (scrolling down and back), magic, lore, rage, dance, magitek,
+  throw, equip (hand swap and back), close and reopen; commands, names and HP
+  come back right after each list.
 
 ## How battle menu text works now
 - Strings go through `LoadMenuText` (raw text by `MENU_TEXT` id) and

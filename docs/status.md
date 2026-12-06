@@ -297,12 +297,32 @@ Branch `advance`. `main` stays vanilla.
   build. Left: lists (items, magic, lore, rages, tools...) are still in
   8-pixel cells (part 2), then a full check of every battle menu (part 3).
 
+## Battle menus drawn proportionally, part 2: lists (2026-12-05)
+- Battle lists (items, magic, lore, rages, dances, magitek, throw, equip) are
+  drawn in the GBA menu font at its own widths too. Scrolling back reuses the
+  tiles of rows drawn before.
+- Long pages (dances, magitek) used to run out of tiles; now a list may borrow
+  the tiles of the windows it covers (commands, names, HP, monster names) and
+  gives them back when it closes. Text that finds no room is drawn again as
+  soon as there is.
+- Fixed on the way: the Rage list scrambled the screen when it opened (the
+  page is drawn outside the frame interrupt, which draws text too; the two
+  now take turns).
+- Tested: items (scrolling down and back), magic, lore, rage, dance, magitek,
+  throw, equip (hand swap and back); commands, names and HP come back right
+  after each list; regression set, release build. Not reached by the tests:
+  tools, espers and Bushido lists (the test party has none). Left: part 3
+  (every battle menu, text colours, Gogo/Umaro, Colosseum).
+- Checked the bestiary on the way (your request): its text is aligned (columns,
+  right-aligned numbers, two-column statuses). Found: Omega Weapon's picture
+  is broken (sprite pieces out of place, black blocks); next fix.
+
 ## Missing
 | Area | What is left |
 |---|---|
 | Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture on its battle background; tier parts show the tier art with the hand cursor; Config row shows slain/total), P8d done (load screen Extra: bestiary per save file), P8e done (music player under Extra, 83 songs, unlocked by a cleared save); complete (docs/bestiary_music_plan.md) |
 | Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
-| GBA fonts | Every SNES font replaced (your decision): dialogue, battle text, the 8x8 font and the battle menus' commands, names, HP and monster names (drawn proportionally) done; left: battle lists drawn proportionally (they show GBA letters in 8-pixel cells), the ending font |
+| GBA fonts | Every SNES font replaced (your decision): dialogue, battle text, the 8x8 font and the battle menus and lists (drawn proportionally) done; left: a full check of every battle menu (part 3), the ending font |
 | Retranslation | Done: the whole GBA script is imported at build (names, menus, dialogue, battle text, descriptions; docs/script_import_plan.md). Out of scope: the ending's staff roll and cast text |
 
 ## Known gaps in finished work

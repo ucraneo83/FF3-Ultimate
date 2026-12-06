@@ -3223,7 +3223,11 @@ ClearDlgTextTileBuf:
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::MAGITEK_OPEN
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::THROW_OPEN
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::TOOLS_OPEN
-@5088:  jsr     _c146a5
+@5088:
+.if LANG_EN
+        jsl     BtlVwfLend_ext          ; hidden texts may lend tiles
+.endif
+        jsr     _c146a5
         lda     #WINDOW_POS::LIST_OPEN
         jsr     LoadWindowPos
         lda     #MENU_TEXT_SCROLL::LIST
@@ -3236,7 +3240,11 @@ ClearDlgTextTileBuf:
 
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::MAGIC_OPEN
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::LORE_OPEN
-@5098:  lda     #$82
+@5098:
+.if LANG_EN
+        jsl     BtlVwfLend_ext          ; hidden texts may lend tiles
+.endif
+        lda     #$82
         jsr     _c14ec2
         jsr     _c146a5
         lda     #WINDOW_POS::MAGIC_OPEN
@@ -3267,7 +3275,11 @@ ClearDlgTextTileBuf:
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::MAGITEK_CLOSE
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::THROW_CLOSE
         array_label MENU_WINDOW_STATE, MENU_WINDOW_STATE::TOOLS_CLOSE
-@50b6:  inc     $10
+@50b6:
+.if LANG_EN
+        jsl     BtlVwfUnlend_ext        ; lent tiles back
+.endif
+        inc     $10
         lda     #WINDOW_POS::LIST_CLOSE
         jsr     LoadWindowPos
         lda     #MENU_TEXT_SCROLL::LIST
@@ -6268,7 +6280,12 @@ DrawListText:
         bne     @63d4
         inc     z4f + 1
         jmp     @63d4
+.if LANG_EN
+@63f4:  jsl     BtlVwfFlush_ext         ; letters in the GBA menu font, proportional
+        clr_a
+.else
 @63f4:  clr_a
+.endif
         xba
         rts
 
@@ -6291,12 +6308,7 @@ IncListTextPtr:
 DrawListLetter:
 DrawListKana:
 
-@63fe:  longa
-        sta     (z53),y     ; tile id
-        lda     z55
-        sta     (z51),y
-        shorta
-        iny2
+@63fe:  jsl     BtlVwfListLetter_ext    ; same writes, letter recorded (ex/btl_vwf_ex.asm)
         rts
 
 .else
