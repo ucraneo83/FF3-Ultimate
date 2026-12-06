@@ -1945,7 +1945,13 @@ _c14a37:
 DrawMonsterNames:
 @4a61:  clr_a   ; #MENU_TEXT::MONSTER_NAMES
         jsr     LoadMenuText
+.if LANG_EN
+        jsr     DrawMenuText
+        jsl     BtlMonCount_ext         ; ff6 advance: how many of each name
+        rts
+.else
         jmp     DrawMenuText
+.endif
 
 ; ------------------------------------------------------------------------------
 

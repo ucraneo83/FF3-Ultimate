@@ -1771,6 +1771,71 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 
 ; ------------------------------------------------------------------------------
 
+; [ monster window: how many of each name are left (from DrawMonsterNames) ]
+
+; As FF6 Advance (and the Japanese SNES version, menu text command $0c): a
+; digit in the window's last cell when two or more monsters share the name,
+; none in the Chadarnook battle. The names are already drawn (proportionally,
+; so they leave that cell blank); a name that still fills it gets no digit.
+
+BV_MON_TEXT     = $7e5ad5               ; monster names text: 4 lines of
+BV_MON_LINE     = 48                    ; 2 rows x 12 cells (top, letters)
+BV_MON_CELL     = 9 * 2                 ; last cell inside the window
+BV_MON_COUNT    = $7e2015               ; monsters left per name (word each)
+
+.proc BtlMonCount_ext
+        php
+        rep     #$30
+        .a16
+        .i16
+        phx
+        phy
+        lda     f:$7e11e0
+        cmp     #$01c8                  ; chadarnook: none
+        beq     @Done
+        ldx     #0                      ; x = line offset, y = name * 2
+        ldy     #0
+@Line:  phx
+        tyx
+        lda     f:BV_MON_COUNT,x
+        plx
+        and     #$00ff
+        cmp     #$0080
+        bcs     @Next
+        cmp     #2
+        bcc     @Next
+        clc
+        adc     #$00b4                  ; ZERO_CHAR (English)
+        pha
+        lda     f:BV_MON_TEXT+24+BV_MON_CELL,x
+        and     #$00ff
+        cmp     #$00ff
+        bne     @Skip                   ; the name fills the cell
+        lda     f:BV_MON_TEXT+24+BV_MON_CELL-1,x
+        xba                             ; the name's flags
+        and     #$ff00
+        ora     1,s
+        sta     f:BV_MON_TEXT+24+BV_MON_CELL,x
+        and     #$ff00
+        ora     #$00ff
+        sta     f:BV_MON_TEXT+BV_MON_CELL,x
+@Skip:  pla
+@Next:  iny
+        iny
+        txa
+        clc
+        adc     #BV_MON_LINE
+        tax
+        cpx     #BV_MON_LINE * 4
+        bcc     @Line
+@Done:  ply
+        plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; GBA menu font for the SNES menu codes $80-$ff: width, then the 8x8 2bpp tile
 ; (tools/gba_menu_font.py, from the user's GBA ROM; untracked)
 BtlVwfFont:

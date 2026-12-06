@@ -28,6 +28,7 @@ CODE_EXT_INC = 1
 .global BtlVwfLetter_ext, BtlVwfFlush_ext, BtlVwfNmi_ext, BtlVwfInit_ext, BtlVwfReload_ext
 .global BtlVwfListLetter_ext
 .global BtlVwfLend_ext, BtlVwfUnlend_ext
+.global BtlMonCount_ext
 .global ClearThrowHi_ext, ThrowRowIds_ext, ThrowSelHi_ext, FindActionItem_ext
 .global ThrowExecHi_ext, ItemPropPtrHi_ext, ItemPropPtrHiClr_ext, ThrowReturnHi_ext
 .global AttackNameHi_ext, ThrowAnimHi_ext, JumpAnimHi_ext

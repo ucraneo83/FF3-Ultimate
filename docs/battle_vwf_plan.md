@@ -89,6 +89,16 @@ looked spaced out.
   Land Grillon), equip window (Paladin's Shield); part 2 lists again,
   regression set, release build.
 
+## Monster counts (Advance)
+- `DrawMonsterNames` calls `BtlMonCount_ext` after the names are drawn: the
+  count (`w7e2015`, kept by the battle code for every name) goes into cell 9
+  of each line (the last inside the window) when it is 2 or more and that
+  cell is blank; none in the Chadarnook battle (`$11e0` = `$01c8`), as the
+  Japanese version's menu text command `$0c`. Names drawn proportionally
+  leave that cell free; the count changing redraws the names
+  (`UpdateMonsterNames` compares names and counts). Tests `build/p8/mc1.sh`,
+  `mc2.sh`.
+
 ## How battle menu text works now
 - Strings go through `LoadMenuText` (raw text by `MENU_TEXT` id) and
   `DrawMenuText`, which writes one tilemap entry per letter: the letter's code

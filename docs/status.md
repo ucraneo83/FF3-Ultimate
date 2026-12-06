@@ -364,6 +364,19 @@ Branch `advance`. `main` stays vanilla.
 - Tested: item, magic, rage and equip lists, three battles' monster windows,
   the earlier list checks, regression set, release build.
 
+## Battle screen compared with Advance; monster counts (2026-12-06)
+- Checked a real Advance battle (your cleared save, a random battle near
+  Kefka's Tower): the party window shows name, HP and the time gauge, no MP,
+  as on the SNES.
+- Added from Advance: the monster window shows how many monsters share a
+  name ("Desert Hare 3", "Land Grillon 2"), in the window's last column,
+  only for two or more, and the number goes down as they fall (none in the
+  Chadarnook battle, as in the Japanese SNES version, which already had it).
+- Still different from Advance: the small Row/Defend tabs above the command
+  window.
+- Tested: four battles (3, 2+1, 1+1+1 and 2 monsters), a count going from
+  3 to 2 to none, regression set, release build.
+
 ## Missing
 | Area | What is left |
 |---|---|
