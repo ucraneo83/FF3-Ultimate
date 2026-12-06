@@ -98,6 +98,10 @@ looked spaced out.
   leave that cell free; the count changing redraws the names
   (`UpdateMonsterNames` compares names and counts). Tests `build/p8/mc1.sh`,
   `mc2.sh`.
+- The def. window's "Def." is drawn as Advance's "Defend" through the
+  full-name table (`RAW_LONG_PAIRS` in `tools/gba_text_import.py`): it fits
+  the same 4 cells proportionally (`build/p8/rd1.sh`; Advance capture
+  `grd.sh`).
 
 ## How battle menu text works now
 - Strings go through `LoadMenuText` (raw text by `MENU_TEXT` id) and

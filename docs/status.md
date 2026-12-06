@@ -372,8 +372,9 @@ Branch `advance`. `main` stays vanilla.
   name ("Desert Hare 3", "Land Grillon 2"), in the window's last column,
   only for two or more, and the number goes down as they fall (none in the
   Chadarnook battle, as in the Japanese SNES version, which already had it).
-- Still different from Advance: the small Row/Defend tabs above the command
-  window.
+- Row/Defend: the same small windows as Advance (Left: Row over the top
+  left of the command window, Right: over its top right); the right one now
+  says "Defend" as in Advance (was "Def."), in the same window.
 - Tested: four battles (3, 2+1, 1+1+1 and 2 monsters), a count going from
   3 to 2 to none, regression set, release build.
 

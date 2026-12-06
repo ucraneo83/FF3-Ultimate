@@ -693,6 +693,10 @@ LONG_BUCKETS = 64
 # names of the FF6 Advance additions (assets/text_ex) shortened for the SNES field
 # by hand: (short, GBA name)
 EX_LONG_NAMES = {"genju_name": [("Leviathn", "Leviathan"), ("Gilgamsh", "Gilgamesh")]}
+# battle menu labels kept short in the SNES text, full in the GBA's wording
+# (btlgfx/menu_data.asm; SNES menu codes): the def. window says "Defend"
+RAW_LONG_PAIRS = [(bytes([0x83, 0x9e, 0x9f, 0xc5]),                      # Def.
+                   bytes([0x83, 0x9e, 0x9f, 0x9e, 0xa7, 0x9d]))]         # Defend
 
 
 def vwf_fingerprint(code):
@@ -734,6 +738,8 @@ def write_long_names():
         if sc in entries and entries[sc] != fc:
             entries[sc] = None           # the same short name for two names: keep it short
             continue
+        entries.setdefault(sc, fc)
+    for sc, fc in RAW_LONG_PAIRS:
         entries.setdefault(sc, fc)
     buckets = [[] for _ in range(LONG_BUCKETS)]
     for sc, fc in entries.items():
