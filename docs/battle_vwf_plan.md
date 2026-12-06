@@ -70,6 +70,25 @@ looked spaced out.
   Colosseum battle (`BTL=023F`, `b3e.sh`) and Condemned (`b3f.sh`, same as
   the Dec 2 ROM): all fine. B3 done.
 
+## B4 (full GBA names) as built
+- A letter piece that is a name shortened for the SNES fields is drawn with
+  the full GBA name (`BtlVwfLong`) when the full name fits in the piece's
+  cells and the blank cells after it (same row, same colour, up to the next
+  text or symbol), a pixel to spare, as the field menus do (`VwfLongName`).
+- Same table as the field menus (`VwfLong`, `long_names.bin`, now `.global`
+  in `menu_main.asm`): fingerprint and compare with the space inside names
+  as `$ff`. Item and magic names keep their icon in its 8x8 cell before the
+  piece; the table's names include the icon, so it joins the comparison and
+  is left out of the drawing and the width (piece +10: the full name, bit 15
+  = icon first).
+- Checked (`build/p8/gn1.sh`-`gn3.sh`): item list (Thief's Knife,
+  Kiku-ichimonji, Fuma Shuriken, Lightning Scroll, Miracle Shoes, Behemoth
+  Suit), magic list (Blizzard, Thunder, Blizzara), rage list in two columns
+  (Imperial Soldier, Magna Roader, Lesser Lopros, Holy Dragon, Brachiosaur,
+  Tyrannosaur), monster window (Great Behemoth, Great Malboro, Silver Lobo,
+  Land Grillon), equip window (Paladin's Shield); part 2 lists again,
+  regression set, release build.
+
 ## How battle menu text works now
 - Strings go through `LoadMenuText` (raw text by `MENU_TEXT` id) and
   `DrawMenuText`, which writes one tilemap entry per letter: the letter's code
@@ -108,4 +127,4 @@ looked spaced out.
 - Text colour is in the tilemap flags; the pool tiles are colour-free, so this
   stays as now.
 - Long GBA names are shortened for battle fields (`gba_short_names.py`);
-  proportional text could fit more, which is a later choice.
+  the full name is drawn where it fits (B4).

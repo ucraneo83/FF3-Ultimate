@@ -354,6 +354,16 @@ Branch `advance`. `main` stays vanilla.
 - The ending's other text uses the 8x8 font, already Advance's.
 - So every font in the game is now Advance's.
 
+## Full GBA names in battle (2026-12-06)
+- Battle menus now show the full GBA name wherever it fits, as the field
+  menus do: items (Thief's Knife, Lightning Scroll, Miracle Shoes, Behemoth
+  Suit), spells (Blizzard, Thunder), rages (Magna Roader, Brachiosaur),
+  monster names (Great Behemoth, Silver Lobo, Land Grillon), equipment
+  (Paladin's Shield). Where the full name doesn't fit, the short one stays.
+- Not changed: the attack names shown at the top of the screen (large font).
+- Tested: item, magic, rage and equip lists, three battles' monster windows,
+  the earlier list checks, regression set, release build.
+
 ## Missing
 | Area | What is left |
 |---|---|

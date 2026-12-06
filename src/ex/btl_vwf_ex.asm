@@ -36,6 +36,11 @@
 ; before it was sent drops its pending tiles.
 ; Glyphs: assets/data/vwf/menu_font.bin (tools/gba_menu_font.py, from the
 ; user's GBA ROM, untracked).
+; Names shortened for the SNES fields are drawn in full where the full GBA
+; name fits in the piece's cells and the blank cells after it (BtlVwfLong; the
+; field menus' table VwfLong, menu/vwf.asm).
+
+.global VwfLong: far
 
 .a8
 .i16
@@ -48,6 +53,7 @@ BV_REC          = $8e00                 ; letters since the last flush, 6 bytes 
                                         ; cell, letter, previous letter, flags
 BV_REC_MAX      = 40
 BV_PIECE        = $9c00                 ; pieces, 12 bytes each: first record,
+                                        ; (+10: full name, BV_SRC)
                                         ; characters, tiles (0 = done), fingerprint,
                                         ; pen start (pixels from the first cell)
 BV_PIECE_MAX    = 24
@@ -97,6 +103,12 @@ BV_RECM         = $8f00                 ; main thread letters (as BV_REC), joine
 BV_RECMN        = $9f78                 ; to BV_REC by its flush; * 6
 BV_OWNNMI       = $9f70                 ; this flush holds zNMIState
 BV_LINK         = $9f80                 ; per tile (byte): next tile of its run
+BV_SRC          = $9f7a                 ; full name: its VwfLong offset, or 0
+BV_LE           = $9f7c                 ; VwfLong entry
+BV_LFP          = $9f7e                 ; fingerprint for VwfLong
+BV_ROOM         = $9f6e                 ; cells free for a full name
+BV_ICON         = $9da0                 ; 1: an icon before the name
+BV_FI           = $9da2                 ; first record of the short name
 BV_NMISTATE     = $7e0046               ; btlgfx zNMIState (0: main thread)
 BV_LEND         = $9f72                 ; list window open: hidden texts lend tiles
 BV_PASS         = $9f74                 ; alloc pass 2: lent tiles too
@@ -619,8 +631,12 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         jmp     @Next
 :
         stz     BV_X0
+        stz     BV_SRC
         lda     BV_DIG
-        beq     @Fit
+        bne     :+
+        jsr     BtlVwfLong              ; a shortened name: the full one?
+        bra     @Fit
+:
         lda     #9                      ; x0 = 8 * (c - 1) + (9 - w) / 2 - (pen - w)
         sec
         sbc     BV_LW
@@ -672,6 +688,8 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         sta     BV_PIECE+6,y
         lda     BV_X0
         sta     BV_PIECE+8,y
+        lda     BV_SRC
+        sta     BV_PIECE+10,y
         tya
         clc
         adc     #BV_PSIZE
@@ -697,6 +715,8 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         sta     BV_N
         lda     BV_PIECE+6,x
         sta     BV_F
+        lda     BV_PIECE+10,x
+        sta     BV_SRC
         lda     BV_PIECE+8,x
         sta     BV_X0
         lsr
@@ -1152,10 +1172,30 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         lda     BV_C
         sta     BV_CNT
         ldx     BV_I
-@Char:  phx
-        lda     BV_REC+2,x
+        lda     BV_SRC                  ; full name: its characters
+        beq     @Char
+        and     #$7fff
+        tax
+        lda     f:VwfLong,x
         and     #$00ff
-        jsr     BtlVwfGlyph
+        sta     BV_CNT
+        inx
+        inx
+        lda     BV_SRC                  ; without the icon
+        bpl     @Char
+        inx
+        dec     BV_CNT
+@Char:  phx
+        lda     BV_SRC
+        beq     :+
+        lda     f:VwfLong,x
+        bra     :++
+:       lda     BV_REC+2,x
+:       and     #$00ff
+        cmp     #$0080
+        bcs     :+
+        lda     #$00ff
+:       jsr     BtlVwfGlyph
         sta     BV_GO
         tax
         lda     f:BtlVwfFont,x
@@ -1231,13 +1271,194 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         adc     BV_W
         sta     BV_PEN
         plx
+        lda     BV_SRC
+        beq     :+
+        inx
+        bra     :++
+:       txa
+        clc
+        adc     #6
+        tax
+:       dec     BV_CNT
+        beq     :+
+        jmp     @Char
+:       rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ a shortened name: the full one? ]
+
+; letter piece BV_I (BV_C characters, BV_LAST its last letter); if it is a
+; name shortened for the SNES fields and the full GBA name fits in its cells
+; and the blank cells after it: BV_SRC = the full name (VwfLong offset of its
+; length; bit 15: its first character is the item/magic icon, which stays in
+; its own 8x8 cell before the piece), BV_LPEN = its width, BV_C = the cells,
+; BV_LF changed (other tiles)
+
+        .a16
+.proc BtlVwfLong
+        stz     BV_ICON                 ; the icon before it ($d8-$ea): the
+        ldx     BV_I                    ; table's names include it
+        stx     BV_FI
+        cpx     #6
+        bcc     @NoIc
+        txa
+        sec
+        sbc     #6
+        tay
+        lda     BV_REC,y
+        inc
+        inc
+        cmp     BV_REC,x
+        bne     @NoIc
+        lda     BV_REC+4,y
+        eor     BV_REC+4,x
+        and     #$00ff
+        bne     @NoIc
+        lda     BV_REC+2,y
+        and     #$00ff
+        cmp     #$00d8
+        bcc     @NoIc
+        cmp     #$00eb
+        bcs     @NoIc
+        sty     BV_FI
+        inc     BV_ICON
+@NoIc:  stz     BV_LFP                  ; fingerprint as VwfString (field),
+        ldx     BV_FI                   ; the space inside names as $ff
+        lda     BV_C
+        clc
+        adc     BV_ICON
+        sta     BV_CTR
+@Fp:    jsr     @Code
+        sta     BV_TMP
+        lda     BV_LFP
+        asl
+        adc     BV_TMP
+        sta     BV_LFP
         txa
         clc
         adc     #6
         tax
-        dec     BV_CNT
+        dec     BV_CTR
+        bne     @Fp
+        lda     BV_LFP
+        and     #$003f
+        asl
+        tax
+        lda     f:VwfLong,x             ; first entry of the bucket
+        bra     @Entry
+@Next:  ldx     BV_LE
+        lda     f:VwfLong,x             ; next entry
+@Entry: bne     :+
+        rts
+:       sta     BV_LE
+        tax
+        lda     f:VwfLong+2,x           ; fingerprint
+        cmp     BV_LFP
+        bne     @Next
+        lda     f:VwfLong+4,x           ; short length
+        and     #$00ff
+        sec
+        sbc     BV_ICON
+        cmp     BV_C
+        bne     @Next
+        clc
+        adc     BV_ICON
+        sta     BV_CTR
+        ldy     BV_FI
+@Cmp:   phx
+        tyx
+        jsr     @Code
+        plx
+        sta     BV_TMP
+        lda     f:VwfLong+5,x
+        and     #$00ff
+        cmp     BV_TMP
+        bne     @Next
+        inx
+        tya
+        clc
+        adc     #6
+        tay
+        dec     BV_CTR
+        bne     @Cmp
+        txa                             ; the full name's length
+        clc
+        adc     #5
+        sta     BV_TMP2
+        lda     BV_C                    ; room: blank cells after the piece
+        sta     BV_ROOM
+        ldx     BV_LAST
+@Room:  txa
+        clc
+        adc     #6
+        cmp     BV_RECN
+        bcs     @Fit
+        tay
+        lda     BV_REC,x                ; next cell, same flags
+        inc
+        inc
+        cmp     BV_REC,y
+        bne     @Fit
+        lda     BV_REC+4,x
+        eor     BV_REC+4,y
+        and     #$00ff
+        bne     @Fit
+        tyx
+        jsr     BtlVwfClass
+        cmp     #1
+        bne     @Fit
+        inc     BV_ROOM
+        bra     @Room
+@Fit:   lda     BV_ROOM
+        asl
+        asl
+        asl
+        dec                             ; a pixel apart
+        sta     BV_TMP
+        ldx     BV_TMP2
+        lda     BV_ICON                 ; the icon's width is not the piece's
+        beq     @W
+        lda     f:VwfLong+2,x
+        and     #$00ff
+        jsr     BtlVwfGlyph
+        tax
+        lda     f:BtlVwfFont,x
+        and     #$00ff
+        bne     :+
+        lda     #8
+:       sta     BV_CTR
+        ldx     BV_TMP2
+        lda     f:VwfLong+1,x           ; full width
+        and     #$00ff
+        sec
+        sbc     BV_CTR
+        bra     @W2
+@W:     lda     f:VwfLong+1,x           ; full width
+        and     #$00ff
+@W2:    cmp     BV_TMP
         beq     :+
-        jmp     @Char
+        bcs     @No
+:       sta     BV_LPEN
+        txa
+        ldy     BV_ICON
+        beq     :+
+        ora     #$8000
+:       sta     BV_SRC
+        lda     BV_ROOM
+        sta     BV_C
+        lda     BV_LF
+        eor     #$2a55
+        sta     BV_LF
+@No:    rts
+
+; record x's letter, the space inside names as $ff
+@Code:  lda     BV_REC+2,x
+        and     #$00ff
+        cmp     #$00fe
+        bne     :+
+        lda     #$00ff
 :       rts
 .endproc
 
