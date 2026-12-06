@@ -108,6 +108,8 @@ BV_DEFER_MAX    = 40                    ; while a list borrowed tiles
 BV_DEFN         = $9f76                 ; deferred records * 6
 BV_LEND_LO      = $5855                 ; cells of the texts a list window hides:
 BV_LEND_HI      = $5ca5                 ; commands, monster names, names, hp
+BV_MP_LO        = $5ca5                 ; cells of the mp texts (w7e5ca5, 4 x 28),
+BV_MP_HI        = $5d15                 ; sent to bg1 as fixed tiles: not drawn
 
 BV_TILES        = 128                   ; codes 1-127
 BV_VRAM         = $5800                 ; bg3 tile $100
@@ -133,7 +135,16 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         pha
         rep     #$20
         .a16
-        lda     f:BV_NMISTATE           ; main thread: its own records
+        tya                             ; mp texts stay 8x8: the nmi copies
+        clc                             ; them to bg1 (font code + $54)
+        adc     z:$4c
+        cmp     #BV_MP_LO
+        bcc     @Rec
+        cmp     #BV_MP_HI
+        bcs     @Rec
+        lda     #0                      ; callers expect b = 0
+        bra     @Skip
+@Rec:   lda     f:BV_NMISTATE           ; main thread: its own records
         and     #$00ff
         bne     :+
         lda     f:$7f0000+BV_RECMN
@@ -195,7 +206,10 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 .proc BtlVwfListLetter_ext
         .a8
         .i16
-        phx
+        cmp     #$80                    ; codes $00-$7f (kana left in some
+        bcs     :+                      ; texts, blank in the English font)
+        lda     #$ff                    ; are pool tiles here: a blank
+:       phx
         rep     #$20
         .a16
         pha                             ; flags, letter

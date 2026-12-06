@@ -1,8 +1,8 @@
 # Battle menus in the GBA font, drawn proportionally: plan (2026-12-05)
 
 Goal (user): no SNES font survives; battle menus drawn proportionally like the
-field menus (`src/menu/vwf.asm`). Status: B1 committed (2822965), B2 built,
-B3 to do. Before B1 the battle menus showed the GBA menu font's letters,
+field menus (`src/menu/vwf.asm`). Status: B1 committed (2822965), B2 committed (ea25806),
+B3 under way. Before B1 the battle menus showed the GBA menu font's letters,
 each centered in an 8x8 cell (`assets/data/vwf/small_font.bin`), so words
 looked spaced out.
 
@@ -56,6 +56,17 @@ looked spaced out.
 - Checked: items (scrolling down and back), magic, lore, rage, dance, magitek,
   throw, equip (hand swap and back), close and reopen; commands, names and HP
   come back right after each list.
+
+## B3 (checks) so far
+- Not drawn proportionally: the mp texts (`w7e5ca5`, cells $5ca5-$5d14). The
+  nmi copies them to bg1 as font code + $54 (`interrupt.asm` @0525), so pool
+  codes there showed blocks in the current/max mp box.
+- List letters $00-$7f are drawn as the blank $ff: some texts keep kana that
+  the English font draws blank (the summon window's "MP": $2c, $2f), and
+  those codes are pool tiles.
+- Checked: tools list, tools in the item list, Bushido gauge, esper window
+  (harness `build/p8/b3a.sh`-`b3c.sh`, compared with the Dec 2 ROM). Left:
+  Gogo/Umaro, Colosseum, morph and condemned gauges.
 
 ## How battle menu text works now
 - Strings go through `LoadMenuText` (raw text by `MENU_TEXT` id) and

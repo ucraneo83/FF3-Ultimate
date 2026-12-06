@@ -327,6 +327,20 @@ Branch `advance`. `main` stays vanilla.
   Dark Behemoth unchanged; both monsters now match the monster they recolour;
   regression set, release build.
 
+## Battle menus drawn proportionally, part 3: checks, first fixes (2026-12-05)
+- Checked: Tools list (two columns, scrolling), tools in the Item list,
+  Bushido (gauge 1-8, grey without a katana as in the original), the esper
+  window (Up at the top of the Magic list, only when the esper is affordable,
+  as in the original).
+- Fixed: the current/max MP box showed blocks instead of numbers (every Magic
+  list since part 1): that box is copied to another background layer where
+  the proportional tiles mean nothing; its numbers stay in the fixed digits.
+- Fixed: the esper window showed "'8ic" before the MP cost (two leftover
+  Japanese characters, blank in the English font, now drawn blank).
+- Tested: same steps on the Dec 2 ROM for comparison; lists of part 2 again
+  (magic, items, equip, throw/tools/Bushido/summon); regression set, release
+  build. Left: Gogo and Umaro, the Colosseum, morph and condemned gauges.
+
 ## Missing
 | Area | What is left |
 |---|---|
