@@ -285,12 +285,24 @@ Branch `advance`. `main` stays vanilla.
   from the downloaded save (its author reordered commands and gave Edgar
   Sprint Shoes).
 
+## Battle menus drawn proportionally, part 1 (2026-12-05)
+- Battle commands, character names, HP, monster names and Row/Def are drawn
+  in the GBA menu font at its own widths, like the field menus, instead of one
+  letter per 8-pixel cell (`src/ex/btl_vwf_ex.asm`, docs/battle_vwf_plan.md).
+  Numbers are tight too but keep their right edge, so columns stay lined up.
+- Text redrawn unchanged reuses its tiles; the tiles survive battle
+  dialogues (sent again when the dialogue closes).
+- Tested: Ultros and Whelk battles (commands, names, HP after damage, Def.,
+  monster name, menus after the Whelk dialogue); regression set, release
+  build. Left: lists (items, magic, lore, rages, tools...) are still in
+  8-pixel cells (part 2), then a full check of every battle menu (part 3).
+
 ## Missing
 | Area | What is left |
 |---|---|
 | Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture on its battle background; tier parts show the tier art with the hand cursor; Config row shows slain/total), P8d done (load screen Extra: bestiary per save file), P8e done (music player under Extra, 83 songs, unlocked by a cleared save); complete (docs/bestiary_music_plan.md) |
 | Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
-| GBA fonts | Every SNES font replaced (your decision): dialogue, battle text and the 8x8 font done; left: battle menus drawn proportionally (they now show GBA letters in 8-pixel cells), the ending font |
+| GBA fonts | Every SNES font replaced (your decision): dialogue, battle text, the 8x8 font and the battle menus' commands, names, HP and monster names (drawn proportionally) done; left: battle lists drawn proportionally (they show GBA letters in 8-pixel cells), the ending font |
 | Retranslation | Done: the whole GBA script is imported at build (names, menus, dialogue, battle text, descriptions; docs/script_import_plan.md). Out of scope: the ending's staff roll and cast text |
 
 ## Known gaps in finished work

@@ -385,6 +385,9 @@ LoadMenuGfx:
         ldy     #$5800                  ; destination address = $5800
         lda     #^SmallFontGfx
         jsr     TfrVRAM
+.if LANG_EN
+        jsl     BtlVwfInit_ext          ; empty proportional text tile pool
+.endif
 
 ; menu window palette
         lda     near w7e2f34                   ; menu window graphics index
@@ -878,7 +881,13 @@ ReloadSmallFontGfx:
         ldx     #near SmallFontGfx
         ldy     #$5800
         lda     #^SmallFontGfx
+.if LANG_EN
+        jsr     WaitTfrVRAM
+        jsl     BtlVwfReload_ext        ; proportional text tiles again
+        rts
+.else
         jmp     WaitTfrVRAM
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -6891,7 +6900,12 @@ DrawMenuText:
 @66e3:  jsr     MenuTextCmd
         jsr     IncTextPtr
         bra     @66d3
+.if LANG_EN
+@66eb:  jsl     BtlVwfFlush_ext         ; letters in the GBA menu font, proportional
+        rts
+.else
 @66eb:  rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -6916,14 +6930,7 @@ IncTextPtr:
 
 DrawMenuLetter:
 DrawMenuKana:
-@66f3:  sta     (z4c),y
-        lda     #$ff
-        sta     (z4a),y
-        iny
-        lda     z4e
-        sta     (z4c),y
-        sta     (z4a),y
-        iny
+@66f3:  jsl     BtlVwfLetter_ext        ; same writes, letter recorded (ex/btl_vwf_ex.asm)
         rts
 
 .else

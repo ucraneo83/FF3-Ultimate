@@ -1,9 +1,35 @@
 # Battle menus in the GBA font, drawn proportionally: plan (2026-12-05)
 
 Goal (user): no SNES font survives; battle menus drawn proportionally like the
-field menus (`src/menu/vwf.asm`). Status: plan; nothing built yet. Today the
-battle menus show the GBA menu font's letters, each centered in an 8x8 cell
-(`assets/data/vwf/small_font.bin`), so words look spaced out.
+field menus (`src/menu/vwf.asm`). Status: B1 built (2026-12-05, not committed),
+B2 and B3 to do. Before B1 the battle menus showed the GBA menu font's letters,
+each centered in an 8x8 cell (`assets/data/vwf/small_font.bin`), so words
+looked spaced out; lists still do until B2.
+
+## B1 as built (`src/ex/btl_vwf_ex.asm`)
+- `DrawMenuKana` (every menu letter) calls `BtlVwfLetter_ext`: same writes,
+  plus a record of the cell, the letter, what the cell showed and the flags.
+- The end of `DrawMenuText` calls `BtlVwfFlush_ext`: the records are cut into
+  pieces (letters of one colour in a row with single spaces inside; or digits
+  only), each piece of two or more characters is drawn into a run of pool
+  tiles (codes $01-$7f, bg3 tiles $101-$17f) and its cells get the run's codes,
+  blanks after it. Digit pieces are right-aligned: the last digit where the 8x8
+  font draws it, so HP/MP keep their right edge.
+- Cache: a tile belongs to the cell it was drawn for; the same piece at the
+  same cell reuses its run (checked first through the code the cell showed),
+  so redraws send nothing. A tile whose cell shows another code may be taken.
+  No room: the piece stays in the 8x8 font.
+- RAM: bank $7f $9000-$9e3f (tile copy, owners, runs, records, pieces); no
+  battle code uses $7f8000-$7f9fff (checked in the code and by filling bank $7f
+  before an Ultros battle).
+- Vram: the battle nmi sends the new tiles first (`BtlVwfNmi_ext`, before the
+  tilemaps, up to 64 tiles a frame), not while a battle dialogue has the font
+  area ($7e64d5 set); `ReloadSmallFontGfx` (dialogue closed) has the whole pool
+  sent again. `LoadMenuGfx` (battle start) empties the pool.
+- Bank C1 grew 7 bytes ($2e left).
+- Checked: commands, character names, HP (and HP after damage), monster names,
+  Def., the Ultros battle (messages at the top) and the Whelk battle (its
+  dialogue overwrites the font; menus come back right after it closes).
 
 ## How battle menu text works now
 - Strings go through `LoadMenuText` (raw text by `MENU_TEXT` id) and

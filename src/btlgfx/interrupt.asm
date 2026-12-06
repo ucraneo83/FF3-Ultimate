@@ -1079,6 +1079,9 @@ BattleNMI:
         lda     #$7e
         pha
         plb
+.if LANG_EN
+        jsl     BtlVwfNmi_ext           ; proportional text tiles, before the tilemaps
+.endif
         jsr     TfrCmdWindowTiles
         jsr     TfrMenuWindowTiles
         jsr     TfrMenuTextTiles
