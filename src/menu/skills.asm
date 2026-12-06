@@ -2583,7 +2583,7 @@ _c3584b:
         jsr     GetMagicNamePtr
         longa
 .if LANG_EN
-        lda_pos BG3A, {20, 9}           ; (the icon cell on the border)
+        lda_pos BG3A, {21, 9}           ; (icon under the caster name)
 .else
         lda_pos BG3A, {3, 2}
 .endif
