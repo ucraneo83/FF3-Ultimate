@@ -126,8 +126,17 @@ for k in range(N_NEW):
     # graphics
     if gg in gfx_owner:
         owner = gfx_owner[gg]
-        gfx_expr = f"${snes_entry(owner)[0]:04x}"
+        w0, p, st = snes_entry(owner)
+        gfx_expr = f"${w0:04x}"
         gfx_note = f"sprite of monster ${owner:03x}"
+        # the SNES tiles are laid out for the owner's SNES stencil; GBA re-laid some
+        # of these sprites ($009, $117) and its recolours use the new GBA layout
+        snes_big = bool(p & 0x8000)
+        snes_stn = large[st] if snes_big else small[st]
+        if snes_stn != stn:
+            big, stn = snes_big, snes_stn
+            ntiles = sum(bin(b).count("1") for b in stn)
+            gfx_note += " (SNES layout)"
     else:
         if gg not in new_gfx:
             label = name.lower()

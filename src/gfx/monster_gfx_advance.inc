@@ -13,7 +13,7 @@ MonsterPalEx:
 .segment "monster_stencil"
 
 MonsterStencilLargeEx:
-        .incbin "assets/gfx/monster_gfx_ex/advance_large.stn"      ; 5 large stencils
+        .incbin "assets/gfx/monster_gfx_ex/advance_large.stn"      ; 4 large stencils
 
 ; ------------------------------------------------------------------------------
 
@@ -60,7 +60,7 @@ MonsterGfxExEnd:
         monster_gfx_prop_ex $132f, 16, ((MonsterPalEx - MonsterPal) >> 4) + 18, $04    ; $189 GREAT_DRAGON: sprite of monster $024, new palette
         monster_gfx_prop_ex $1177, 8, ((MonsterPalEx - MonsterPal) >> 4) + 20, $1b    ; $18a MAGIC_DRAGON: sprite of monster $021, new palette
         monster_gfx_prop_ex $215a, 16, ((MonsterPalEx - MonsterPal) >> 4) + 22, $09    ; $18b DEATH_RIDER: sprite of monster $03f, new palette
-        monster_gfx_prop_ex $0454, 8, ((MonsterPalEx - MonsterPal) >> 4) + 24, ((MonsterStencilSmallEx - MonsterStencilSmall) >> 3) + 0    ; $18c VILIA: sprite of monster $009, new palette
+        monster_gfx_prop_ex $0454, 8, ((MonsterPalEx - MonsterPal) >> 4) + 24, $08    ; $18c VILIA: sprite of monster $009 (SNES layout), new palette
         monster_gfx_prop_ex $2707, 8, ((MonsterPalEx - MonsterPal) >> 4) + 26, $07    ; $18d FLAN_PRINCESS: sprite of monster $047, new palette
         monster_gfx_prop_ex $2b03, 16, ((MonsterPalEx - MonsterPal) >> 4) + 28, $0c    ; $18e GARGANTUA: sprite of monster $053, new palette
         monster_gfx_prop_ex $2f0f, 8, ((MonsterPalEx - MonsterPal) >> 4) + 30, $4e    ; $18f MALBORO_MENACE: sprite of monster $061, new palette
@@ -70,7 +70,7 @@ MonsterGfxExEnd:
         monster_gfx_prop_ex $0a4e, 16, ((MonsterPalEx - MonsterPal) >> 4) + 38, $01    ; $193 EARTH_EATER: sprite of monster $016, new palette
         monster_gfx_prop_ex $53c6, 8, ((MonsterPalEx - MonsterPal) >> 4) + 40, $64    ; $194 NESLUG_1: sprite of monster $135, new palette
         monster_gfx_prop_ex $b4af, 8, ((MonsterPalEx - MonsterPal) >> 4) + 42, $56    ; $195 NESLUG_2: sprite of monster $100, new palette
-        monster_gfx_prop_ex $404b, 16, ((MonsterPalEx - MonsterPal) >> 4) + 44, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 0    ; $196 OMEGA_WEAPON: sprite of monster $117, new palette
+        monster_gfx_prop_ex $404b, 16, ((MonsterPalEx - MonsterPal) >> 4) + 44, $19    ; $196 OMEGA_WEAPON: sprite of monster $117 (SNES layout), new palette
         monster_gfx_prop_ex $132f, 16, $241, $04    ; $197 RED_DRAGON_2: sprite of monster $024, palette of $153
         monster_gfx_prop_ex $149f, 16, $23f, $05    ; $198 BLUE_DRAGON_2: sprite of monster $025, palette of $152
         monster_gfx_prop_ex $15a7, 16, $23b, $06    ; $199 GOLD_DRAGON_2: sprite of monster $026, palette of $150
@@ -79,10 +79,10 @@ MonsterGfxExEnd:
         monster_gfx_prop_ex $167f, 8, $239, $1e    ; $19c EARTH_DRAGON_2: sprite of monster $027, palette of $14c
         monster_gfx_prop_ex $132f, 16, $03e, $04    ; $19d HOLY_DRAGON_2: sprite of monster $024, palette of $024
         monster_gfx_prop_ex $1177, 8, $233, $1b    ; $19e ICE_DRAGON_2: sprite of monster $021, palette of $149
-        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_kaiser_dragon - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 46, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 1    ; $19f KAISER_DRAGON: new sprite, new palette
-        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_gilgamesh - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 48, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 2    ; $1a0 GILGAMESH: new sprite, new palette
-        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_gigantuar - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 50, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 3    ; $1a1 GIGANTUAR: new sprite, new palette
-        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_leviathan - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 52, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 4    ; $1a2 LEVIATHAN: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_kaiser_dragon - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 46, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 0    ; $19f KAISER_DRAGON: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_gilgamesh - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 48, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 1    ; $1a0 GILGAMESH: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_gigantuar - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 50, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 2    ; $1a1 GIGANTUAR: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_leviathan - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 52, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 3    ; $1a2 LEVIATHAN: new sprite, new palette
         monster_gfx_prop_ex $2cc3, 8, ((MonsterPalEx - MonsterPal) >> 4) + 54, $46    ; $1a3 GLUTTURN_1: sprite of monster $055, new palette
         monster_gfx_prop_ex $2cc3, 8, ((MonsterPalEx - MonsterPal) >> 4) + 56, $46    ; $1a4 GLUTTURN_2: sprite of monster $055, new palette
         monster_gfx_prop_ex $2cc3, 8, ((MonsterPalEx - MonsterPal) >> 4) + 58, $46    ; $1a5 GLUTTURN_3: sprite of monster $055, new palette

@@ -317,6 +317,16 @@ Branch `advance`. `main` stays vanilla.
   right-aligned numbers, two-column statuses). Found: Omega Weapon's picture
   is broken (sprite pieces out of place, black blocks); next fix.
 
+## Omega Weapon's picture (2026-12-05)
+- Omega Weapon is a recolour of an original monster's sprite. Advance redrew
+  that sprite with its pieces placed differently; the port took the original
+  sprite with Advance's placement, so the pieces landed in the wrong places.
+  Now a recoloured original sprite keeps its original placement.
+- Same fault, same fix: Vilia (a recolour of an early-game monster).
+- Tested: bestiary pages of Omega Weapon (picture whole), Kaiser Dragon and
+  Dark Behemoth unchanged; both monsters now match the monster they recolour;
+  regression set, release build.
+
 ## Missing
 | Area | What is left |
 |---|---|
