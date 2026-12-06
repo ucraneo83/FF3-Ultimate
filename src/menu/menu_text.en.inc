@@ -101,7 +101,9 @@ MENU_TEXT_INC = 1
 .define CHAR_CLASS_16                   {"{0}"}  ; fit 7
 .define CHAR_CLASS_17                   {"{0}"}  ; fit 7
 
-.define MAIN_MENU_ORDER                 BG3B, {25, 3}, {"Order{0}"}
+; ff6 advance: row 1, not 3: the main menu bg3 scroll hdma (main_gba.asm) moves the
+; top 31 scanlines 13 px down; centered in its window
+.define MAIN_MENU_ORDER                 BG3B, {26, 1}, {"Order{0}"}
 
 ; ------------------------------------------------------------------------------
 

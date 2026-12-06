@@ -434,6 +434,13 @@ WorldMain:
         sta     $1f68
         jsr     PopMode7Vars
         jsl     OpenMenu_ext
+; ff6 advance: the menu's text buffers (vwf, status, equip, config) live in bank $7f,
+; where the world map keeps its tilemap, so reload the tilemap from rom (clear the
+; "keep tilemap" flag set when the menu opened; ModifyMap redoes the story changes)
+        shorta
+        lda     f:$0011f6
+        and     #$fb
+        sta     f:$0011f6
         jmp     ReloadMap
 
 ; enter airship

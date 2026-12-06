@@ -383,6 +383,26 @@ def dlg_convert(text, where):
     out = out.replace("...", "_")
     out = re.sub(r" +(\{n\}|\{page\})", r"\1", out)
     out = dlg_center(out, where) if centered else out.replace("{center}", "")
+    # a line indented with spaces for the GBA's wider window: drop leading spaces until it
+    # fits the SNES window (else the engine wraps it, leaving a line of spaces)
+    def fit_indent(m):
+        seg = m.group(0)
+        # (room for the space added before a pause below)
+        while seg.startswith(" ") and "{choice}" not in seg and dlg_lines(
+                re.sub(r"([^ }])(\{wait:\d+\})", r"\1 \2", seg)) > 1:
+            seg = seg[1:]
+        return seg
+    out = re.sub(r"(?:(?<=\{n\})|(?<=\{page\})|^) +[^{]*(?:\{(?!n\}|page\})[^}]*\}[^{]*)*", fit_indent, out)
+    # a pause right after a letter: the SNES engine copies a letter's tile to vram only
+    # when the next one is drawn, so the last letters before the pause stay hidden (as
+    # "ar" of "in your ear{wait:22}"); the SNES script always has a space there
+    # (not on a page where the space would push a line past the window)
+    pages = []
+    tabs = lambda s: re.sub(r"\{tab:(\d+)\}", lambda m: " " * int(m.group(1)), s)
+    for page in out.split("{page}"):
+        spaced = re.sub(r"([^ }]|\{note\})(\{wait:\d+\})", r"\1 \2", page)
+        pages.append(spaced if dlg_lines(tabs(spaced)) == dlg_lines(tabs(page)) else page)
+    out = "{page}".join(pages)
     # a timed pause that ends a page or the text continues by itself on the GBA; the
     # SNES engine needs {key} (key timer of 1 frame) after it, as in the SNES script
     # (a bare {wait:n} there waits for the player: cutscene lines would stall)
@@ -393,30 +413,75 @@ class DlgTooLong(Exception):
     pass
 
 
+def timed_cuts(lines):
+    """Page cuts for timed text: pages of at most 4 lines, each cut after a line that ends
+    in a {wait} (optionally {key}); the latest such cuts, so closing choices stay together.
+    None if there is no such split."""
+    n = len(lines)
+    timed = [bool(re.search(r"\{wait:\d+\}(\{key\})?$", ln)) for ln in lines]
+    best = {0: [0]}                      # best[i]: cuts for lines[:i] (i is a cut point)
+    for i in range(1, n + 1):
+        if i < n and not timed[i - 1]:
+            continue
+        cand = [j for j in range(max(0, i - 4), i) if j in best]
+        if cand:
+            j = min(cand, key=lambda j: (len(best[j]), -j))   # fewest pages, latest cut
+            best[i] = best[j] + [i]
+    return best.get(n) if n > 4 else None
+
+
 def dlg_center(text, where):
     """Centered GBA text (prologue, opera): lines wider than the SNES window are
     re-wrapped per page, each line is centered with a {tab:n}. More than 4 lines on a
     page raises DlgTooLong (the caller keeps the SNES entry)."""
     width = DLG_LINE - 8
+
+    def centered(p):
+        body = re.sub(r"(\{(?:wait|key)[^}]*\})+$", "", p)
+        pad = (DLG_LINE - line_width(body)) // 2 // SPACE_WIDTH
+        return ("{tab:%d}" % pad if pad > 0 else "") + p
+
     pages = []
     for page in text.split("{page}"):
-        out = []
+        out, raw = [], []
         for ln in page.split("{n}"):
             if "{center}" not in ln:
                 out.append(ln)               # e.g. choices: left as they are
+                raw = None
                 continue
             ln = ln.replace("{center}", "").strip()
+            if raw is not None:
+                raw.append(ln)
             pieces = [ln] if line_width(ln) <= width else split_balanced(ln, width)
-            for p in pieces:
-                body = re.sub(r"(\{(?:wait|key)[^}]*\})+$", "", p)
-                pad = (DLG_LINE - line_width(body)) // 2 // SPACE_WIDTH
-                out.append(("{tab:%d}" % pad if pad > 0 else "") + p)
+            out.extend(centered(p) for p in pieces)
+        # the GBA breaks its centered lines short (opera, prologue): a page of more than 4
+        # SNES lines is re-wrapped as one text, which usually fits 4 balanced lines; an
+        # extra page would wait for a key in the middle of a scene timed to the music
+        if len(out) > 4 and raw:
+            pieces = split_balanced(" ".join(raw), width)
+            if len(pieces) <= 4:
+                out = [centered(p) for p in pieces]
         if len(out) > 4 and "{wait:255}" in page:
             raise DlgTooLong(where)  # auto-advancing prologue screen: one page only
-        # more than 4 lines: continue on another page (the player presses a key); the
-        # pages are cut from the end so closing choices stay on one page
-        first = len(out) % 4 or 4
-        cuts = [0] + list(range(first, len(out), 4)) + [len(out)]
+        cuts = timed_cuts(out) if "{wait:" in page else None
+        if cuts:
+            # timed text (opera arias): cut only after a line that ends in a {wait}, and
+            # end it with {key} as the SNES script does ({wait}{key}{page} turns the page
+            # by itself; a bare {page} waits for a button and stalls the scene)
+            for c in cuts[1:-1]:
+                if not out[c - 1].endswith("{key}"):
+                    out[c - 1] += "{key}"
+        else:
+            # more than 4 lines: continue on another page (the player presses a key); the
+            # pages are cut from the end so closing choices stay on one page
+            first = len(out) % 4 or 4
+            cuts = [0] + list(range(first, len(out), 4)) + [len(out)]
+            waits = re.findall(r"\{wait:\d+\}", page)
+            if waits:
+                # timed text without a {wait} to cut at: the cut gets the page's closing
+                # wait, so it turns by itself like the rest of the scene
+                for c in cuts[1:-1]:
+                    out[c - 1] += waits[-1] + "{key}"
         pages.extend("{n}".join(out[a:b]) for a, b in zip(cuts, cuts[1:]))
     return "{page}".join(pages)
 
