@@ -1836,6 +1836,221 @@ BV_MON_COUNT    = $7e2015               ; monsters left per name (word each)
 
 ; ------------------------------------------------------------------------------
 
+; [ attack name window: the full GBA name (btlgfx/menu.asm large names) ]
+
+; The window at the top of the screen draws attack, esper, spell and item
+; names in the large font from their tables (shortened for the SNES fields).
+; These copy the name to BTL_BIG_NAME, the full GBA name if the field menus'
+; table has one (VwfLong), and the drawing loop reads it from there.
+; In: x = the name's offset in its table (spells and items: of the icon byte)
+; Out: x = 0, w7e616d = $ff (the loop ends at the $ff after the name)
+
+        .include "src/text/attack_name.inc"
+        .include "src/text/genju_name.inc"
+        .include "src/text/magic_name.inc"
+        .include "src/text/item_name.inc"
+
+BB_KEY          = $9da4                 ; bank $7f: the name as stored (16)
+BB_L            = $9ddc                 ; its length
+BB_S            = $9dde                 ; first character of the key
+BB_E            = $9de0                 ; after its last
+BB_FP           = $9de2
+BB_ICON         = $9de4                 ; 1: the table has an icon byte
+BB_T            = $9de6
+BB_OUT          = .loword(BTL_BIG_NAME)
+
+.macro bb_entry table, size, icon
+        php
+        phb
+        pea     $7f7f
+        plb
+        plb
+        sep     #$20
+        .a8
+        ldy     #0
+:       lda     f:table,x
+        sta     BB_KEY,y
+        inx
+        iny
+        cpy     #size
+        bne     :-
+        rep     #$20
+        .a16
+        lda     #size
+        sta     BB_L
+        lda     #icon
+        sta     BB_ICON
+        jmp     BtlBigName
+.endmac
+
+.proc BtlBigAtk_ext
+        .i16
+        bb_entry AttackName, ATTACK_NAME::ITEM_SIZE, 0
+.endproc
+
+.proc BtlBigGenju_ext
+        .i16
+        bb_entry GenjuName, GENJU_NAME::ITEM_SIZE, 0
+.endproc
+
+.proc BtlBigMagic_ext
+        .i16
+        bb_entry MagicName, MAGIC_NAME::ITEM_SIZE, 1
+.endproc
+
+.proc BtlBigItem_ext
+        .i16
+        bb_entry ItemName, ITEM_NAME::ITEM_SIZE, 1
+.endproc
+
+; a16, i16, db = $7f; BB_KEY, BB_L, BB_ICON set; php, phb on the stack
+
+        .a16
+        .i16
+.proc BtlBigName
+        ldx     BB_ICON                 ; the short name as drawn: from after
+        ldy     #0                      ; the icon to the first $ff
+@Copy:  cpx     BB_L
+        bcs     @CEnd
+        lda     BB_KEY,x
+        and     #$00ff
+        cmp     #$00ff
+        beq     @CEnd
+        sep     #$20
+        .a8
+        sta     BB_OUT,y
+        rep     #$20
+        .a16
+        inx
+        iny
+        bra     @Copy
+@CEnd:  lda     #$00ff
+        sep     #$20
+        .a8
+        sta     BB_OUT,y
+        rep     #$20
+        .a16
+        ldx     #0                      ; key: the space inside names as $ff,
+@Map:   lda     BB_KEY,x                ; without the blanks around it
+        and     #$00ff
+        cmp     #$00fe
+        bne     :+
+        sep     #$20
+        .a8
+        lda     #$ff
+        sta     BB_KEY,x
+        rep     #$20
+        .a16
+:       inx
+        cpx     BB_L
+        bne     @Map
+        ldx     #0
+@Lead:  cpx     BB_L
+        bcs     @No
+        lda     BB_KEY,x
+        and     #$00ff
+        cmp     #$00ff
+        bne     :+
+        inx
+        bra     @Lead
+:       stx     BB_S
+        ldx     BB_L
+@Trail: lda     BB_KEY-1,x
+        and     #$00ff
+        cmp     #$00ff
+        bne     :+
+        dex
+        bra     @Trail
+:       stx     BB_E
+        stz     BB_FP                   ; fingerprint as VwfString (field)
+        ldx     BB_S
+@Fp:    lda     BB_KEY,x
+        and     #$00ff
+        sta     BB_T
+        lda     BB_FP
+        asl
+        adc     BB_T
+        sta     BB_FP
+        inx
+        cpx     BB_E
+        bne     @Fp
+        and     #$003f
+        asl
+        tax
+        lda     f:VwfLong,x             ; first entry of the bucket
+        bra     @Entry
+@No:    ldx     #0
+        sep     #$20
+        .a8
+        lda     #$ff
+        sta     f:$7e616d               ; loop counter: up to the $ff
+        rep     #$20
+        .a16
+        plb
+        plp
+        rtl
+@Next:  ldx     BB_T
+        lda     f:VwfLong,x             ; next entry
+@Entry: beq     @No
+        sta     BB_T
+        tax
+        lda     f:VwfLong+2,x           ; fingerprint
+        cmp     BB_FP
+        bne     @Next
+        lda     BB_E
+        sec
+        sbc     BB_S
+        sta     BB_L                    ; (the key's length from here on)
+        lda     f:VwfLong+4,x           ; short length
+        and     #$00ff
+        cmp     BB_L
+        bne     @Next
+        ldy     BB_S
+@Cmp:   lda     f:VwfLong+5,x
+        eor     BB_KEY,y
+        and     #$00ff
+        bne     @Next
+        inx
+        iny
+        cpy     BB_E
+        bne     @Cmp
+        lda     f:VwfLong+5,x           ; full length
+        and     #$00ff
+        sta     BB_L
+        inx                             ; x + 7: the full name
+        inx
+        lda     BB_ICON                 ; the icon was part of the key:
+        beq     :+                      ; not drawn
+        lda     BB_S
+        bne     :+
+        inx
+        dec     BB_L
+:       ldy     #0
+@Full:  lda     f:VwfLong+5,x
+        and     #$00ff
+        cmp     #$00ff                  ; the space inside names
+        bne     :+
+        lda     #$00fe
+:       sep     #$20
+        .a8
+        sta     BB_OUT,y
+        rep     #$20
+        .a16
+        inx
+        iny
+        cpy     BB_L
+        bne     @Full
+        lda     #$00ff
+        sep     #$20
+        .a8
+        sta     BB_OUT,y
+        rep     #$20
+        .a16
+        jmp     @No
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; GBA menu font for the SNES menu codes $80-$ff: width, then the 8x8 2bpp tile
 ; (tools/gba_menu_font.py, from the user's GBA ROM; untracked)
 BtlVwfFont:

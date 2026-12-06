@@ -102,6 +102,16 @@ looked spaced out.
   full-name table (`RAW_LONG_PAIRS` in `tools/gba_text_import.py`): it fits
   the same 4 cells proportionally (`build/p8/rd1.sh`; Advance capture
   `grd.sh`).
+- The attack name window (large font, `btlgfx/menu.asm`: attack, esper,
+  spell and item names, also dialog text command `$0e`) reads the name from
+  `BTL_BIG_NAME` ($7f9db4): `BtlBigAtk_ext` / `BtlBigGenju_ext` /
+  `BtlBigMagic_ext` / `BtlBigItem_ext` (`ex/btl_vwf_ex.asm`) copy the name
+  there, replaced by the full name when `VwfLong` has one (same key and
+  fingerprint as the field menus; the icon is part of the key, not drawn).
+  The window fits "Lightning Scroll" (16 letters) with room to spare; the
+  longest full names are 17. Tests `build/p8/bn1.sh` (spell), `bn4.sh`
+  (tool), `bn5.sh` (dance), `bn6.sh` (blitz), `bn7.sh` (summon), `bn8.sh`
+  (throw).
 
 ## How battle menu text works now
 - Strings go through `LoadMenuText` (raw text by `MENU_TEXT` id) and

@@ -360,7 +360,8 @@ Branch `advance`. `main` stays vanilla.
   Suit), spells (Blizzard, Thunder), rages (Magna Roader, Brachiosaur),
   monster names (Great Behemoth, Silver Lobo, Land Grillon), equipment
   (Paladin's Shield). Where the full name doesn't fit, the short one stays.
-- Not changed: the attack names shown at the top of the screen (large font).
+- The attack names shown at the top of the screen (large font) now use the
+  full GBA name too (see the next section).
 - Tested: item, magic, rage and equip lists, three battles' monster windows,
   the earlier list checks, regression set, release build.
 
@@ -377,6 +378,15 @@ Branch `advance`. `main` stays vanilla.
   says "Defend" as in Advance (was "Def."), in the same window.
 - Tested: four battles (3, 2+1, 1+1+1 and 2 monsters), a count going from
   3 to 2 to none, regression set, release build.
+
+## Full names in the attack window (2026-12-06)
+- The window at the top of the battle screen that names the attack, spell,
+  item or esper now shows the full GBA name ("Thundara" was "Thdara",
+  "Auto Crossbow" was "AutoCrossbow", "Raging Fist" was "RagingFist").
+  Names that were never shortened are unchanged ("Cockatrice", "Cat Rain").
+- Tested: a spell, a tool, a blitz, a throw ("Lightning Scroll", the
+  longest tested), a dance step and a summon in battle,
+  regression set, release build.
 
 ## Missing
 | Area | What is left |

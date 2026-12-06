@@ -5695,7 +5695,12 @@ _c15fb8:
         lda     f:hRDMPYL
         tax
         shorta0
+.if LANG_EN
+        jsl     BtlBigAtk_ext           ; ff6 advance: the full GBA name
+@5fdd:  lda     f:BTL_BIG_NAME,x
+.else
 @5fdd:  lda     f:AttackName,x
+.endif
         cmp     #$ff
         beq     @5fee
         jsr     DrawLargeTextLetter
@@ -5718,7 +5723,12 @@ _c15fb8:
         lda     f:hRDMPYL
         tax
         shorta0
+.if LANG_EN
+        jsl     BtlBigGenju_ext         ; ff6 advance: the full GBA name
+@6007:  lda     f:BTL_BIG_NAME,x
+.else
 @6007:  lda     f:GenjuName,x
+.endif
         cmp     #$ff
         beq     @6018
         jsr     DrawLargeTextLetter
@@ -5739,7 +5749,12 @@ DrawLargeMagicName:
         tax
         shorta0
         dec     near w7e616d       ; skip symbol byte
+.if LANG_EN
+        jsl     BtlBigMagic_ext         ; ff6 advance: the full GBA name
+@6031:  lda     f:BTL_BIG_NAME,x
+.else
 @6031:  lda     f:MagicName+1,x   ; spell name (skips symbol byte)
+.endif
         cmp     #$ff
         beq     @6042
         jsr     DrawLargeTextLetter
@@ -5772,7 +5787,12 @@ _c16048:
         shorta0
         jsl     AddListItemHiX_ext      ; ff6 advance: + 256 * 13 for items $100+
         dec     near w7e616d
+.if LANG_EN
+        jsl     BtlBigItem_ext          ; ff6 advance: the full GBA name
+@6069:  lda     f:BTL_BIG_NAME,x
+.else
 @6069:  lda     f:ItemName+1,x   ; item name
+.endif
         cmp     #$ff
         beq     @607a
         jsr     DrawLargeTextLetter
