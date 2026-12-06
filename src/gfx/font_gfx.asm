@@ -8,7 +8,13 @@
 
 ; c4/7fc0
 SmallFontGfx:
+.if LANG_EN
+; ff6 advance: letters $80-$fe in the GBA menu font, centered in the 8x8 cell
+; (tools/gba_dlg_font.py; icons and gauges keep the SNES tiles)
+        .incbin "assets/data/vwf/small_font.bin"
+.else
         .incbin "assets/gfx/small_font.2bpp"
+.endif
 
 ; c4/8fc0
 FontWidth:
@@ -16,12 +22,9 @@ FontWidth:
 ; $0100 values
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
-        .byte   8,8,8,8,7,7,8,8,5,8,9,7,10,9,8,8
-        .byte   8,8,7,8,8,8,12,8,8,8,8,8,7,8,8,7
-        .byte   8,8,4,7,8,4,12,8,8,8,8,7,7,6,8,8
-        .byte   12,8,8,8,8,5,8,8,9,8,8,8,8,8,4,8
-        .byte   6,4,7,4,9,4,4,10,4,8,9,5,4,10,9,7
-        .byte   9,11,9,7,12,12,12,8,12,12,12,12,12,12,5,5
+; ff6 advance: letters $20-$7f in the GBA dialogue font (tools/gba_dlg_font.py, from
+; the user's GBA ROM, untracked; tools/snes_text_width.py reads it too)
+        .incbin "assets/data/vwf/dlg_width.bin"
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,5,5
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
@@ -39,7 +42,14 @@ FontWidth:
 
 ; c4/90c0
 LargeFontGfx:
+.if LANG_EN
+; ff6 advance: letters $20-$7f in the GBA dialogue font, 11 rows (the battle text;
+; field dialogue draws the 12-row copy with its shadow, ex/dlg_font_ex.asm)
+        .incbin "assets/data/vwf/dlg_large.bin"
+        .incbin "assets/gfx/large_font.1bpp", 96 * 22
+.else
         .incbin "assets/gfx/large_font.1bpp"
+.endif
 
 ; ------------------------------------------------------------------------------
 

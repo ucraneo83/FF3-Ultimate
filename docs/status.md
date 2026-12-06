@@ -1,4 +1,4 @@
-# FF6 Advance port: status (2026-12-04)
+# FF6 Advance port: status (2026-12-05)
 
 Branch `advance`. `main` stays vanilla.
 
@@ -253,11 +253,44 @@ Branch `advance`. `main` stays vanilla.
 - **GBA script import complete (S5):** docs and release ROMs updated; the text
   comes from the GBA ROM at build and is never committed.
 
+## Opera play-test fixes and GBA fonts (2026-12-05)
+- **Timed text (opera, prologue):** a timed page cut by the importer got a
+  bare page break, which waits for a key: the opera hung at "Forced to wed
+  the" and at the second lyric question. Centered pages over 4 lines are
+  re-wrapped; timed pages are cut after a line that ends in a pause, with the
+  pause's key timer (`timed_cuts`).
+- **Letters before a pause:** the SNES engine copies a letter's tile only
+  when the next one is drawn, so the last letters before a pause stayed hidden
+  ("ear" showed "e"). A space now precedes every pause (as in the SNES script)
+  unless it would push the line past the window.
+- **GBA-indented lines:** lines padded with spaces for the GBA window that are
+  too wide for the SNES one lose leading spaces until they fit.
+- **World map after the menu:** the menu's text buffers live in bank $7F,
+  where the world map keeps its tilemap; leaving the menu now reloads the
+  tilemap (no garbage).
+- **Formation title:** the main menu's bg3 scroll HDMA moved the old Order
+  label onto the window border; now centered in its window.
+- **GBA dialogue font (docs/dialogue_font_audit.md):** field dialogue and
+  battle text (messages, monster dialogue, attack names) draw the GBA
+  dialogue font with the GBA's own shadow (`src/ex/dlg_font_ex.asm`; data
+  from your GBA ROM at build by `tools/gba_dlg_font.py`, untracked). Widths
+  are the GBA's, so the importer wraps as the GBA does: 15,213 window lines
+  instead of 16,909, no page over 4 lines.
+- **8x8 font:** the GBA menu font's letters, centered in the cell, replace
+  the SNES small font (battle menus, the field timer, single letters).
+- Tested: opera narration and aria, Ultros battle (dialogue, attack name,
+  menus), Formation screen, world map after the menu; regression set,
+  release build. Not tested: a longer play-through, real hardware.
+- Checked, not bugs: the battle command order and the walking speed came
+  from the downloaded save (its author reordered commands and gave Edgar
+  Sprint Shoes).
+
 ## Missing
 | Area | What is left |
 |---|---|
 | Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture on its battle background; tier parts show the tier art with the hand cursor; Config row shows slain/total), P8d done (load screen Extra: bestiary per save file), P8e done (music player under Extra, 83 songs, unlocked by a cleared save); complete (docs/bestiary_music_plan.md) |
 | Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
+| GBA fonts | Every SNES font replaced (your decision): dialogue, battle text and the 8x8 font done; left: battle menus drawn proportionally (they now show GBA letters in 8-pixel cells), the ending font |
 | Retranslation | Done: the whole GBA script is imported at build (names, menus, dialogue, battle text, descriptions; docs/script_import_plan.md). Out of scope: the ending's staff roll and cast text |
 
 ## Known gaps in finished work

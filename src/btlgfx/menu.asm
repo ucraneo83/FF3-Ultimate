@@ -5894,8 +5894,15 @@ DlgTextCmd_1d:
 DlgTextCmd_1e:
 DlgTextCmd_1f:
 @6111:  sta     near w7eecf0
-        sec
-        sbc     #$80
+; ff6 advance: GBA dialogue font with its own shadow (ex/dlg_font_ex.asm)
+        phy
+        phx
+        xba
+        lda     zUseAltDlgColor
+        xba
+        ldx     #.loword(wLargeTextGfxBuf)
+        jsl     BtlLargeLetter_ext
+        jmp     LargeLetterDone
 .else
         sec
         sbc     #$20
@@ -5971,7 +5978,7 @@ _6122:  lda     zUseAltDlgColor
         inx2
         dec     $1c
         jne     @614a
-        jmp     @622e
+        jmp     LargeLetterDone
 
 @61c4:  lda     z7a
         and     #$0003
@@ -6019,6 +6026,7 @@ _6122:  lda     zUseAltDlgColor
         inx2
         dec     $1c
         bne     @61d3
+LargeLetterDone:
 @622e:  shorta0
 
 .if LANG_EN

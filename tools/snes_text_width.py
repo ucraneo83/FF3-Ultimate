@@ -17,8 +17,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def _load():
     src = open(os.path.join(HERE, "..", "src", "gfx", "font_gfx.asm")).read()
     block = src.split("FontWidth:", 1)[1].split(".else", 1)[0]
-    widths = [int(v) for line in block.splitlines() if ".byte" in line
-              for v in line.split(".byte", 1)[1].split(",")]
+    widths = []
+    for line in block.splitlines():
+        line = line.split(";", 1)[0]
+        if ".byte" in line:
+            widths += [int(v) for v in line.split(".byte", 1)[1].split(",")]
+        elif ".incbin" in line:       # ff6 advance: GBA dialogue font widths ($20-$7f)
+            path = line.split('"')[1]
+            widths += list(open(os.path.join(HERE, "..", path), "rb").read())
+    assert len(widths) == 256, len(widths)
     tbl = json.load(open(os.path.join(HERE, "char_table", "dialog_en.json")))
     out = {}
     for code, ch in tbl.items():

@@ -1374,6 +1374,10 @@ EvenTile:
         .repeat 24
         stz     hWMDATA
         .endrep
+.if ::LANG_EN
+        jsl     LoadLetterGfx_ext       ; ff6 advance: GBA dialogue font, GBA shadow
+        rts
+.endif
         longa
         lda     $cd                     ; x = letter number * 22
         asl
