@@ -340,13 +340,18 @@ Branch `advance`. `main` stays vanilla.
 - Tested: same steps on the Dec 2 ROM for comparison; lists of part 2 again
   (magic, items, equip, throw/tools/Bushido/summon); regression set, release
   build. Left: Gogo and Umaro, the Colosseum, morph and condemned gauges.
+- Then checked, all fine: Gogo (Mimic first, his menu as the others), Umaro
+  (no menu, as in the original), Trance and Revert with Terra's trance gauge
+  in place of her time gauge, a Colosseum battle (one fighter, no menu, the
+  monster's and the fighter's names), Condemned (same as the Dec 2 ROM).
+  Part 3 complete; left for the GBA fonts: the ending.
 
 ## Missing
 | Area | What is left |
 |---|---|
 | Bestiary and music player | P8a done (kill counters), P8b done (bestiary screens in Config), P8c done (monster picture on its battle background; tier parts show the tier art with the hand cursor; Config row shows slain/total), P8d done (load screen Extra: bestiary per save file), P8e done (music player under Extra, 83 songs, unlocked by a cleared save); complete (docs/bestiary_music_plan.md) |
 | Advance's 177 rewritten original events | Not ported; audited: no new content depends on them, only censorship is the Celes punch (see advance_rewrites_audit.md) |
-| GBA fonts | Every SNES font replaced (your decision): dialogue, battle text, the 8x8 font and the battle menus and lists (drawn proportionally) done; left: a full check of every battle menu (part 3), the ending font |
+| GBA fonts | Every SNES font replaced (your decision): dialogue, battle text, the 8x8 font and the battle menus and lists (drawn proportionally) done; every battle menu checked (part 3); left: the ending font |
 | Retranslation | Done: the whole GBA script is imported at build (names, menus, dialogue, battle text, descriptions; docs/script_import_plan.md). Out of scope: the ending's staff roll and cast text |
 
 ## Known gaps in finished work
