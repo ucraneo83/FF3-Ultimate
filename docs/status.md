@@ -587,6 +587,12 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
     $019 and $09F (Daedalus, Ahriman) run with their AI; the party falls
     in the second, Advance's loss scene, the title, the Load Game screen.
     A on an EMPTY file there: buzzer and the SNES invalid-choice mosaic.
+    Full set on the release ROM (build/p8 shrine4.sh: monsters auto-killed,
+    party kept alive with denrun HEAL=1): the battles chain without the field
+    between them, HP carries over as in Advance, the order runs $019, $09F,
+    $0F6, $140 ... $1C6, $1E4, $27C, $27D (Kaiser Dragon) and the set ends
+    back at the NPC (a new set starts from $019). Without the help a lone
+    Setzer falls to final attacks around $140-$169. Prizes not checked.
   - Dragon's Den bosses, all 20 new formations ($26C-$280) from the den
     savestate, real AI, party on Fight: Earth Eater, Gargantua, Malboro
     Menace, Abyss Worm, Dark Behemoth, Flan Princess x5, Plague, Neslugs,
