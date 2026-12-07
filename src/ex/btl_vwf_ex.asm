@@ -290,11 +290,12 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         pea     $7f7f
         plb
         plb
-        stz     BV_OWNNMI
-        lda     f:BV_NMISTATE
-        and     #$00ff
-        bne     @Nmi
-        inc     BV_OWNNMI               ; main thread: the battle nmi waits
+        lda     f:BV_NMISTATE           ; owner flag on the stack: an nmi (or a
+        and     #$00ff                  ; nested flush) can't clear the main
+        beq     @Own                    ; thread's, so zNMIState is always given back
+        pea     0                       ; nmi or nested call: not the owner
+        bra     @Nmi
+@Own:   pea     1                       ; main thread: the battle nmi waits
         sep     #$20
         .a8
         lda     #1
@@ -368,7 +369,7 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         jsr     BtlVwfHits
         jsr     BtlVwfNew
         stz     BV_RECN
-@Done:  lda     BV_OWNNMI
+@Done:  pla                             ; owner flag
         beq     :+
         sep     #$20
         .a8

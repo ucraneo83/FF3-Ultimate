@@ -607,6 +607,31 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
   - Phoenix Cave from the cleared save (pc1.sh): "Please form 2 parties.",
     map $13E, Y switching. The Locke scene called out of order stops in
     Kohlingen waiting for NPCs of its story state (the save is past it).
+  - New game by script (RC1, real battles, party kept alive; build/p8
+    pt.sh/ptrun.sh, states pt*.mss): title, intro, the Magitek march and its
+    battles (Magitek menu), the mines (Megalodoth guards, Whelk = "Ymir"),
+    the frozen Esper, Arvis and Terra's naming, the fall and the Vector
+    flashback with Kefka, Locke's rescue, the moogle defense (three
+    parties, Y switching, Guard Leader boss), Figaro Castle to the throne
+    room (Edgar's naming) and Kefka's arrival. No game bug seen. Stopped
+    there (user decision): driving the story by script costs too much per
+    scene; the rest is the user's play-through.
+  - Script play-through, continued (party at 99, all stats 99, back row):
+    Figaro escape, South Figaro, Mt. Kolts (Vargas, Sabin joins), the
+    Returners (Banon's question), Lethe River (three choices: board Yes,
+    Left, Left; GBA text pages the question before the list, cursor moves
+    with Down), Ultros and Sabin swept away, the scenario room (pick by
+    talking to the group), Sabin's scenario: Shadow joins, Imperial Camp
+    (Leo, Kefka x2 and the chase, Templars, Star Pendant chest with the
+    Doberman fight), Doma (Cyan's naming, Captain), the poisoning, Doma
+    Castle (throne room, Remedy pot, Cyan's charge), camp fights with Cyan.
+    One game bug found and fixed (battle freeze, below); everything else
+    played as in vanilla with GBA text.
+  - Fixed: a battle could freeze for good (screen held, input dead) when an
+    NMI arrived inside BtlVwfFlush_ext: the nested call cleared the main
+    thread's BV_OWNNMI, so zNMIState stayed 1 and the battle NMI never ran
+    again. The owner flag now lives on the stack (pea 1/pea 0, pla at
+    @Done), so each call gives back only what it took.
   - Dragon's Den bosses, all 20 new formations ($26C-$280) from the den
     savestate, real AI, party on Fight: Earth Eater, Gargantua, Malboro
     Menace, Abyss Worm, Dark Behemoth, Flan Princess x5, Plague, Neslugs,
