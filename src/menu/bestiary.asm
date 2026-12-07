@@ -640,20 +640,7 @@ BestDrawConfigRow_ext:
         stx     zBKillOfs               ; the live kill counts
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
-        best_label_b BestTxtTitle, 3, 1
-        lda     #BG1_TEXT_COLOR::DEFAULT ; monsters slain / entries
-        sta     zTextColor
-        jsr     BestCountSlain
-        stz     zBZero
-        ldx     #best_pos_b 14, 1
-        ldy     #3
-        jsr     BestNum
-        best_label_b BestTxtSlash, 17, 1
-        ldx     #BESTIARY_COUNT
-        stx     zBNum
-        ldx     #best_pos_b 18, 1
-        ldy     #3
-        jsr     BestNum
+        best_label_b BestTxtTitle, 4, 3 ; (the GBA list shows no count)
         lda     #0
         sta     f:$7f0000+VWF_BEST
         plb
@@ -672,7 +659,7 @@ BestDrawAutoDashRow_ext:
         plb
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
-        best_label CfgTxtAutoDash, 3, 31
+        best_label CfgTxtAutoDash, 4, 19
         lda     f:SAVE_EX_FLAGS
         and     #SAVE_EX_FLAG_AUTODASH
         beq     :+
@@ -684,13 +671,13 @@ BestDrawAutoDashRow_ext:
         jsr     @On
         lda     #BG1_TEXT_COLOR::DEFAULT
 @Off:   sta     zTextColor
-        best_label BestTxtOff, 22, 31
+        best_label BestTxtOff, 22, 19
         lda     #0
         sta     f:$7f0000+VWF_BEST
         plb
         rtl
 @On:    sta     zTextColor
-        best_label BestTxtOn, 14, 31
+        best_label BestTxtOn, 14, 19
         rts
 
 BestTxtOn:      .byte   $8e,$a7,$00             ; On (the SNES config text)

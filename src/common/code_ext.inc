@@ -35,6 +35,7 @@ CODE_EXT_INC = 1
 BTL_BIG_NAME = $7f9db4                  ; attack name window: the name to draw
 .global ClearThrowHi_ext, ThrowRowIds_ext, ThrowSelHi_ext, FindActionItem_ext
 .global ThrowExecHi_ext, ItemPropPtrHi_ext, ItemPropPtrHiClr_ext, ThrowReturnHi_ext
+.global MimicSaveHi_ext, MimicLoadHi_ext
 .global AttackNameHi_ext, ThrowAnimHi_ext, JumpAnimHi_ext
 .global ItemJumpThrowAnim                ; btlgfx data, used by the jump/throw helpers
 .global InvAddSnes_ext, InvRemoveSnes_ext, EquipToInvX_ext, EquipHiClearCharY_ext

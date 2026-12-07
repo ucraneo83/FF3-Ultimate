@@ -8,20 +8,30 @@
 ; | description: config menu in the GBA layout (English)                       |
 ; +----------------------------------------------------------------------------+
 
-; One list of 12 options that scrolls a row at a time (15 rows of 16 pixels on
-; bg1: magic order takes 4, the rest 1; 8 are shown), the option's name in a
-; window at the top left and a help window at the bottom:
+; The GBA config: two pages of 13 options (rows of 16 pixels on bg1, 8 to a
+; page; magic order takes 4), the option's name in a window at the top left
+; and a help window at the bottom.  Down from the last option of page 1 shows
+; page 2 at once (and up from its first one page 1), with the arrows on the
+; list border.
 ;   z4a = 0: the cursor is on the option names, the help text describes the
-;            option; A selects it (the bestiary opens)
-;   z4a = 1: the cursor is on the option's value, the help text describes the
-;            value; A or B goes back (A on Shortcut / Multiple opens the
-;            command arrange / controller menu)
-; Left and right change the value in both modes, as on the SNES.
+;            option; left and right do nothing; A on a setting puts the cursor
+;            on its value, on Font Color / Window Colors opens the colour
+;            screen, on Bestiary the bestiary; B leaves
+;   z4a = 1: the cursor is on a value (CONFIG_PICK), the name's cursor stays,
+;            flashing; left and right move it (wrapping), the help text
+;            describes that value, and the magic order list and the window
+;            pattern show it; A makes it the setting, B goes back without
+;            changing it
+; Colour screen (menu states $50, $51; the SNES page scroll in Japanese): the
+; R, G and B of the font colour or of one of the window pattern's 7 colours
+; (L and R pick it), left and right change them, Select gives the default
+; colours, A keeps the changes and B undoes them (both back to the list).
 ; The help texts' three lines are 12 pixels apart: bg3 rows 22, 24 and 26 with
 ; an hdma (channel 7) changing the bg3 vertical scroll at each line.
-; Vblank: each frame dma 1 sends the bg3 screen (name, help) and, while an
-; option's value is being redrawn, dma 2 sends its bg1 rows; the whole bg1 map
-; every frame (the SNES config) and the bg3 map would not fit.
+; Vblank: each frame dma 1 sends the bg3 screen (name, help) and, while a
+; value is being redrawn, dma 2 sends its bg1 rows; the whole bg1 map every
+; frame (the SNES config) and the bg3 map would not fit.  A window pattern
+; being shown takes dma 1 for its graphics for two frames.
 ; The help and name texts come from the GBA (tools/gba_text_import.py,
 ; assets/text_gba/menu_text.en.txt); src/menu/menu_text.en.inc has short ones.
 
@@ -29,14 +39,18 @@
 
 .segment "menu_code"
 
-CONFIG_ROWS             = 12
-CONFIG_ROW_CMD          = 3
-CONFIG_ROW_CTRL         = 9
-CONFIG_ROW_BESTIARY     = 11
-CONFIG_SHOWN            = 8             ; rows of 16 pixels shown
-CONFIG_UNITS            = 15            ; rows of 16 pixels in the list
-CONFIG_MAX_PX           = (CONFIG_UNITS - CONFIG_SHOWN) * 16
-CONFIG_SCROLL_STEP      = 4             ; pixels per frame
+CONFIG_ROWS             = 13
+CONFIG_ROW_MAGIC        = 8
+CONFIG_ROW_WINDOW       = 9
+CONFIG_ROW_FONT         = 10            ; colour screen: font color
+CONFIG_ROW_COLORS       = 11            ; colour screen: window colors
+CONFIG_ROW_BESTIARY     = 12
+CONFIG_SHOWN            = 8             ; rows of 16 pixels on a page
+CONFIG_UNITS            = 16            ; rows of 16 pixels in the list
+CONFIG_MAX_PX           = (CONFIG_UNITS - CONFIG_SHOWN) * 16 ; page 2
+
+CONFIG_COLOR_INIT       = MENU_STATE::CONFIG_SCROLL_DOWN
+CONFIG_COLOR_EDIT       = MENU_STATE::CONFIG_SCROLL_UP
 
 ; ------------------------------------------------------------------------------
 
@@ -53,29 +67,29 @@ ConfigInitEN:
         sta     z5f
         sta     z4e
         sta     z4b
+        lda     #1                      ; not a page: set the scroll
+        sta     f:CONFIG_SCROLL_PX
+        jsr     ConfigShowRow
+        jsr     ConfigUpdateCursor
+        lda     #MENU_STATE::CONFIG_SELECT
+; fallthrough
+
+; [ end of an init: help, transfers, cursor, fade in to state a ]
+
+ConfigInitEnd:
+        sta     zNextMenuState
         lda     #$ff
         sta     f:CONFIG_HELP_ROW
         sta     f:CONFIG_TITLE_ROW
         lda     #0
-        sta     f:CONFIG_TOP
         sta     f:CONFIG_DIRTY_CNT
-        jsr     ConfigShowRow
-        lda     f:CONFIG_TOP
-        asl
-        asl
-        asl
-        asl
-        sta     f:CONFIG_SCROLL_PX
-        jsr     ConfigSetScroll
-        jsr     ConfigUpdateCursor
+        sta     f:CONFIG_WGFX
         jsr     DrawConfigHelp
         jsr     ConfigTfr
         jsr     InitConfigHelpHDMA
         jsr     CreateCursorTask
         lda     #MENU_STATE::FADE_IN
         sta     zMenuState
-        lda     #MENU_STATE::CONFIG_SELECT
-        sta     zNextMenuState
         jmp     EnableInterrupts
 
 ; ------------------------------------------------------------------------------
@@ -83,10 +97,8 @@ ConfigInitEN:
 ; [ menu state $0e: config ]
 
 ConfigSelectEN:
-        jsr     ConfigScrollStep
-        bcs     @Show                   ; scrolling
         lda     z4a
-        bne     @Value
+        bne     ConfigValueEN
 
 ; option names
         jsr     MoveCursor
@@ -98,165 +110,207 @@ ConfigSelectEN:
         beq     @NoB
         jsr     PlayCancelSfx
         lda     #MENU_STATE::FIELD_MENU_INIT
-        sta     zNextMenuState
-        stz     zMenuState              ; MENU_STATE::FADE_OUT
-        rts
-@NoB:   jsr     ConfigLeftRight
-        bcs     @Show
-        lda     zNewCtrlState_L
+        bra     @Leave
+@NoB:   lda     zNewCtrlState_L
         bit     #JOY_A
-        beq     @Show
+        jeq     ConfigShow
         lda     z4e
         sta     z5f
         cmp     #CONFIG_ROW_BESTIARY
-        bne     @Enter
+        bne     :+
         jmp     SelectConfigOptionBestiary
-@Enter: jsr     PlaySelectSfx
-        lda     #1
-        sta     z4a
-        bra     @Show
+:       cmp     #CONFIG_ROW_FONT
+        bcc     @Pick
+        jsr     PlaySelectSfx           ; font color, window colors
+        lda     #CONFIG_COLOR_INIT
+@Leave: sta     zNextMenuState
+        stz     zMenuState              ; MENU_STATE::FADE_OUT
+        rts
+@Pick:  jsr     PlaySelectSfx
+        inc     z4a                     ; the cursor on the value
+        jsr     ConfigGetValue
+        sta     f:CONFIG_PICK
+        jsr     _c32f06                 ; the name's cursor stays, flashing
+        bra     ConfigShow
 
 ; values
-@Value: lda     zNewCtrlState_H
+ConfigValueEN:
+        lda     zNewCtrlState_H
         bit     #>JOY_B
-        beq     @NoB2
+        beq     @NoB
         jsr     PlayCancelSfx
-        stz     z4a
-        bra     @Show
-@NoB2:  jsr     ConfigLeftRight
-        bcs     @Show
-        lda     zNewCtrlState_L
+        jsr     ConfigPreviewOff        ; the setting again
+        bra     @Back
+@NoB:   lda     zNewCtrlState_L
         bit     #JOY_A
-        beq     @Show
+        beq     @NoA
+        jsr     PlaySelectSfx
+        jsr     ConfigCommit
+@Back:  stz     z4a
+        lda     #1                      ; no flashing cursor
+        trb     z46
+        bra     ConfigShow
+@NoA:   lda     zRepCtrlState_H
+        bit     #>(JOY_LEFT | JOY_RIGHT)
+        beq     ConfigShow
+        pha
+        jsr     PlayMoveSfx
+        clr_a
         lda     z4e
-        sta     z5f
-        cmp     #CONFIG_ROW_CMD
+        tax
+        lda     f:ConfigValueCount,x
+        sta     ze0
+        pla
+        bit     #>JOY_RIGHT
+        bne     @Right
+        lda     f:CONFIG_PICK           ; left, from the first: the last
         bne     :+
-        jsr     SelectConfigOption_03   ; shortcut: command arrange menu
-        bra     @Left
-:       cmp     #CONFIG_ROW_CTRL
-        bne     @Back
-        jsr     SelectConfigOption_08   ; multiple: controller menu
-@Left:  lda     zMenuState
-        bne     @Back
-        rts                             ; to the other menu
-@Back:  jsr     PlaySelectSfx
-        stz     z4a
-@Show:  jsr     ConfigUpdateCursor
+        lda     ze0
+:       dec     a
+        bra     @Set
+@Right: lda     f:CONFIG_PICK           ; right, from the last: the first
+        inc     a
+        cmp     ze0
+        bcc     @Set
+        lda     #0
+@Set:   sta     f:CONFIG_PICK
+        jsr     ConfigPreview
+; fallthrough
+
+ConfigShow:
+        jsr     ConfigUpdateCursor
         jsr     DrawConfigHelp
         jmp     ConfigTfr
 
 ; ------------------------------------------------------------------------------
 
-; [ left or right: change the option's value ]
+; [ value mode: show the value under the cursor (or the setting) ]
 
-; carry set if it changed
+; the magic order list and the window pattern show it; the bright value stays
+; the setting
 
-ConfigLeftRight:
-        lda     zRepCtrlState_H
-        bit     #>(JOY_LEFT | JOY_RIGHT)
-        beq     @No
+ConfigPreviewOff:
+        jsr     ConfigGetValue
+        bra     ConfigPreviewA
+
+ConfigPreview:
+        lda     f:CONFIG_PICK
+ConfigPreviewA:
+        sta     ze2
         lda     z4e
-        cmp     #CONFIG_ROW_BESTIARY
-        beq     @No
+        cmp     #CONFIG_ROW_MAGIC
+        bne     @Window
+        jsr     ConfigMarkRow
+        lda     $1d54
+        pha
+        and     #$f8
+        ora     ze2
+        sta     $1d54
+        jsr     DrawConfigMagicTypeList
+        pla
+        sta     $1d54
+        rts
+@Window:
+        cmp     #CONFIG_ROW_WINDOW
+        bne     @Done
+        lda     $1d4e
+        pha
+        and     #$f0
+        ora     ze2
+        sta     $1d4e
+        jsr     ConfigLoadWindow
+        pla
+        sta     $1d4e
+@Done:  rts
+
+; [ load the window graphics and palette of pattern $1d4e (dma 1, 2 frames) ]
+
+ConfigLoadWindow:
+        jsr     LoadWindowGfx
+        lda     #2
+        sta     f:CONFIG_WGFX
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ value mode, A: the value under the cursor becomes the setting ]
+
+; the SNES change routines move the setting one step toward it (right: up)
+
+ConfigCommit:
+        lda     z4e
+        cmp     #CONFIG_ROW_WINDOW
+        bne     @Loop
+        lda     $1d4e
+        and     #$f0
+        ora     f:CONFIG_PICK
+        sta     $1d4e
+        jsr     ConfigMarkRow
+        jsr     DrawConfigWindowNumList
+        jmp     ConfigLoadWindow
+@Loop:  jsr     ConfigGetValue
+        cmp     f:CONFIG_PICK
+        beq     @Done
+        lda     #>JOY_RIGHT
+        bcc     :+                      ; below the value picked
+        lda     #>JOY_LEFT
+:       sta     zRepCtrlState_H
         jsr     ConfigMarkRow
         clr_a
         lda     z4e
         asl
         tax
         jsr     (near ConfigChangeTbl,x)
-        sec
-        rts
-@No:    clc
-        rts
+        bra     @Loop
+@Done:  rts
 
 ConfigChangeTbl:
-        .addr   ChangeConfigOption_00
-        .addr   ChangeConfigOption_01
-        .addr   ChangeConfigOption_02
-        .addr   ChangeConfigOption_03
-        .addr   ChangeConfigOption_04
-        .addr   ChangeConfigOption_05
-        .addr   ChangeConfigOption_06
-        .addr   ChangeConfigOption_07
-        .addr   ConfigChangeMagicOrder
-        .addr   ChangeConfigOption_08
+        .addr   ChangeConfigOption_00   ; battle mode
+        .addr   ChangeConfigOption_01   ; battle speed
+        .addr   ChangeConfigOption_02   ; battle messages
+        .addr   ChangeConfigOption_03   ; command settings
+        .addr   ChangeConfigOption_04   ; atb gauge
+        .addr   ChangeConfigOption_07   ; reequip
+        .addr   ChangeConfigOption_06   ; cursor position
         .addr   ChangeConfigOptionAutoDash
-
-ConfigChangeMagicOrder:
-        jsr     PlayMoveSfx
-        jmp     ChangeConfigOption_09
+        .addr   ChangeConfigOption_09   ; magic order
 
 ; ------------------------------------------------------------------------------
 
-; [ scroll the list so that the option under the cursor is shown ]
+; [ the page of the option under the cursor ]
 
 ConfigShowRow:
         clr_a
         lda     z4e
         tax
         lda     f:ConfigRowUnit,x
-        cmp     f:CONFIG_TOP
-        bcs     :+
-        sta     f:CONFIG_TOP            ; above the shown rows
+        and     #CONFIG_SHOWN           ; page 2
+        asl
+        asl
+        asl
+        asl
+        cmp     f:CONFIG_SCROLL_PX
+        bne     :+
         rts
-:       clc
-        adc     f:ConfigRowUnits,x
-        sec
-        sbc     #CONFIG_SHOWN           ; last row - 7
-        bcc     @Done
-        beq     @Done
-        cmp     f:CONFIG_TOP
-        bcc     @Done
-        sta     f:CONFIG_TOP            ; below the shown rows
-@Done:  rts
+:       sta     f:CONFIG_SCROLL_PX
+; fallthrough
 
-; ------------------------------------------------------------------------------
-
-; [ move the list toward its scroll position ]
-
-; carry set if it moved
-
-ConfigScrollStep:
-        lda     f:CONFIG_TOP
-        asl
-        asl
-        asl
-        asl
-        sta     ze0
-        lda     f:CONFIG_SCROLL_PX
-        cmp     ze0
-        beq     @Done
-        bcc     @Down
-        sec
-        sbc     #CONFIG_SCROLL_STEP
-        bra     @Set
-@Down:  clc
-        adc     #CONFIG_SCROLL_STEP
-@Set:   sta     f:CONFIG_SCROLL_PX
-        jsr     ConfigSetScroll
-        sec
-        rts
-@Done:  clc
-        rts
-
-; ------------------------------------------------------------------------------
-
-; [ bg1 vertical scroll from the list's scroll position ]
+; [ bg1 vertical scroll from the page (row n at 8n - 4: the list's 8 rows
+;   centred in the window, as the gba) ]
 
 ConfigSetScroll:
         longa
         lda     f:CONFIG_SCROLL_PX
         and     #$00ff
         clc
-        adc     #$fffb
+        adc     #4
         sta     zBG1VScroll
         shorta
         rts
 
 ; ------------------------------------------------------------------------------
 
-; [ cursor position: the option's name or its value ]
+; [ cursor position: the option's name or the value picked ]
 
 ConfigUpdateCursor:
         clr_a
@@ -270,7 +324,7 @@ ConfigUpdateCursor:
         asl
         asl
         clc
-        adc     #41
+        adc     #32
         sta     ze0
         lda     f:CONFIG_SCROLL_PX
         and     #$00ff
@@ -281,20 +335,16 @@ ConfigUpdateCursor:
         sta     z57                     ; y
         lda     z4a
         bne     :+
-        lda     #8                      ; left of the option's name
+        lda     #16                     ; left of the option's name
         sta     z55
         rts
-:       jsr     ConfigGetValue
-        sta     ze0
-        clr_a
-        lda     z4e
-        tax
-        lda     f:ConfigValueNum,x
+:       lda     f:ConfigValueCount,x
+        cmp     #2
         beq     @Two
-        lda     ze0                     ; numerals: column 14 + 2 * value
+        lda     f:CONFIG_PICK           ; numerals: column 14 + 2 * value
         asl
         bra     @Col
-@Two:   lda     ze0                     ; two values: column 14 or 22
+@Two:   lda     f:CONFIG_PICK           ; two values: column 14 or 22
         beq     @Col
         lda     #22 - 14
 @Col:   clc
@@ -320,8 +370,8 @@ ConfigUpdateCursor:
         tax
         jmp     (near Tbl,x)
 
-Tbl:    .addr   BattleMode, BattleSpeed, MsgSpeed, CmdSet, Gauge, Sound
-        .addr   Cursor, Reequip, MagicOrder, Ctrl, AutoDash, None
+Tbl:    .addr   BattleMode, BattleSpeed, MsgSpeed, CmdSet, Gauge, Reequip
+        .addr   Cursor, AutoDash, MagicOrder, Window, None, None, None
 
 BattleMode:
         lda     $1d4d
@@ -347,10 +397,6 @@ Gauge:
         lda     $1d4e
         and     #$80
         bra     Bool
-Sound:
-        lda     $1d4e
-        and     #$20
-        bra     Bool
 Cursor:
         lda     $1d4e
         and     #$40
@@ -363,20 +409,17 @@ MagicOrder:
         lda     $1d54
         and     #$07
         rts
-Ctrl:
-        lda     $1d54
-        and     #$80
-        bra     Bool
+Window:
+        lda     $1d4e
+        and     #$0f
+        rts
 AutoDash:
         lda     f:SAVE_EX_FLAGS
         and     #SAVE_EX_FLAG_AUTODASH
         beq     :+
-        lda     #0                      ; on
+None:   lda     #0                      ; on
         rts
 :       lda     #1                      ; off
-        rts
-None:
-        lda     #0
         rts
 Bool:   beq     :+
         lda     #1
@@ -401,6 +444,11 @@ ConfigMarkRow:
         clc
         adc     ze0
         sta     ze1                     ; row after the last
+; fallthrough
+
+; [ bg1 rows ze0 to ze1 - 1 will be sent ]
+
+ConfigMarkRows:
         lda     f:CONFIG_DIRTY_CNT
         beq     @Set
         lda     f:CONFIG_DIRTY_ROW      ; rows not sent yet: send both
@@ -426,14 +474,20 @@ ConfigMarkRow:
 
 ; [ set the vram transfers for the next vblank ]
 
-; dma 1: bg3 screen a (option name, help text), every frame
+; dma 1: bg3 screen a (option name, help text), every frame, except while it
+;        sends a window pattern's graphics (ConfigLoadWindow)
 ; dma 2: the bg1 rows of a changed option, until the vwf has sent the tiles of
 ;        its new text and one frame more (vwf.asm keeps a tilemap waiting while
 ;        its tiles are queued)
 
 ConfigTfr:
-        jsr     InitDMA1BG3ScreenA
-        lda     f:CONFIG_DIRTY_CNT
+        lda     f:CONFIG_WGFX
+        beq     :+
+        dec     a
+        sta     f:CONFIG_WGFX
+        bra     :++
+:       jsr     InitDMA1BG3ScreenA
+:       lda     f:CONFIG_DIRTY_CNT
         beq     @Off
         lda     #^wBG1Tiles::ScreenA
         sta     zDMA2Src_B
@@ -473,34 +527,27 @@ ConfigTfr:
 DrawConfigHelp:
         lda     z4e
         cmp     f:CONFIG_TITLE_ROW
-        beq     :+
+        beq     @Help
         sta     f:CONFIG_TITLE_ROW
         jsr     DrawConfigTitle
-:       lda     z4a
-        beq     @Desc
-        jsr     ConfigGetValue
-        sta     ze2
-        clr_a
+@Help:  clr_a
         lda     z4e
         tax
+        lda     z4a
+        beq     @Desc
         lda     f:ConfigValueMulti,x
-        beq     :+
-        lda     ze2
-:       clc
+        beq     @Value
+        lda     f:CONFIG_PICK
+@Value: clc
         adc     f:ConfigValueGroup,x
         bra     @Group
-@Desc:  lda     z4e                     ; help groups 0-11: the options
+@Desc:  txa                             ; help groups 0-12: the options
 @Group: cmp     f:CONFIG_HELP_ROW
-        beq     @Done
-        sta     f:CONFIG_HELP_ROW
-        jmp     DrawConfigHelpRow
-@Done:  rts
+        bne     @Draw
+        rts
+@Draw:  sta     f:CONFIG_HELP_ROW
 
-; ------------------------------------------------------------------------------
-
-; [ draw help text group a (three lines) ]
-
-DrawConfigHelpRow:
+; draw help text group a (three lines)
         longa
         and     #$00ff
         sta     ze0
@@ -512,30 +559,30 @@ DrawConfigHelpRow:
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
         ldy     #3
-@Line:  phy
+; fallthrough
+
+; [ draw y texts of the config text bank, from ConfigHelpGroups + x ]
+
+DrawConfigFarList:
+@Loop:  phy
         phx
         longa
         lda     f:ConfigHelpGroups,x
         jsr     DrawConfigFarText
         plx
         ply
-        inx2
+        inx
+        inx
         dey
-        bne     @Line
+        bne     @Loop
         rts
 
 ; [ draw the help window's lines blank (controller menu over it) ]
 
 DrawConfigHelpBlank:
-        longa
-        lda     #.loword(ConfigHelpBlankText0)
-        jsr     DrawConfigFarText
-        longa
-        lda     #.loword(ConfigHelpBlankText1)
-        jsr     DrawConfigFarText
-        longa
-        lda     #.loword(ConfigHelpBlankText2)
-        jmp     DrawConfigFarText
+        ldx     #ConfigHelpBlankList - ConfigHelpGroups
+        ldy     #3
+        bra     DrawConfigFarList
 
 ; [ draw positioned text a (a16) in the config text bank ]
 
@@ -564,6 +611,34 @@ DrawConfigTitle:
 
 ; ------------------------------------------------------------------------------
 
+; [ draw the list (DrawConfigMenu) ]
+
+        .a8
+DrawConfigListEN:
+        lda     #BG1_TEXT_COLOR::TEAL
+        sta     zTextColor
+        ldx     #near ConfigLabelTextList2
+        ldy     #sizeof_ConfigLabelTextList2
+        jsr     DrawPosKanaList
+        lda     #BG1_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        ldx     #near ConfigLabelTextList4
+        ldy     #sizeof_ConfigLabelTextList4
+        jsr     DrawPosList
+        jsr     DrawActiveWaitText
+        jsr     DrawBattleSpeedText
+        jsr     DrawMsgSpeedText
+        jsr     DrawCmdConfigText
+        jsr     DrawGaugeConfigText
+        jsr     DrawReequipConfigText
+        jsr     DrawCursorConfigText
+        jsl     BestDrawAutoDashRow_ext ; auto-dash and bestiary rows
+        jsl     BestDrawConfigRow_ext
+        jsr     DrawConfigMagicOrder
+        jmp     DrawConfigWindowNumList
+
+; ------------------------------------------------------------------------------
+
 ; [ hdma: bg3 vertical scroll, help text lines 12 pixels apart ]
 
         .a8
@@ -588,9 +663,12 @@ DisableConfigHelpHDMA:
         trb     zEnableHDMA
         rts
 
-; bg3 rows 22, 24, 26 at lines 182, 194, 206 (scroll -5 shows row n at 8n+5)
+; bg3 row 2 (option name, Config) at line 16, in the one-row windows at the
+; top (as the gba), then rows 22, 24, 26 at lines 182, 194, 206 (scroll -5
+; shows row n at 8n+5)
 ConfigHelpHDMATbl:
-        hdma_word 127, -5
+        hdma_word 32, 0
+        hdma_word 95, -5
         hdma_word 54, -5
         hdma_word 9, -6
         hdma_word 12, -2
@@ -599,42 +677,481 @@ ConfigHelpHDMATbl:
 
 ; ------------------------------------------------------------------------------
 
+; [ menu state $50: font color / window colors (init) ]
+
+ConfigColorInitEN:
+        jsr     DisableInterrupts
+        jsl     ConfigColorSave_ext     ; for B
+        lda     z4e                     ; colour being changed: the font
+        cmp     #CONFIG_ROW_COLORS
+        lda     $1d54
+        and     #$c7
+        bcc     :+
+        ora     #$08                    ; window colors: the first one
+:       sta     $1d54
+        jsr     ClearBG2ScreenA
+        ldy     #near ConfigColorWindow
+        jsr     DrawWindow
+        ldy     #near ConfigPanelWindow
+        jsr     DrawWindow
+        ldy     #near ConfigHelpWindow
+        jsr     DrawWindow
+        ldy     #near ConfigKeysWindow
+        jsr     DrawWindow
+        ldy     #near ConfigNameWindow  ; over the list windows' top
+        jsr     DrawWindow
+        ldy     #near ConfigLabelWindow
+        jsr     DrawWindow
+        jsr     TfrBG2ScreenAB
+        jsr     ClearBG1ScreenA
+        jsr     ClearBG1ScreenB
+        jsr     ClearBG3ScreenA
+        jsr     ClearBG3ScreenB
+        lda     #BG3_TEXT_COLOR::TEAL
+        sta     zTextColor
+        ldy     #near ConfigTitleText
+        jsr     DrawPosKana
+        lda     #BG3_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        ldy     #near ConfigConfirmText
+        jsr     DrawPosText
+        ldy     #near ConfigBackText
+        jsr     DrawPosText
+        ldx     #ConfigColorTextList - ConfigHelpGroups
+        ldy     #7                      ; r, g, b, more, less, select, default
+        lda     z4e
+        cmp     #CONFIG_ROW_COLORS
+        bne     :+
+        iny                             ; window colors: l/r color
+:       jsr     DrawConfigFarList
+        jsl     ConfigColorBarPal_ext
+        lda     #0
+        sta     f:CONFIG_RGB
+        lda     #>JOY_SELECT            ; select: only a new press
+        sta     f:CONFIG_SEL
+        ldy     #$fffb                  ; bg1 row n at 8n + 5, as bg3
+        sty     zBG1VScroll
+        jsr     ConfigColorDraw
+        jsr     TfrBG1ScreenAB
+        jsr     TfrBG3ScreenAB
+        jsr     ConfigColorCursor
+        lda     #CONFIG_COLOR_EDIT
+        jmp     ConfigInitEnd
+
+; ------------------------------------------------------------------------------
+
+; [ menu state $51: font color / window colors ]
+
+ConfigColorEN:
+        lda     zNewCtrlState_H
+        bit     #>JOY_B
+        beq     @NoB
+        jsr     PlayCancelSfx
+        jsl     ConfigColorRestore_ext  ; the colours from before
+        jsr     ConfigColorPal
+        bra     @Leave
+@NoB:   lda     zNewCtrlState_L
+        bit     #JOY_A
+        beq     @NoA
+        jsr     PlaySelectSfx
+@Leave: lda     #MENU_STATE::CONFIG_INIT
+        sta     zNextMenuState
+        stz     zMenuState              ; MENU_STATE::FADE_OUT
+        rts
+@NoA:   lda     zRawCtrlState+1         ; select (the menus map it to R)
+        and     #>JOY_SELECT
+        sta     ze0
+        lda     f:CONFIG_SEL
+        eor     #$ff
+        and     ze0                     ; newly pressed
+        pha
+        lda     ze0
+        sta     f:CONFIG_SEL
+        pla
+        beq     @NoSel
+        jsr     PlaySelectSfx
+        jsl     ConfigColorDefault_ext  ; default colours, first colour
+        jsr     ConfigColorPal
+        bra     @Draw
+@NoSel: lda     z4e
+        cmp     #CONFIG_ROW_COLORS
+        bne     @NoLR
+        lda     zNewCtrlState_L
+        and     #JOY_L | JOY_R
+        beq     @NoLR
+        jsr     PlayMoveSfx
+        jsl     ConfigColorPick_ext     ; previous / next window colour
+        bra     @Draw
+@NoLR:  lda     zRepCtrlState_H
+        bit     #>(JOY_UP | JOY_DOWN)
+        beq     @NoUD
+        jsl     ConfigColorRow_ext      ; carry set: moved
+        bcc     @Show
+        jsr     PlayMoveSfx
+        bra     @Show
+@NoUD:  bit     #>(JOY_LEFT | JOY_RIGHT)
+        beq     @Show
+        jsr     PlayMoveSfx
+        jsr     ConfigColorGet          ; z9a: the colour
+        clr_a
+        lda     f:CONFIG_RGB
+        asl
+        tax
+        jsr     (near ConfigColorChangeTbl,x) ; one more or less
+@Draw:  jsr     ConfigColorDraw
+@Show:  jsr     ConfigColorCursor
+        jmp     ConfigTfr
+
+ConfigColorChangeTbl:
+        .addr   ChangeConfigOption_0c   ; red
+        .addr   ChangeConfigOption_0d   ; green
+        .addr   ChangeConfigOption_0e   ; blue
+
+; [ colour screen: draw the bars (and the window colours) ]
+
+ConfigColorDraw:
+        jsr     UpdateConfigColorBars
+        jsl     ConfigColorSwatch_ext
+        lda     #5                      ; send bg1 rows 5-14
+        sta     ze0
+        lda     #15
+        sta     ze1
+        jmp     ConfigMarkRows
+
+; [ colour screen: cursor left of r, g or b ]
+
+ConfigColorCursor:
+        lda     f:CONFIG_RGB
+        sta     ze0
+        asl
+        adc     ze0                     ; rows 8, 11, 14
+        asl
+        asl
+        asl
+        adc     #65
+        sta     z57
+        lda     #16
+        sta     z55
+        rts
+
+; [ colour screen: z9a = the colour being changed ]
+
+ConfigColorGet:
+        jsl     ConfigColorOfs_ext      ; x = its offset from $1d55
+        ldy     $1d55,x
+        sty     z9a
+        rts
+
+; [ colour screen: palettes from the font and window colours ]
+
+ConfigColorPal:
+        jsr     InitFontColor
+        jsl     ConfigPatOfs_ext        ; y = window pattern * 14
+        jmp     UpdateWindowPal
+
+; ------------------------------------------------------------------------------
+
 ; the tables and texts are in another bank (bank $c3 is full)
 .segment "bestiary_code"
 
 ; list position (rows of 16 pixels) and height of each option
 ConfigRowUnit:
-        .byte   0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 14
+        .byte   0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15
 ConfigRowUnits:
-        .byte   1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1
+        .byte   1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1
 
-; values drawn as numerals 1-6 (battle speed, message speed, magic order)
-ConfigValueNum:
-        .byte   0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0
+; values of each option (two: columns 14 and 22, more: numerals 1-n)
+ConfigValueCount:
+        .byte   2, 6, 6, 2, 2, 2, 2, 2, 6, 8, 0, 0, 0
 
 ; help text of the values: group (+ value if ConfigValueMulti)
 ConfigValueGroup:
-        .byte   12, 14, 15, 16, 18, 20, 22, 24, 8, 26, 28, 11
+        .byte   13, 15, 16, 17, 19, 21, 23, 25, 8, 9, 10, 11, 12
 ConfigValueMulti:
-        .byte   1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0
+        .byte   1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0
 
-; help text groups: 0-11 the options, 12-29 the values
+; help text groups: 0-12 the options, 13-26 the values
 ConfigHelpGroups:
-        .repeat 12, i
+        .repeat 13, i
         .addr   .ident(.sprintf("ConfigHelp%dText0", i))
         .addr   .ident(.sprintf("ConfigHelp%dText1", i))
         .addr   .ident(.sprintf("ConfigHelp%dText2", i))
         .endrep
-        .repeat 18, i
+        .repeat 14, i
         .addr   .ident(.sprintf("ConfigVHelp%dText0", i))
         .addr   .ident(.sprintf("ConfigVHelp%dText1", i))
         .addr   .ident(.sprintf("ConfigVHelp%dText2", i))
         .endrep
+ConfigHelpBlankList:
+        .addr   ConfigHelpBlankText0
+        .addr   ConfigHelpBlankText1
+        .addr   ConfigHelpBlankText2
+ConfigColorTextList:
+        .addr   ConfigColorRTextEN
+        .addr   ConfigColorGTextEN
+        .addr   ConfigColorBTextEN
+        .addr   ConfigPanelMoreText
+        .addr   ConfigPanelLessText
+        .addr   ConfigPanelSelectText
+        .addr   ConfigPanelDefaultText
+        .addr   ConfigPanelColorText    ; window colors only
 
 ConfigNameTextTbl:
-        .repeat 12, i
+        .repeat 13, i
         .addr   .ident(.sprintf("ConfigName%dText", i))
         .endrep
+
+; ------------------------------------------------------------------------------
+
+; [ colour screen: font colour and the window pattern's colours, for B ]
+
+ConfigColorSave_ext:
+        phb
+        php
+        shorta
+        longi
+        lda     #$7e
+        pha
+        plb
+        jsr     ConfigPatOfs            ; y = pattern * 14
+        ldx     #0
+        longa
+        lda     $1d55
+        sta     f:CONFIG_BACKUP
+@Loop:  lda     $1d57,y
+        sta     f:CONFIG_BACKUP+2,x
+        iny
+        iny
+        inx
+        inx
+        cpx     #14
+        bne     @Loop
+        plp
+        plb
+        rtl
+
+ConfigColorRestore_ext:
+        phb
+        php
+        shorta
+        longi
+        lda     #$7e
+        pha
+        plb
+        jsr     ConfigPatOfs
+        ldx     #0
+        longa
+        lda     f:CONFIG_BACKUP
+        sta     $1d55
+@Loop:  lda     f:CONFIG_BACKUP+2,x
+        sta     $1d57,y
+        iny
+        iny
+        inx
+        inx
+        cpx     #14
+        bne     @Loop
+        plp
+        plb
+        rtl
+
+; [ colour screen, Select: the default font colour or window colours ]
+
+; and the first window colour (as the GBA)
+
+ConfigColorDefault_ext:
+        phb
+        php
+        shorta
+        longi
+        lda     #$7e
+        pha
+        plb
+        lda     z4e
+        cmp     #CONFIG_ROW_COLORS
+        beq     @Window
+        ldx     #$7fff                  ; white
+        stx     $1d55
+        bra     @Done
+@Window:
+        lda     $1d54
+        and     #$c7
+        ora     #$08
+        sta     $1d54
+        jsr     ConfigPatOfs
+        lda     $1d4e
+        longa
+        and     #$000f
+        asl
+        asl
+        asl
+        asl
+        asl
+        tax                             ; pattern * $20 (WindowPal)
+        lda     #7
+        sta     ze0
+@Loop:  lda     f:WindowPal+2,x
+        sta     $1d57,y
+        inx
+        inx
+        iny
+        iny
+        dec     ze0
+        bne     @Loop
+@Done:  plp
+        plb
+        rtl
+
+; [ colour screen, L or R: the previous or next window colour (wrapping) ]
+
+        .a8
+ConfigColorPick_ext:
+        lda     $1d54
+        and     #$38
+        lsr
+        lsr
+        lsr
+        sta     ze0                     ; 1-7
+        lda     zNewCtrlState_L
+        bit     #JOY_R
+        bne     @Next
+        lda     ze0
+        dec     a
+        bne     @Set
+        lda     #7
+        bra     @Set
+@Next:  lda     ze0
+        inc     a
+        cmp     #8
+        bcc     @Set
+        lda     #1
+@Set:   asl
+        asl
+        asl
+        sta     ze0
+        lda     $1d54
+        and     #$c7
+        ora     ze0
+        sta     $1d54
+        rtl
+
+; [ colour screen, up or down (a: buttons): r, g, b (carry set: moved) ]
+
+ConfigColorRow_ext:
+        bit     #>JOY_UP
+        bne     @Up
+        lda     f:CONFIG_RGB
+        cmp     #2
+        bcs     @No
+        inc     a
+        bra     @Set
+@Up:    lda     f:CONFIG_RGB
+        beq     @No
+        dec     a
+@Set:   sta     f:CONFIG_RGB
+        sec
+        rtl
+@No:    clc
+        rtl
+
+; [ colour screen: x = offset of the colour being changed from $1d55 ]
+
+ConfigColorOfs_ext:
+        php
+        longa
+        lda     $1d54
+        and     #$0038
+        beq     @Font
+        lsr
+        lsr                             ; colour * 2
+        sta     ze0
+        jsr     ConfigPatOfs
+        tya
+        clc
+        adc     ze0
+@Font:  tax
+        plp
+        rtl
+
+; [ y = window pattern * 14 (its colours from $1d57) ]
+
+ConfigPatOfs_ext:
+        jsr     ConfigPatOfs
+        rtl
+
+ConfigPatOfs:
+        php
+        longa
+        lda     f:$001d4e
+        and     #$000f
+        asl
+        pha                             ; 2 * pattern
+        asl
+        asl
+        asl
+        sec
+        sbc     1,s                     ; 16 * pattern - 2 * pattern
+        tay
+        pla
+        plp
+        rts
+
+; [ colour screen: the window pattern's colours and the arrow under the one
+;   being changed (bg1 rows 5 and 6, columns 9-15) ]
+
+        .a8
+ConfigColorSwatch_ext:
+        lda     z4e
+        cmp     #CONFIG_ROW_COLORS
+        bne     @Done
+        php
+        longa
+        ldx     #0
+        lda     #$3c01                  ; window palette, colour tiles 1-7
+@Loop:  sta     f:wBG1Tiles::ScreenA+(5*32+9)*2,x
+        pha
+        lda     #0
+        sta     f:wBG1Tiles::ScreenA+(6*32+9)*2,x
+        pla
+        inc     a
+        inx
+        inx
+        cpx     #14
+        bne     @Loop
+        lda     $1d54
+        and     #$0038
+        lsr
+        lsr                             ; colour * 2
+        tax
+        lda     #$34d4                  ; up arrow, green bar palette
+        sta     f:wBG1Tiles::ScreenA+(6*32+8)*2,x
+        plp
+@Done:  rtl
+
+; [ colour screen: bar palettes 4-6 (red, green, blue, as the GBA) ]
+
+ConfigColorBarPal_ext:
+        php
+        longa
+        ldx     #0
+@Loop:  lda     f:ConfigBarPal,x
+        sta     f:wPalBuf::BGPal4+2,x
+        lda     f:ConfigBarPal+6,x
+        sta     f:wPalBuf::BGPal5+2,x
+        lda     f:ConfigBarPal+12,x
+        sta     f:wPalBuf::BGPal6+2,x
+        inx
+        inx
+        cpx     #6
+        bne     @Loop
+        plp
+        rtl
+
+; colours 1-3 of the bar glyphs: fill edge, frame, fill centre
+ConfigBarPal:
+        .word   $34dc, $56fa, $41dc     ; red
+        .word   $1aeb, $56fa, $4b94     ; green
+        .word   $6dc5, $56fa, $6eab     ; blue
 
 ; ------------------------------------------------------------------------------
 
@@ -678,6 +1195,9 @@ ConfigHelp10Text2:      pos_text CONFIG_HELP_10_2
 ConfigHelp11Text0:      pos_text CONFIG_HELP_11_0
 ConfigHelp11Text1:      pos_text CONFIG_HELP_11_1
 ConfigHelp11Text2:      pos_text CONFIG_HELP_11_2
+ConfigHelp12Text0:      pos_text CONFIG_HELP_12_0
+ConfigHelp12Text1:      pos_text CONFIG_HELP_12_1
+ConfigHelp12Text2:      pos_text CONFIG_HELP_12_2
 
 ConfigVHelp0Text0:      pos_text CONFIG_VHELP_0_0
 ConfigVHelp0Text1:      pos_text CONFIG_VHELP_0_1
@@ -721,18 +1241,6 @@ ConfigVHelp12Text2:     pos_text CONFIG_VHELP_12_2
 ConfigVHelp13Text0:     pos_text CONFIG_VHELP_13_0
 ConfigVHelp13Text1:     pos_text CONFIG_VHELP_13_1
 ConfigVHelp13Text2:     pos_text CONFIG_VHELP_13_2
-ConfigVHelp14Text0:     pos_text CONFIG_VHELP_14_0
-ConfigVHelp14Text1:     pos_text CONFIG_VHELP_14_1
-ConfigVHelp14Text2:     pos_text CONFIG_VHELP_14_2
-ConfigVHelp15Text0:     pos_text CONFIG_VHELP_15_0
-ConfigVHelp15Text1:     pos_text CONFIG_VHELP_15_1
-ConfigVHelp15Text2:     pos_text CONFIG_VHELP_15_2
-ConfigVHelp16Text0:     pos_text CONFIG_VHELP_16_0
-ConfigVHelp16Text1:     pos_text CONFIG_VHELP_16_1
-ConfigVHelp16Text2:     pos_text CONFIG_VHELP_16_2
-ConfigVHelp17Text0:     pos_text CONFIG_VHELP_17_0
-ConfigVHelp17Text1:     pos_text CONFIG_VHELP_17_1
-ConfigVHelp17Text2:     pos_text CONFIG_VHELP_17_2
 
 ConfigName0Text:        pos_text CONFIG_NAME_0
 ConfigName1Text:        pos_text CONFIG_NAME_1
@@ -746,6 +1254,16 @@ ConfigName8Text:        pos_text CONFIG_NAME_8
 ConfigName9Text:        pos_text CONFIG_NAME_9
 ConfigName10Text:       pos_text CONFIG_NAME_10
 ConfigName11Text:       pos_text CONFIG_NAME_11
+ConfigName12Text:       pos_text CONFIG_NAME_12
+
+ConfigColorRTextEN:     pos_text CONFIG_COLOR_R
+ConfigColorGTextEN:     pos_text CONFIG_COLOR_G
+ConfigColorBTextEN:     pos_text CONFIG_COLOR_B
+ConfigPanelMoreText:    pos_text CONFIG_PANEL_MORE
+ConfigPanelLessText:    pos_text CONFIG_PANEL_LESS
+ConfigPanelSelectText:  pos_text CONFIG_PANEL_SELECT
+ConfigPanelDefaultText: pos_text CONFIG_PANEL_DEFAULT
+ConfigPanelColorText:   pos_text CONFIG_PANEL_COLOR
 
 .segment "menu_code"
 

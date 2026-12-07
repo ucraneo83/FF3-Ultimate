@@ -153,6 +153,7 @@ LoadMimicAction:
 
 ; check if mimicking x-magic
         shorta
+        jsl     MimicLoadHi_ext         ; ff6 advance: 9th bit of a mimicked throw
         lda     near w7e3f24
         cmp     #BATTLE_CMD::MIMIC
         beq     _01d8                   ; return if no 2nd x-magic command
@@ -192,6 +193,8 @@ SaveMimicAction:
         beq     @0256
         lda     #BATTLE_CMD::MIMIC
         sta     near w7e3f24       ;
+        lda     near w7e3a7c
+        jsl     MimicSaveHi_ext         ; ff6 advance: 9th bit of a throw
         longa
         lda     near w7e3a7c       ; save last command/attack
         sta     near w7e3f20

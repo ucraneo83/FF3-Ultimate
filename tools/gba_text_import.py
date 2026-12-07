@@ -700,11 +700,10 @@ RAW_LONG_PAIRS = [(bytes([0x83, 0x9e, 0x9f, 0xc5]),                      # Def.
 
 
 def vwf_fingerprint(code):
-    # as VwfString: fp = rol(fp) + character
+    # as VwfString: fp = fp * 33 + character
     fp = 0
     for c in code:
-        fp = ((fp << 1) | (fp >> 15)) & 0xFFFF
-        fp = (fp + c) & 0xFFFF
+        fp = (fp * 33 + c) & 0xFFFF
     return fp
 
 
@@ -971,31 +970,35 @@ MENU_LABELS = [
     ("SHOP_NOT_ENOUGH_GIL_MSG", 156, 19), ("SHOP_TOO_MANY_MSG", 155, 19),
     ("SHOP_ONLY_ONE_MSG", 152, 19),
     # config
-    ("CONFIG_BATTLE_MODE", 86, 11), ("CONFIG_BATTLE_SPEED", 89, 11),
-    ("CONFIG_MSG_SPEED", 100, 11), ("CONFIG_CMD_SET", 101, 11), ("CONFIG_GAUGE", 104, 11),
-    ("CONFIG_SOUND", 107, 11), ("CONFIG_CURSOR", 110, 11), ("CONFIG_REEQUIP", 113, 11),
-    ("CONFIG_CONTROLLER", 116, 11), ("CONFIG_MAGIC_ORDER", 221, 11),
-    ("CONFIG_ACTIVE", 87, 8), ("CONFIG_WAIT", 88, 8), ("CONFIG_FAST", 98, 8),
-    ("CONFIG_SLOW", 99, 8), ("CONFIG_CMD_WINDOW", 102, 8), ("CONFIG_CMD_SHORT", 103, 8),
-    ("CONFIG_GAUGE_ON", 105, 8), ("CONFIG_GAUGE_OFF", 106, 8), ("CONFIG_STEREO", 108, 8),
-    ("CONFIG_MONO", 109, 8), ("CONFIG_RESET", 111, 8), ("CONFIG_MEMORY", 112, 8),
-    ("CONFIG_OPTIMUM", 114, 8), ("CONFIG_EMPTY", 115, 8), ("CONFIG_CTRL_SINGLE", 119, 8),
-    ("CONFIG_CTRL_MULTI", 120, 8),
+    ("CONFIG_BATTLE_MODE", 86, 10), ("CONFIG_BATTLE_SPEED", 89, 10),
+    ("CONFIG_MSG_SPEED", 215, 10), ("CONFIG_CMD_SET", 101, 10), ("CONFIG_GAUGE", 104, 10),
+    ("CONFIG_CURSOR", 110, 10), ("CONFIG_REEQUIP", 113, 10), ("CONFIG_MAGIC_ORDER", 221, 10),
+    ("CONFIG_WINDOW_LABEL", 269, 10), ("CONFIG_COLOR", 270, 10), ("CONFIG_WINDOW_COLORS", 271, 10),
+    ("CONFIG_ACTIVE", 87, 8), ("CONFIG_WAIT", 88, 8), ("CONFIG_CMD_WINDOW", 102, 8),
+    ("CONFIG_CMD_SHORT", 103, 8), ("CONFIG_GAUGE_ON", 105, 8), ("CONFIG_GAUGE_OFF", 106, 8),
+    ("CONFIG_RESET", 111, 8), ("CONFIG_MEMORY", 112, 8),
+    ("CONFIG_OPTIMUM", 114, 8), ("CONFIG_EMPTY", 115, 8),
     ("CONFIG_CONFIRM", ("A ", 213), 7), ("CONFIG_BACK", ("B ", 225), 7),
-    # config help texts: ("line", string, line): one line of a GBA help text
-    # (Sound and Controller have none on the GBA)
+    # colour screen panel: the GBA's button icons as words
+    ("CONFIG_PANEL_COLOR", ("L/R: ", 277), 7), ("CONFIG_PANEL_MORE", ("Right: ", 223), 7),
+    ("CONFIG_PANEL_LESS", ("Left: ", 224), 7), ("CONFIG_PANEL_DEFAULT", 222, 6),
+    # config names and help texts, in the GBA list's order (menu/config_gba.asm);
+    # ("line", string, line): one line of a GBA help text
+    ("CONFIG_NAME_0", 86, 19), ("CONFIG_NAME_1", 89, 19), ("CONFIG_NAME_2", 215, 19), ("CONFIG_NAME_3", 101, 19), ("CONFIG_NAME_4", 104, 19), ("CONFIG_NAME_5", 113, 19),
+    ("CONFIG_NAME_6", 110, 19), ("CONFIG_NAME_7", 217, 19), ("CONFIG_NAME_8", 221, 19), ("CONFIG_NAME_9", 269, 19), ("CONFIG_NAME_10", 270, 19), ("CONFIG_NAME_11", 271, 19), ("CONFIG_NAME_12", 226, 19),
     ("CONFIG_HELP_0_0", ("line", 178, 0), 19), ("CONFIG_HELP_0_1", ("line", 178, 1), 19), ("CONFIG_HELP_0_2", ("line", 178, 2), 19),
     ("CONFIG_HELP_1_0", ("line", 181, 0), 19), ("CONFIG_HELP_1_1", ("line", 181, 1), 19), ("CONFIG_HELP_1_2", ("line", 181, 2), 19),
     ("CONFIG_HELP_2_0", ("line", 183, 0), 19), ("CONFIG_HELP_2_1", ("line", 183, 1), 19), ("CONFIG_HELP_2_2", ("line", 183, 2), 19),
     ("CONFIG_HELP_3_0", ("line", 185, 0), 19), ("CONFIG_HELP_3_1", ("line", 185, 1), 19), ("CONFIG_HELP_3_2", ("line", 185, 2), 19),
     ("CONFIG_HELP_4_0", ("line", 188, 0), 19), ("CONFIG_HELP_4_1", ("line", 188, 1), 19), ("CONFIG_HELP_4_2", ("line", 188, 2), 19),
+    ("CONFIG_HELP_5_0", ("line", 191, 0), 19), ("CONFIG_HELP_5_1", ("line", 191, 1), 19), ("CONFIG_HELP_5_2", ("line", 191, 2), 19),
     ("CONFIG_HELP_6_0", ("line", 194, 0), 19), ("CONFIG_HELP_6_1", ("line", 194, 1), 19), ("CONFIG_HELP_6_2", ("line", 194, 2), 19),
-    ("CONFIG_HELP_7_0", ("line", 191, 0), 19), ("CONFIG_HELP_7_1", ("line", 191, 1), 19), ("CONFIG_HELP_7_2", ("line", 191, 2), 19),
+    ("CONFIG_HELP_7_0", ("line", 197, 0), 19), ("CONFIG_HELP_7_1", ("line", 197, 1), 19), ("CONFIG_HELP_7_2", ("line", 197, 2), 19),
     ("CONFIG_HELP_8_0", ("line", 203, 0), 19), ("CONFIG_HELP_8_1", ("line", 203, 1), 19), ("CONFIG_HELP_8_2", ("line", 203, 2), 19),
-    ("CONFIG_HELP_10_0", ("line", 197, 0), 19), ("CONFIG_HELP_10_1", ("line", 197, 1), 19), ("CONFIG_HELP_10_2", ("line", 197, 2), 19),
-    ("CONFIG_HELP_11_0", ("line", 207, 0), 19), ("CONFIG_HELP_11_1", ("line", 207, 1), 19), ("CONFIG_HELP_11_2", ("line", 207, 2), 19),
-    # config option names (top left window), value help texts (A on an option)
-    ("CONFIG_NAME_0", 86, 19), ("CONFIG_NAME_1", 89, 19), ("CONFIG_NAME_2", 100, 19), ("CONFIG_NAME_3", 101, 19), ("CONFIG_NAME_4", 104, 19), ("CONFIG_NAME_5", 107, 19), ("CONFIG_NAME_6", 110, 19), ("CONFIG_NAME_7", 113, 19), ("CONFIG_NAME_8", 221, 19), ("CONFIG_NAME_9", 116, 19), ("CONFIG_NAME_10", 217, 19), ("CONFIG_NAME_11", 226, 19),
+    ("CONFIG_HELP_9_0", ("line", 204, 0), 19), ("CONFIG_HELP_9_1", ("line", 204, 1), 19), ("CONFIG_HELP_9_2", ("line", 204, 2), 19),
+    ("CONFIG_HELP_10_0", ("line", 205, 0), 19), ("CONFIG_HELP_10_1", ("line", 205, 1), 19), ("CONFIG_HELP_10_2", ("line", 205, 2), 19),
+    ("CONFIG_HELP_11_0", ("line", 206, 0), 19), ("CONFIG_HELP_11_1", ("line", 206, 1), 19), ("CONFIG_HELP_11_2", ("line", 206, 2), 19),
+    ("CONFIG_HELP_12_0", ("line", 207, 0), 19), ("CONFIG_HELP_12_1", ("line", 207, 1), 19), ("CONFIG_HELP_12_2", ("line", 207, 2), 19),
     ("CONFIG_VHELP_0_0", ("line", 180, 0), 19), ("CONFIG_VHELP_0_1", ("line", 180, 1), 19), ("CONFIG_VHELP_0_2", ("line", 180, 2), 19),
     ("CONFIG_VHELP_1_0", ("line", 179, 0), 19), ("CONFIG_VHELP_1_1", ("line", 179, 1), 19), ("CONFIG_VHELP_1_2", ("line", 179, 2), 19),
     ("CONFIG_VHELP_2_0", ("line", 182, 0), 19), ("CONFIG_VHELP_2_1", ("line", 182, 1), 19), ("CONFIG_VHELP_2_2", ("line", 182, 2), 19),
@@ -1004,12 +1007,12 @@ MENU_LABELS = [
     ("CONFIG_VHELP_5_0", ("line", 187, 0), 19), ("CONFIG_VHELP_5_1", ("line", 187, 1), 19), ("CONFIG_VHELP_5_2", ("line", 187, 2), 19),
     ("CONFIG_VHELP_6_0", ("line", 189, 0), 19), ("CONFIG_VHELP_6_1", ("line", 189, 1), 19), ("CONFIG_VHELP_6_2", ("line", 189, 2), 19),
     ("CONFIG_VHELP_7_0", ("line", 190, 0), 19), ("CONFIG_VHELP_7_1", ("line", 190, 1), 19), ("CONFIG_VHELP_7_2", ("line", 190, 2), 19),
+    ("CONFIG_VHELP_8_0", ("line", 192, 0), 19), ("CONFIG_VHELP_8_1", ("line", 192, 1), 19), ("CONFIG_VHELP_8_2", ("line", 192, 2), 19),
+    ("CONFIG_VHELP_9_0", ("line", 193, 0), 19), ("CONFIG_VHELP_9_1", ("line", 193, 1), 19), ("CONFIG_VHELP_9_2", ("line", 193, 2), 19),
     ("CONFIG_VHELP_10_0", ("line", 195, 0), 19), ("CONFIG_VHELP_10_1", ("line", 195, 1), 19), ("CONFIG_VHELP_10_2", ("line", 195, 2), 19),
     ("CONFIG_VHELP_11_0", ("line", 196, 0), 19), ("CONFIG_VHELP_11_1", ("line", 196, 1), 19), ("CONFIG_VHELP_11_2", ("line", 196, 2), 19),
-    ("CONFIG_VHELP_12_0", ("line", 192, 0), 19), ("CONFIG_VHELP_12_1", ("line", 192, 1), 19), ("CONFIG_VHELP_12_2", ("line", 192, 2), 19),
-    ("CONFIG_VHELP_13_0", ("line", 193, 0), 19), ("CONFIG_VHELP_13_1", ("line", 193, 1), 19), ("CONFIG_VHELP_13_2", ("line", 193, 2), 19),
-    ("CONFIG_VHELP_16_0", ("line", 198, 0), 19), ("CONFIG_VHELP_16_1", ("line", 198, 1), 19), ("CONFIG_VHELP_16_2", ("line", 198, 2), 19),
-    ("CONFIG_VHELP_17_0", ("line", 199, 0), 19), ("CONFIG_VHELP_17_1", ("line", 199, 1), 19), ("CONFIG_VHELP_17_2", ("line", 199, 2), 19),
+    ("CONFIG_VHELP_12_0", ("line", 198, 0), 19), ("CONFIG_VHELP_12_1", ("line", 198, 1), 19), ("CONFIG_VHELP_12_2", ("line", 198, 2), 19),
+    ("CONFIG_VHELP_13_0", ("line", 199, 0), 19), ("CONFIG_VHELP_13_1", ("line", 199, 1), 19), ("CONFIG_VHELP_13_2", ("line", 199, 2), 19),
     # party select
     ("PARTY_TITLE", 40, 7), ("PARTY_MSG_1", 241, 19), ("PARTY_MSG_2", 242, 19),
     ("PARTY_MSG_3", 243, 19), ("PARTY_ERROR_MSG2", 244, 19),

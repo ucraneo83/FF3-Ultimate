@@ -392,66 +392,73 @@ MENU_TEXT_INC = 1
 .define CONFIG_STEREO                   BG1A, {14, 15}, {"Stereo{0}"}
 .define CONFIG_MONO                     BG1A, {22, 15}, {"Mono{0}"}
 .define CONFIG_MEMORY                   BG1A, {22, 17}, {"Memory{0}"}
-.define CONFIG_OPTIMUM                  BG1A, {14, 19}, {"Optimum{0}"}
+.define CONFIG_OPTIMUM                  BG1A, {14, 15}, {"Optimum{0}"}
 .define CONFIG_CTRL_MULTI               BG1A, {22, 29}, {"Multiple{0}"}
 .define CONFIG_BATTLE_SPEED_NUM         BG1A, {14, 7}, {"1 2 3 4 5 6{0}"}
 .define CONFIG_MSG_SPEED_NUM            BG1A, {14, 9}, {"1 2 3 4 5 6{0}"}
-.define CONFIG_CURSOR                   BG1A, {3, 17}, {"Cursor{0}"}
+.define CONFIG_CURSOR                   BG1A, {4, 17}, {"Cursor{0}"}
 
 .define CONFIG_TITLE                    BG3A, {24, 2}, {"Config{0}"}
 .define CONFIG_CONFIRM                  BG3A, {23, 22}, {"A Confirm{0}"} ; fit 7
 .define CONFIG_BACK                     BG3A, {23, 24}, {"B Back{0}"} ; fit 7
-.define CONFIG_BATTLE_MODE              BG1A, {3, 5}, {"Bat.Mode{0}"}
-.define CONFIG_BATTLE_SPEED             BG1A, {3, 7}, {"Bat.Speed{0}"}
-.define CONFIG_MSG_SPEED                BG1A, {3, 9}, {"Msg.Speed{0}"}
-.define CONFIG_CMD_SET                  BG1A, {3, 11}, {"Cmd.Set{0}"}
-.define CONFIG_GAUGE                    BG1A, {3, 13}, {"Gauge{0}"}
+.define CONFIG_BATTLE_MODE              BG1A, {4, 5}, {"Bat.Mode{0}"}
+.define CONFIG_BATTLE_SPEED             BG1A, {4, 7}, {"Bat.Speed{0}"}
+.define CONFIG_MSG_SPEED                BG1A, {4, 9}, {"Msg.Speed{0}"}
+.define CONFIG_CMD_SET                  BG1A, {4, 11}, {"Cmd.Set{0}"}
+.define CONFIG_GAUGE                    BG1A, {4, 13}, {"Gauge{0}"}
 .define CONFIG_SOUND                    BG1A, {3, 15}, {"Sound{0}"}
-.define CONFIG_REEQUIP                  BG1A, {3, 19}, {"Reequip{0}"}
+.define CONFIG_REEQUIP                  BG1A, {4, 15}, {"Reequip{0}"}
 .define CONFIG_ACTIVE                   BG1A, {14, 5}, {"Active{0}"}
 .define CONFIG_CMD_WINDOW               BG1A, {14, 11}, {"Window{0}"}
 .define CONFIG_RESET                    BG1A, {14, 17}, {"Reset{0}"}
-.define CONFIG_EMPTY                    BG1A, {22, 19}, {"Empty{0}"}
+.define CONFIG_EMPTY                    BG1A, {22, 15}, {"Empty{0}"}
 .define CONFIG_CTRL_SINGLE              BG1A, {14, 29}, {"Single{0}"}
 
-.define CONFIG_MAGIC_ORDER              BG1A, {3, 21}, {"Mag.Order{0}"}
-.define CONFIG_WINDOW_LABEL             BG1B, {3, 13}, {"Window{0}"}
-.define CONFIG_COLOR                    BG1B, {3, 15}, {"Color{0}"}
-.define CONFIG_MAGIC_ORDER_A            BG1A, {14, 23}, {"A{2dot}{0}"}
-.define CONFIG_MAGIC_ORDER_B            BG1A, {14, 25}, {"B{2dot}{0}"}
-.define CONFIG_MAGIC_ORDER_C            BG1A, {14, 27}, {"C{2dot}{0}"}
-.define CONFIG_COLOR_BAR_R              BG1B, {18, 19}, {"{gauge_left}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_right}{0}"}
-.define CONFIG_COLOR_BAR_G              BG1B, {18, 21}, {"{gauge_left}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_right}{0}"}
-.define CONFIG_COLOR_BAR_B              BG1B, {18, 23}, {"{gauge_left}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_right}{0}"}
-.define CONFIG_COLOR_R                  BG1B, {14, 19}, {"R{0}"}
-.define CONFIG_COLOR_G                  BG1B, {14, 21}, {"G{0}"}
-.define CONFIG_COLOR_B                  BG1B, {14, 23}, {"B{0}"}
-.define CONFIG_WINDOW_NUM               BG1B, {14, 13}, {"1 2 3 4 5 6 7 8{0}"}
+.define CONFIG_MAGIC_ORDER              BG1A, {4, 21}, {"Mag.Order{0}"}
+.define CONFIG_WINDOW_LABEL             BG1A, {4, 29}, {"Window Pattern{0}"}
+.define CONFIG_COLOR                    BG1A, {4, 31}, {"Font Color{0}"}
+.define CONFIG_WINDOW_COLORS            BG1B, {4, 1}, {"Window Colors{0}"}
+.define CONFIG_MAGIC_ORDER_A            BG1A, {14, 23}, {"1 …{0}"}
+.define CONFIG_MAGIC_ORDER_B            BG1A, {14, 25}, {"2 …{0}"}
+.define CONFIG_MAGIC_ORDER_C            BG1A, {14, 27}, {"3 …{0}"}
+.define CONFIG_COLOR_BAR_R              BG1A, {9, 8}, {"{gauge_left}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_right}{0}"}
+.define CONFIG_COLOR_BAR_G              BG1A, {9, 11}, {"{gauge_left}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_right}{0}"}
+.define CONFIG_COLOR_BAR_B              BG1A, {9, 14}, {"{gauge_left}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_empty}{gauge_right}{0}"}
+.define CONFIG_COLOR_R                  BG1A, {4, 8}, {"R{0}"}
+.define CONFIG_COLOR_G                  BG1A, {4, 11}, {"G{0}"}
+.define CONFIG_COLOR_B                  BG1A, {4, 14}, {"B{0}"}
+.define CONFIG_WINDOW_NUM               BG1A, {14, 29}, {"1 2 3 4 5 6 7 8{0}"}
+.define CONFIG_PANEL_COLOR              BG3A, {23, 5}, {"L/R: Color{0}"} ; fit 7
+.define CONFIG_PANEL_MORE               BG3A, {23, 8}, {"Right: More{0}"} ; fit 7
+.define CONFIG_PANEL_LESS               BG3A, {23, 11}, {"Left: Less{0}"} ; fit 7
+.define CONFIG_PANEL_SELECT             BG3A, {23, 14}, {"Select:{0}"} ; fit 7
+.define CONFIG_PANEL_DEFAULT            BG3A, {24, 15}, {"Default{0}"} ; fit 6
 .define CONFIG_MAGIC_ORDER_NUM          BG1A, {14, 21}, {"1 2 3 4 5 6{0}"}
 .define CONFIG_FONT                     BG1B, {14, 15}, {"Font{0}"}
 .define CONFIG_WINDOW                   BG1B, {22, 15}, {"Window{0}"}
 
 .define CONFIG_RETURN                   BG1B, {25, 14}, {j"もどす{0}"}
 .define CONFIG_COLOR_BOX                BG1B, {22, 17}, {"{1}{2}{3}{4}{5}{6}{7}{0}"}
-.define CONFIG_MAGIC_TYPE_1             {"{white}Healing  "}
-.define CONFIG_MAGIC_TYPE_2             {"{black}Attack   "}
-.define CONFIG_MAGIC_TYPE_3             {"{effect}Effect   "}
+.define CONFIG_MAGIC_TYPE_1             {"Healing   "}
+.define CONFIG_MAGIC_TYPE_2             {"Attack    "}
+.define CONFIG_MAGIC_TYPE_3             {"Effect    "}
 
 ; config help texts (ff6 advance): the GBA ones from assets/text_gba
 ; (tools/gba_text_import.py) replace these; fit: cells each line covers
 ; config option names and value help texts (ff6 advance)
 .define CONFIG_NAME_0                   BG3A, {2, 2}, {"Battle Mode{0}"} ; fit 19
 .define CONFIG_NAME_1                   BG3A, {2, 2}, {"Battle Speed{0}"} ; fit 19
-.define CONFIG_NAME_2                   BG3A, {2, 2}, {"Message Speed{0}"} ; fit 19
-.define CONFIG_NAME_3                   BG3A, {2, 2}, {"Command Set{0}"} ; fit 19
+.define CONFIG_NAME_2                   BG3A, {2, 2}, {"Battle Messages{0}"} ; fit 19
+.define CONFIG_NAME_3                   BG3A, {2, 2}, {"Command Settings{0}"} ; fit 19
 .define CONFIG_NAME_4                   BG3A, {2, 2}, {"ATB Gauge{0}"} ; fit 19
-.define CONFIG_NAME_5                   BG3A, {2, 2}, {"Sound{0}"} ; fit 19
-.define CONFIG_NAME_6                   BG3A, {2, 2}, {"Cursor{0}"} ; fit 19
-.define CONFIG_NAME_7                   BG3A, {2, 2}, {"Reequip{0}"} ; fit 19
+.define CONFIG_NAME_5                   BG3A, {2, 2}, {"Reequip{0}"} ; fit 19
+.define CONFIG_NAME_6                   BG3A, {2, 2}, {"Cursor Position{0}"} ; fit 19
+.define CONFIG_NAME_7                   BG3A, {2, 2}, {"Auto-Dash{0}"} ; fit 19
 .define CONFIG_NAME_8                   BG3A, {2, 2}, {"Magic Order{0}"} ; fit 19
-.define CONFIG_NAME_9                   BG3A, {2, 2}, {"Controller{0}"} ; fit 19
-.define CONFIG_NAME_10                  BG3A, {2, 2}, {"Auto-Dash{0}"} ; fit 19
-.define CONFIG_NAME_11                  BG3A, {2, 2}, {"Bestiary{0}"} ; fit 19
+.define CONFIG_NAME_9                   BG3A, {2, 2}, {"Window Pattern{0}"} ; fit 19
+.define CONFIG_NAME_10                  BG3A, {2, 2}, {"Font Color{0}"} ; fit 19
+.define CONFIG_NAME_11                  BG3A, {2, 2}, {"Window Colors{0}"} ; fit 19
+.define CONFIG_NAME_12                  BG3A, {2, 2}, {"Bestiary{0}"} ; fit 19
 .define CONFIG_VHELP_0_0                BG3A, {2, 22}, {"Time flows while you choose.{0}"} ; fit 19
 .define CONFIG_VHELP_0_1                BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_VHELP_0_2                BG3A, {2, 26}, {"{0}"} ; fit 19
@@ -476,11 +483,11 @@ MENU_TEXT_INC = 1
 .define CONFIG_VHELP_7_0                BG3A, {2, 22}, {"Hide the ATB gauge in battle.{0}"} ; fit 19
 .define CONFIG_VHELP_7_1                BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_VHELP_7_2                BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_8_0                BG3A, {2, 22}, {"Sound in stereo.{0}"} ; fit 19
-.define CONFIG_VHELP_8_1                BG3A, {2, 24}, {"{0}"} ; fit 19
+.define CONFIG_VHELP_8_0                BG3A, {2, 22}, {"Optimum equipment when relics{0}"} ; fit 19
+.define CONFIG_VHELP_8_1                BG3A, {2, 24}, {"change it.{0}"} ; fit 19
 .define CONFIG_VHELP_8_2                BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_9_0                BG3A, {2, 22}, {"Sound in monaural.{0}"} ; fit 19
-.define CONFIG_VHELP_9_1                BG3A, {2, 24}, {"{0}"} ; fit 19
+.define CONFIG_VHELP_9_0                BG3A, {2, 22}, {"Remove the equipment when{0}"} ; fit 19
+.define CONFIG_VHELP_9_1                BG3A, {2, 24}, {"relics change it.{0}"} ; fit 19
 .define CONFIG_VHELP_9_2                BG3A, {2, 26}, {"{0}"} ; fit 19
 .define CONFIG_VHELP_10_0               BG3A, {2, 22}, {"The cursor starts at the top.{0}"} ; fit 19
 .define CONFIG_VHELP_10_1               BG3A, {2, 24}, {"{0}"} ; fit 19
@@ -488,24 +495,12 @@ MENU_TEXT_INC = 1
 .define CONFIG_VHELP_11_0               BG3A, {2, 22}, {"The cursor stays where it was.{0}"} ; fit 19
 .define CONFIG_VHELP_11_1               BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_VHELP_11_2               BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_12_0               BG3A, {2, 22}, {"Optimum equipment when relics{0}"} ; fit 19
-.define CONFIG_VHELP_12_1               BG3A, {2, 24}, {"change it.{0}"} ; fit 19
+.define CONFIG_VHELP_12_0               BG3A, {2, 22}, {"Dash without holding B.{0}"} ; fit 19
+.define CONFIG_VHELP_12_1               BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_VHELP_12_2               BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_13_0               BG3A, {2, 22}, {"Remove the equipment when{0}"} ; fit 19
-.define CONFIG_VHELP_13_1               BG3A, {2, 24}, {"relics change it.{0}"} ; fit 19
+.define CONFIG_VHELP_13_0               BG3A, {2, 22}, {"Hold B to dash.{0}"} ; fit 19
+.define CONFIG_VHELP_13_1               BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_VHELP_13_2               BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_14_0               BG3A, {2, 22}, {"One player controls everyone.{0}"} ; fit 19
-.define CONFIG_VHELP_14_1               BG3A, {2, 24}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_14_2               BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_15_0               BG3A, {2, 22}, {"A second player controls the{0}"} ; fit 19
-.define CONFIG_VHELP_15_1               BG3A, {2, 24}, {"characters set to Cntlr2.{0}"} ; fit 19
-.define CONFIG_VHELP_15_2               BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_16_0               BG3A, {2, 22}, {"Dash without holding B.{0}"} ; fit 19
-.define CONFIG_VHELP_16_1               BG3A, {2, 24}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_16_2               BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_17_0               BG3A, {2, 22}, {"Hold B to dash.{0}"} ; fit 19
-.define CONFIG_VHELP_17_1               BG3A, {2, 24}, {"{0}"} ; fit 19
-.define CONFIG_VHELP_17_2               BG3A, {2, 26}, {"{0}"} ; fit 19
 .define CONFIG_HELP_BLANK_0             BG3A, {2, 22}, {"{0}"} ; fit 19
 .define CONFIG_HELP_BLANK_1             BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_BLANK_2             BG3A, {2, 26}, {"{0}"} ; fit 19
@@ -524,27 +519,30 @@ MENU_TEXT_INC = 1
 .define CONFIG_HELP_4_0                 BG3A, {2, 22}, {"Show or hide the ATB gauge.{0}"} ; fit 19
 .define CONFIG_HELP_4_1                 BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_4_2                 BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_HELP_5_0                 BG3A, {2, 22}, {"Stereo or monaural sound.{0}"} ; fit 19
+.define CONFIG_HELP_5_0                 BG3A, {2, 22}, {"Equipment changes after relics.{0}"} ; fit 19
 .define CONFIG_HELP_5_1                 BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_5_2                 BG3A, {2, 26}, {"{0}"} ; fit 19
 .define CONFIG_HELP_6_0                 BG3A, {2, 22}, {"Where the menu cursor starts.{0}"} ; fit 19
 .define CONFIG_HELP_6_1                 BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_6_2                 BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_HELP_7_0                 BG3A, {2, 22}, {"Equipment changes after relics.{0}"} ; fit 19
+.define CONFIG_HELP_7_0                 BG3A, {2, 22}, {"Walk faster without holding B.{0}"} ; fit 19
 .define CONFIG_HELP_7_1                 BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_7_2                 BG3A, {2, 26}, {"{0}"} ; fit 19
 .define CONFIG_HELP_8_0                 BG3A, {2, 22}, {"The order of the magic lists.{0}"} ; fit 19
 .define CONFIG_HELP_8_1                 BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_8_2                 BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_HELP_9_0                 BG3A, {2, 22}, {"Multiple: two players in battle.{0}"} ; fit 19
+.define CONFIG_HELP_9_0                 BG3A, {2, 22}, {"The look of the windows.{0}"} ; fit 19
 .define CONFIG_HELP_9_1                 BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_9_2                 BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_HELP_10_0                BG3A, {2, 22}, {"Walk faster without holding B.{0}"} ; fit 19
+.define CONFIG_HELP_10_0                BG3A, {2, 22}, {"The color of the text.{0}"} ; fit 19
 .define CONFIG_HELP_10_1                BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_10_2                BG3A, {2, 26}, {"{0}"} ; fit 19
-.define CONFIG_HELP_11_0                BG3A, {2, 22}, {"Opens the bestiary.{0}"} ; fit 19
+.define CONFIG_HELP_11_0                BG3A, {2, 22}, {"The colors of the windows.{0}"} ; fit 19
 .define CONFIG_HELP_11_1                BG3A, {2, 24}, {"{0}"} ; fit 19
 .define CONFIG_HELP_11_2                BG3A, {2, 26}, {"{0}"} ; fit 19
+.define CONFIG_HELP_12_0                BG3A, {2, 22}, {"Opens the bestiary.{0}"} ; fit 19
+.define CONFIG_HELP_12_1                BG3A, {2, 24}, {"{0}"} ; fit 19
+.define CONFIG_HELP_12_2                BG3A, {2, 26}, {"{0}"} ; fit 19
 
 .define CMD_ARRANGE_TITLE               BG3A, {3, 2}, {"Arrange{0}"}
 

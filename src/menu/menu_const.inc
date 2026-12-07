@@ -484,11 +484,17 @@ VWF_FIT         = $10                   ; positioned string prefix: VWF_FIT, cel
 ; config menu (menu/config_gba.asm), bytes
 CONFIG_HELP_ROW = $7f9ef8               ; help text group drawn
 CONFIG_TITLE_ROW = $7f9ef9              ; option name drawn
-CONFIG_TOP      = $7f9efa               ; first row shown (16 pixels)
-CONFIG_SCROLL_PX = $7f9efb              ; list scroll position (pixels)
+CONFIG_WGFX     = $7f9efa               ; frames dma 1 sends window graphics
+CONFIG_SCROLL_PX = $7f9efb              ; list scroll position (0, 128: page 2)
 CONFIG_DIRTY_CNT = $7f9efc              ; frames left to send bg1 rows
 CONFIG_DIRTY_ROW = $7f9efd              ; first bg1 row to send
 CONFIG_DIRTY_N  = $7f9efe               ; bg1 rows to send
+CONFIG_PICK     = $7f9eff               ; value under the cursor (value mode)
+CONFIG_RGB      = $7fa314               ; colour screen: r, g or b
+CONFIG_BARPAL   = $7fa315               ; colour screen: the bar's palette
+CONFIG_SEL      = $7fa316               ; colour screen: select held
+CONFIG_BACKUP   = $7fa340               ; colour screen: the colours before
+                                        ; (16 bytes; equip and status buffers)
 VWF_SCR         = $9f00                 ; 2bpp tiles of one run (65 x 16 bytes)
 VWF_ALTDMA      = $a310                 ; nonzero: tilemap dma 1 and 2 on
                                         ; alternate frames (until screen off)

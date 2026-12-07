@@ -3545,6 +3545,32 @@ UpdatePPU:
 ; disable DMA
 @1412:  stz     hHDMAEN
         stz     hMDMAEN
+.if LANG_EN
+        jsr     UpdateMode7Regs
+        jsr     TfrSprites
+        jsr     TfrPal
+        jsl     VwfTfr_ext              ; ff6 advance: queued text tiles first
+        bit     #%1100                  ; a text tilemap waits for its tiles:
+        bne     :++                     ; both tilemaps and the scroll wait,
+        pha                             ; so a new screen shows all at once
+        jsr     SetBGScrollRegs
+        pla
+        lsr                             ; tilemaps that would show tiles not
+        bcs     :+                      ; sent yet wait a frame
+        pha
+        jsr     TfrVRAM1
+        pla
+:       lsr
+        bcs     :+
+        jsr     TfrVRAM2
+:       lda     zEnableHDMA             ; hdma back on now: when the tilemaps
+        sta     hHDMAEN                 ; wait, the menu skips a frame and
+        rts                             ; WaitVblank would leave it off
+
+; [ set bg scrolling registers ]
+
+SetBGScrollRegs:
+.endif
 
 ; set bg scrolling registers
         lda     zBG1HScroll
@@ -3571,21 +3597,12 @@ UpdatePPU:
         sta     hBG3VOFS
         lda     zBG3VScroll+1
         sta     hBG3VOFS
+.if LANG_EN
+        rts
+.else
         jsr     UpdateMode7Regs
         jsr     TfrSprites
         jsr     TfrPal
-.if LANG_EN
-        jsl     VwfTfr_ext              ; ff6 advance: queued text tiles first
-        lsr                             ; tilemaps that would show tiles not
-        bcs     :+                      ; sent yet wait a frame
-        pha
-        jsr     TfrVRAM1
-        pla
-:       lsr
-        bcs     :+
-        jmp     TfrVRAM2
-:       rts
-.else
         jsr     TfrVRAM1
         jmp     TfrVRAM2
 .endif

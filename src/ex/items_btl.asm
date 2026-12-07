@@ -139,6 +139,7 @@ THROW_SEL = $7ef000                     ; 4 bytes
 THROW_HI = $7ef004                      ; 8 bytes
 THROW_CORE_HI = $7ef00c
 THROW_GFX_HI = $7ef00d
+MIMIC_HI = $7ef00e                      ; 9th bit of the throw saved for Gogo's Mimic
 
 BTL_CUR_CHAR = $7e62ca                  ; w7e62ca: character using the menu
 BTL_THROW_ITEM = $7e7a85                ; w7e7a85: item picked for throw/tools
@@ -169,6 +170,47 @@ ItemJumpThrowEx:
         sta     f:THROW_HI+6
         sta     f:THROW_CORE_HI
         sta     f:THROW_GFX_HI
+        sta     f:MIMIC_HI
+        plp
+        rtl
+.endproc
+
+; [ mimic data saved: 9th bit of a throw ]
+
+; (from SaveMimicAction) A = the saved command. THROW_GFX_HI still holds the
+; 9th bit of the throw that was just executed. Keeps A, X, Y.
+
+.proc MimicSaveHi_ext
+        php
+        sep     #$20
+        .a8
+        pha
+        cmp     #BATTLE_CMD::THROW
+        bne     Lo
+        lda     f:THROW_GFX_HI
+        bra     Set
+Lo:     lda     #0
+Set:    sta     f:MIMIC_HI
+        pla
+        plp
+        rtl
+.endproc
+
+; [ mimic loaded: a mimicked throw gets the item's 9th bit ]
+
+; (from LoadMimicAction) X = the mimicking character. Keeps A, X, Y.
+
+.proc MimicLoadHi_ext
+        php
+        sep     #$20
+        .a8
+        pha
+        lda     f:$7e3f20               ; w7e3f20: mimicked command
+        cmp     #BATTLE_CMD::THROW
+        bne     Done
+        lda     f:MIMIC_HI
+        sta     f:THROW_HI,x
+Done:   pla
         plp
         rtl
 .endproc

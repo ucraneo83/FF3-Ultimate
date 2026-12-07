@@ -355,9 +355,14 @@ SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
         clc
         adc     VWF_PEN
         sta     VWF_PEN
-        lda     VWF_FPV                 ; fingerprint = rol(fingerprint) + char
+        lda     VWF_FPV                 ; fingerprint = fingerprint * 33 + char
+        asl                             ; (rol + char made "8800" and "9600"
+        asl                             ; alike: a changed number not redrawn)
         asl
-        adc     #0
+        asl
+        asl
+        clc
+        adc     VWF_FPV
         clc
         adc     VWF_T0
         sta     VWF_FPV
@@ -1544,7 +1549,8 @@ Pass3:  stz     VWF_K
 
 ; in: a8, i16, dp 0 (UpdatePPU, after the sprites and the palette)
 ; out: a = bit 0: skip dma 1, bit 1: skip dma 2 (tilemaps that would show
-;      tiles not sent yet; the menu sends them again next frame)
+;      tiles not sent yet, or the other tilemap's frame; the menu sends them
+;      again next frame), bits 2-3: the same, waiting for tiles only
 
         .a8
 .proc VwfTfr_ext
@@ -1649,7 +1655,10 @@ Pass3:  stz     VWF_K
 @Empty: stz     VWF_QHEAD
         stz     VWF_QTAIL
         stz     VWF_SKIPPED
-@Done:  lda     VWF_SKIP
+@Done:  lda     VWF_SKIP                ; bits 2-3: tilemaps waiting for tiles
+        asl
+        asl
+        ora     VWF_SKIP
         ora     VWF_ALTM
         plb
         plp

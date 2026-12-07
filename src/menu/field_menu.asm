@@ -397,7 +397,7 @@ InitStatusCursor:
         array_label MENU_STATE, MENU_STATE::CONFIG_INIT
 .if LANG_EN
         jmp     ConfigInitEN            ; ff6 advance (menu/config_gba.asm)
-.endif
+.else
 @1c7d:  jsr     DisableInterrupts
         stz     z4a         ; set page to 0
         jsr     InitWindow2PosHDMA
@@ -427,6 +427,7 @@ InitStatusCursor:
         lda     #MENU_STATE::CONFIG_SELECT
         sta     zNextMenuState         ; config menu state
         jmp     EnableInterrupts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1587,7 +1588,7 @@ InitMagicMenu:
         array_label MENU_STATE, MENU_STATE::CONFIG_SELECT
 .if LANG_EN
         jmp     ConfigSelectEN          ; ff6 advance (menu/config_gba.asm)
-.endif
+.else
 @22c5:  jsr     InitDMA1BG1ScreenAB
         lda     zRepCtrlState_H
         bit     #>JOY_DOWN
@@ -1854,6 +1855,8 @@ ScrollConfigPage:
 @2406:  stz     z4a
         jsr     ShowConfigPage1
 @240b:  rts
+
+.endif
 
 ; ------------------------------------------------------------------------------
 

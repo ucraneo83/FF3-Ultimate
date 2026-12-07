@@ -1,3 +1,8 @@
+; ff6 advance: 1 = Advance's darker menu windows (brightness decrease from the
+; top to the bottom of the screen); 0 = the SNES window gradient, as light as
+; the field dialogue window (the user's choice, 2026-12-07)
+MENU_GBA_DARK = 0
+
 .segment "menu_code_far"
 
         fixed_block $0600
@@ -59,7 +64,7 @@ InitGradientHDMA:
         tsb     zEnableHDMA
         lda     #$80
         sta     hCGSWSEL
-.if LANG_EN
+.if LANG_EN && MENU_GBA_DARK
         lda     #MENU_GBA_ADDSUB
 .else
         lda     #$82
@@ -77,7 +82,7 @@ InitGradientHDMA:
 
 ; pointers to add/sub dma tables
 MenuAddSubHDMATblPtrs:
-.if LANG_EN
+.if LANG_EN && MENU_GBA_DARK
 ; ff6 advance: every menu uses the gba's darkening (see below)
         .addr   MenuAddSubHDMATbl_00
         .addr   MenuAddSubHDMATbl_00
@@ -89,7 +94,7 @@ MenuAddSubHDMATblPtrs:
 .endif
 
 ; add/sub hdma data for normal menu window
-.if LANG_EN
+.if LANG_EN && MENU_GBA_DARK
 ; ff6 advance: as the gba (brightness decrease on the window layer, from 1/2
 ; at the top to 1/16 at the bottom): subtract the fixed colour from bg2 and
 ; the backdrop and halve, the fixed colour ramping from 0 to 13
@@ -107,7 +112,7 @@ MenuAddSubHDMATbl_00:
 
 ; pointers to fixed color hdma tables
 MenuFixedColorHDMATblPtrs:
-.if LANG_EN
+.if LANG_EN && MENU_GBA_DARK
         .addr   MenuFixedColorHDMATbl_00
         .addr   MenuFixedColorHDMATbl_00
         .addr   MenuFixedColorHDMATbl_00
@@ -118,7 +123,7 @@ MenuFixedColorHDMATblPtrs:
 .endif
 
 ; fixed color hdma data for normal menu window
-.if LANG_EN
+.if LANG_EN && MENU_GBA_DARK
 MenuFixedColorHDMATbl_00:
         hdma_byte 16, FIXED_CLR::WHITE | 0
         hdma_byte 16, FIXED_CLR::WHITE | 1

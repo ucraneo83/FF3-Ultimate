@@ -33,7 +33,8 @@ Branch `advance`. `main` stays vanilla.
 - **Music Player unlock (as Advance):** Extra on the load screen shows the
   Music Player only when a save file has cleared the game (flag set by "the
   end"); other saves show the Bestiary only. Old saves start with it locked.
-- **Config page 2:** Bestiary row moved left of the window colour swatches.
+- **Config page 2:** Bestiary row moved left of the window colour swatches
+  (since 2026-12-07 the GBA list, see below).
 - **Bestiary picture frame:** one colour, the header window's blue, on all
   four sides (palette 6; the window gradient is off on that window).
 - **Dash changes:** with Auto-Dash on, holding B walks (your choice; on the
@@ -524,3 +525,141 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
   was corrupted (red backdrop) and the backdrop write could flip those
   switches. It now lives in a free word of the extra save block
   (SAVE_EX_LIVE + $0e). Tested: Kaiser fight, Diabolos, exit, Grand Cavern.
+- **Menu windows lighter (user choice, 2026-12-07):** on the GBA, menus and
+  dialogue windows share one dark navy gradient; the port had Advance's dark
+  menus but the SNES-light dialogue window. The menus now use the SNES window
+  gradient again (`MENU_GBA_DARK = 0` in `src/menu/menu_init_2.asm`; 1 brings
+  Advance's darkening back), the same blue as the dialogue and battle windows.
+- **Menu screen changes in one frame (shop flicker fix):** when text tilemaps
+  waited for their VWF tiles, the menu NMI turned HDMA off (UpdatePPU) and
+  WaitVblank, held back a frame, did not turn it on again: no window gradient
+  and wrong BG3 row scroll for a frame or two, seen as a flash when picking an
+  item to buy. The NMI now re-enables HDMA itself, and while a tilemap waits
+  for tiles it holds both tilemaps and the scroll registers, so the window
+  layer and the new text switch in the same frame (`VwfTfr_ext` returns tile
+  waits in bits 2-3, apart from the alternate-frame bits). Tested: shop buy
+  frame by frame (no transient frames), item list scrolling, equip, config,
+  bestiary.
+- **Tests 2026-12-07 (scripted, release and debug ROMs):**
+  - Gogo (Mime, in Locke's slot): Status shows Select Set commands; Select
+    on Mimic does nothing (fixed slot), on another slot opens the SNES side
+    list (Attack, Magic, Items, Bushido, Tools, Slot), A sets it; Equip
+    lists and stat changes. Mimic in battle was checked in B3. Advance's
+    look of the command list (the SNES pan here) not compared.
+  - Shops: armor, relic, item, Figaro (half price only for Edgar, not in
+    the party) and vendor ("Vendor" title): greeting, list, quantity,
+    purchase, gil; the redraw bug below found here.
+  - Save-only menu (event $67) in its real place, map $0DF after "the
+    end": Save cleared game data? Yes, save screen, slot saved, title
+    screen. The save loads with the star (cleared) and Extra shows the
+    Music Player. Called on its own (not as Advance uses it) the field
+    is not reloaded afterwards (garbled until the next map load); harmless
+    since $66 (title) always follows.
+  - No save file: A on the title starts a new game (SNES behaviour).
+  - Cactuar: a Cactrot battle won counts 1 (SAVE_EX $50); with 10 kills
+    world tile (63,192) gives Gigantuar (formation $27F, "Can't run
+    away!" from the GBA formation flags); losing: game over; winning: map
+    $1AF "Look! Magicite!", xbit $61 set (no more Gigantuar).
+  - Party select: Status from it and back, "Party must have at least 1
+    member!", A on an empty slot: the SNES invalid-choice mosaic.
+  - Event sweep: every field event of maps $005-$19F (1682 trigger and
+    NPC events, 280 maps), each called from a snapshot of its map taken
+    from the cleared save (story state of that save, monsters auto-won).
+    1472 finish (181 of them after the harness saw a non-event pointer
+    for a moment: menus, battles and map loads reuse those bytes); the
+    other 210 don't finish in 1200 frames: 44 open a menu (shops, party,
+    names), 32 go to the world map or a vehicle, 26 have longer battles,
+    25 wait at a dialogue choice, 83 are scenes out of their story order
+    (waiting for objects that aren't there, or fading out and ending).
+    Their screenshots show normal maps and text; no crash or broken
+    graphics. Tools: build/p8 mkevsweep.py, evsweep.sh, evclass.py.
+  - "The end" with the real ending song (Ending Theme 2 then $BB): THE
+    END appears at the song's marker, stars, A fades to the save prompt.
+    With the .msu/.pcm files: the opening movie at power-on (Start skips
+    it) and the ending movie from $BB (the opera, Celes, the coin, Kefka),
+    then THE END as above.
+  - Window patterns 1-8 with the save's colours: menus, field dialogue
+    (after the menu closes, as the SNES) and battle windows.
+  - Soul Shrine through its NPC (cleared save, Setzer alone, real
+    battles): the set's battles start; losing runs Advance's loss scene
+    (map $005) and the load screen. A won set needs a real party.
+    Again with the den party (Terra, Celes, Sabin; Edgar down): battles
+    $019 and $09F (Daedalus, Ahriman) run with their AI; the party falls
+    in the second, Advance's loss scene, the title, the Load Game screen.
+    A on an EMPTY file there: buzzer and the SNES invalid-choice mosaic.
+  - Dragon's Den bosses, all 20 new formations ($26C-$280) from the den
+    savestate, real AI, party on Fight: Earth Eater, Gargantua, Malboro
+    Menace, Abyss Worm, Dark Behemoth, Flan Princess x5, Plague, Neslugs,
+    Omega Weapon, the eight dragons, Kaiser Dragon, Gilgamesh, Leviathan.
+    Their attack names show (Meltdown, MegaBerserk, Freezeburst,
+    Magnitude8, Quake...), Advance's "The party has fallen..." on a wipe
+    (its window opens a frame before the text). Every den battle in the
+    event scripts (145) is followed by the loss check that runs the
+    game over scene. Monster AI lines $8D-$9F are in the built table
+    (Earth Dragon's at low HP not reached in these runs). Balance not
+    judged: the party lost most fights.
+  - Battle esper list with the real party (Gilgamesh summoned; its name
+    "???" is the GBA text), Slot reels, GBA spell names.
+  - Battle regression (engine-only ROM against vanilla, 22 formations x 4
+    command sets): the port's battle menus become ready a few frames later
+    and the ATB keeps running, so free runs drift in turn order (60/88
+    same per actor). With the other side's ATB frozen (only monsters, or
+    only party slot 0 acting) 94/110 match; the rest show the same final
+    HP with an extra in-between value (multi-hit damage shown on another
+    frame), runs cut by the frame limit, or two monsters acting in the
+    other order (animation lengths). The random-number callers are the
+    same up to the first order change, with the same results.
+- **Gogo's Mimic of a thrown item $100+ (fixed 2026-12-07):** the mimic
+  data keeps only the item's low byte, so a mimicked Throw of Longinus
+  ($104) threw the SNES item $04 (Thief's Knife). SaveMimicAction now saves
+  the throw's 9th bit (MIMIC_HI, from THROW_GFX_HI) and LoadMimicAction gives
+  it to the mimicking character's THROW_HI (`src/ex/items_btl.asm`,
+  `src/battle/action_1.asm`). Tested: Terra throws Longinus, the next
+  character's Mimic throws Longinus too (name, item data, damage); the old
+  ROM showed Thief's Knife. Test: build/p8 mimrun.sh (all characters get
+  Mimic/Throw/Jump/Item; Mimic needs a second A, like the vanilla menu).
+- **Stray "C" on the rare items page (fixed 2026-12-07):** Advance marks
+  the eight dragons tablet (read after getting Crusader) with switch $1E4,
+  which on the SNES is rare item bit 20, one past the 20 rare items. The
+  list took it as an item; its name read ran past the name table (twelve
+  blanks and the "C" of the next data, at column 30) and its description
+  wrapped to Cider's. GetRareItemList (`src/menu/item.asm`) now reads only
+  bits 0-19. Tested on the rare items page (debug start: Pendant only).
+- **Changed numbers not redrawn (fixed 2026-12-07):** the proportional
+  text caches (menus `src/menu/vwf.asm`, battle `src/ex/btl_vwf_ex.asm`)
+  reuse a run's tiles when its fingerprint is unchanged, and the
+  fingerprint was rol + character: "8800" and "9600" (or the gil totals
+  3878173 and 3868573) got the same one, so the shop kept showing the old
+  price and the old gil after buying. Any two numbers with 2a + b = 2c + d
+  in a row could do it (HP 120 and 112 in battle too). The fingerprint is
+  now fingerprint * 33 + character (no clash for up to three changed digits;
+  the long-name table, `tools/gba_text_import.py`, uses the same). Tested:
+  armor shop buy (quantity 1/11/12/13, gil after), battle item and magic
+  lists with full names.
+- **Config exactly as Advance (user choice, 2026-12-07):** checked against
+  GBA captures. Two pages of 8 rows, flipped at once with the arrows on
+  the list border: Battle Mode, Battle Speed, Battle Messages, Command
+  Settings, ATB Gauge, Reequip, Cursor Position, Auto-Dash / Magic Order
+  ("1 … Healing" lines), Window Pattern 1-8, Font Color, Window Colors,
+  Bestiary (no count). Sound and Controller are gone (stereo stays on), so
+  is the command arrange screen (Shortcut uses the default layout). As the
+  GBA: left/right do nothing on a name; A puts the cursor on the value and
+  the name's cursor stays (flashing here, dim on the GBA); left/right move
+  it with wrap-around, the help shows that value, Magic Order and Window
+  Pattern show it at once; A sets it, B goes back unchanged. Font Color and
+  Window Colors open a colour screen (fade): R/G/B bars in red, green and
+  blue, the pattern's 7 colours with an arrow (L/R pick one, wrapping),
+  Right/Left more/less, Select the default colours (raw Select: the menus'
+  button map turns it into R), A keeps the changes, B undoes them. The GBA's
+  button icons in the panel are words ("Right: More"). Labels one column
+  right of the old ones, clear of the hand cursor; the title windows one
+  row tall, as the GBA, so the 8 rows fit inside the list. The menus had
+  window 1 and its default colours forced; they now use the save's pattern
+  and colours, as the field dialogue and battle always did (save slots show
+  each file's pattern, SNES code, not tested yet), and the menu backdrop is
+  the pattern's colour 7. Code:
+  `src/menu/config_gba.asm` (colour screen: menu states $50/$51, the SNES
+  page scroll), dead English paths of the SNES config left out of bank
+  $c3 (about 1.2 KB free now). Tested on the debug ROM: every row, value
+  pick/cancel/commit, page flip, magic order and pattern previews, both
+  colour screens (change, L/R, Select, A, B), bestiary and back.

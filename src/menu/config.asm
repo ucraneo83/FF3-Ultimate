@@ -36,9 +36,9 @@ InitConfigPage1Cursor:
 
 ; ------------------------------------------------------------------------------
 
-; English: one list of 12 options (ff6 advance, menu/config_gba.asm)
+; English: 13 options on two pages (ff6 advance, menu/config_gba.asm)
 .if LANG_EN
-        CONFIG_PAGE_1_NUM_ROWS = 12
+        CONFIG_PAGE_1_NUM_ROWS = 13
 .else
         CONFIG_PAGE_1_NUM_ROWS = 10
 .endif
@@ -53,6 +53,7 @@ ConfigPage1CursorPos:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ init cursor (config page 2) ]
 
 LoadConfigPage2Cursor:
@@ -96,6 +97,7 @@ ConfigPage2CursorPos:
         cursor_pos {96, 169}
         cursor_pos {96, 185}
 .endif
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -136,7 +138,8 @@ DrawConfigMenu:
         jsr     DrawPosText
         ldy     #near ConfigBackText
         jsr     DrawPosText
-.endif
+        jsr     DrawConfigListEN        ; ff6 advance (menu/config_gba.asm)
+.else
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
         ldx     #near ConfigLabelTextList2
@@ -160,12 +163,7 @@ DrawConfigMenu:
         jsr     DrawStereoMonoText
         jsr     DrawCursorConfigText
         jsr     DrawReequipConfigText
-.if !LANG_EN
         jsr     _c33dda
-.else
-        jsl     BestDrawConfigRow_ext   ; ff6 advance: bestiary row (page 2)
-        jsl     BestDrawAutoDashRow_ext ; ff6 advance: auto-dash row (page 1)
-.endif
         jsr     DrawCtrlConfigText
         lda     #BG1_TEXT_COLOR::TEAL
         sta     zTextColor
@@ -181,7 +179,6 @@ DrawConfigMenu:
         ldy     #sizeof_ConfigLabelTextList4
         jsr     DrawPosList
         jsr     DrawConfigMagicOrder
-.if !LANG_EN
         jsr     DrawConfigWindowNumList
         jsr     DrawConfigColors
         jsr     UpdateConfigColorBars
@@ -198,6 +195,26 @@ DrawConfigMenu:
 
 ; [ draw color selector bars ]
 
+.if LANG_EN
+
+; [ draw the colour bars' frames: red, green, blue (ff6 advance) ]
+
+DrawConfigColorFramesEN:
+        lda     #BG1_TEXT_COLOR::COLOR_BAR
+        sta     zTextColor
+        ldy     #near ConfigColorBarRText
+        jsr     DrawPosText
+        lda     #BG1_TEXT_COLOR::COLOR_BAR + 4
+        sta     zTextColor
+        ldy     #near ConfigColorBarGText
+        jsr     DrawPosText
+        lda     #BG1_TEXT_COLOR::COLOR_BAR + 8
+        sta     zTextColor
+        ldy     #near ConfigColorBarBText
+        jmp     DrawPosText
+
+.else
+
 _c33950:
 @3950:  lda     #BG1_TEXT_COLOR::COLOR_BAR
         sta     zTextColor
@@ -205,6 +222,8 @@ _c33950:
         ldy     #sizeof_ConfigColorBarTextList
         jsr     DrawPosList
         rts
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -249,7 +268,11 @@ ConfigScrollArrowTask_00:
         sta     near wTaskProp::AnimPtr,x
         lda     #$0078
         sta     near wTaskProp::PosX_H,x
+.if LANG_EN
+        lda     #$0011                  ; ff6 advance: up arrow on the border
+.else
         lda     #$0018
+.endif
         sta     near wTaskProp::PosY_H,x
         shorta
         lda     #^ConfigScrollArrowAnim_00
@@ -320,7 +343,7 @@ ConfigUpArrowSprite:
 ConfigBothArrowSprite:
         .byte   2
         .byte   $80,$04,$03,$be
-        .byte   $80,$8c,$03,$3e
+        .byte   $80,$8d,$03,$3e
 .endif
 
 ; page indicator animation data (pointing down)
@@ -349,7 +372,7 @@ ConfigScrollArrowAnim_01:
 ConfigDownArrowSprite:
 @39dd:  .byte   1
 .if LANG_EN
-        .byte   $80,$8c,$03,$3e         ; above the help window
+        .byte   $80,$8d,$03,$3e         ; above the help window
 .else
         .byte   $80,$b0,$03,$3e
 .endif
@@ -359,18 +382,21 @@ ConfigDownArrowSprite:
 ConfigMainWindow:                       window_pos BG2A, {1, 3}, {28, 16}
 ConfigHelpWindow:                       window_pos BG2A, {1, 21}, {19, 4}
 ConfigKeysWindow:                       window_pos BG2A, {22, 21}, {7, 4}
-ConfigNameWindow:                       window_pos BG2A, {1, 1}, {20, 2}
+ConfigNameWindow:                       window_pos BG2A, {1, 1}, {20, 1}
 .else
 ConfigMainWindow:                       window_pos BG2A, {1, 3}, {28, 22}
 .endif
 .if LANG_EN
-ConfigLabelWindow:                      window_pos BG2A, {23, 1}, {6, 2}
+ConfigLabelWindow:                      window_pos BG2A, {23, 1}, {6, 1}
+ConfigColorWindow:                      window_pos BG2A, {1, 3}, {19, 16}
+ConfigPanelWindow:                      window_pos BG2A, {22, 3}, {7, 16}
 .else
 ConfigLabelWindow:                      window_pos BG2A, {24, 1}, {5, 2}
 .endif
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ switch to config page 2 ]
 
 ShowConfigPage2:
@@ -378,14 +404,8 @@ ShowConfigPage2:
         sty     zBG1VScroll
         jsr     LoadConfigPage2Cursor
         jmp     InitConfigPage2Cursor
-
-.if LANG_EN
-; page 2 with the cursor already loaded and z4e set (ff6 advance)
-ShowConfigPage2Pos:
-        ldy     #$00fb
-        sty     zBG1VScroll
-        jmp     InitConfigPage2Cursor
 .endif
+
 
 ; ------------------------------------------------------------------------------
 
@@ -402,6 +422,9 @@ ShowConfigPage1:
 ; [ menu state $50: scroll to config page 2 ]
 
         array_label MENU_STATE, MENU_STATE::CONFIG_SCROLL_DOWN
+.if LANG_EN
+        jmp     ConfigColorInitEN       ; ff6 advance: colour screen (init)
+.else
 @3a00:  lda     zWaitCounter
         beq     @3a15
         lda     z4a
@@ -419,12 +442,16 @@ ShowConfigPage1:
 @3a1c:  lda     #MENU_STATE::CONFIG_SELECT
         sta     zMenuState
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ menu state $51: scroll to config page 1 ]
 
         array_label MENU_STATE, MENU_STATE::CONFIG_SCROLL_UP
+.if LANG_EN
+        jmp     ConfigColorEN           ; ff6 advance: colour screen
+.else
 @3a21:  lda     zWaitCounter
         beq     @3a36
         lda     z4a
@@ -446,6 +473,7 @@ ShowConfigPage1:
 @3a47:  lda     #MENU_STATE::CONFIG_SELECT
         sta     zMenuState
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -483,10 +511,10 @@ DisableWindow2PosHDMA:
 
 Window2PosHDMATbl:
 .if LANG_EN
-        hdma_2byte 45, {$ff, $ff}       ; the list: 8 rows (ff6 advance)
-        hdma_2byte 60, {$08, $f7}
-        hdma_2byte 60, {$08, $f7}
-        hdma_2byte 59, {$ff, $ff}
+        hdma_2byte 32, {$ff, $ff}       ; the list window (ff6 advance)
+        hdma_2byte 64, {$08, $f7}
+        hdma_2byte 64, {$08, $f7}
+        hdma_2byte 64, {$ff, $ff}
 .else
         hdma_2byte 39, {$ff, $ff}
         hdma_2byte 80, {$08, $f7}
@@ -608,9 +636,6 @@ LoadSaveSlot3WindowPal:
 ; [ init menu window graphics transfer to VRAM in DMA 1 ]
 
 InitTfrWindowGfx:
-.if LANG_EN
-        lda     #0                      ; ff6 advance: always window 1 (as the gba)
-.endif
 @3b30:  and     #$0f
         sta     ze0
         stz     ze1
@@ -639,23 +664,6 @@ InitTfrWindowGfx:
 ; [ load menu window palette ]
 
 LoadWindowPal:
-.if LANG_EN
-; ff6 advance: window 1's default colours, as the gba (no user colours)
-        longa
-        txa
-        clc
-        adc     #$30cb                  ; $7e30cb + X
-        sta     hWMADDL
-        shorta
-        stz     hWMADDH
-        ldx     zZero
-:       lda     f:WindowPal+2,x
-        sta     hWMDATA
-        inx
-        cpx     #$000e
-        bne     :-
-        rts
-.endif
 @3b5b:  and     #$0f
         sta     ze0
         phx
@@ -680,7 +688,26 @@ LoadWindowPal:
         inx
         cpy     #$000e
         bne     @3b7e
+.if LANG_EN
+        cpx     #$0060 + 14             ; ff6 advance: the menu windows'
+        bne     :+                      ; colours: the backdrop too
+        jmp     SetMenuBackdrop
+:
+.endif
         rts
+
+.if LANG_EN
+
+; [ backdrop: colour 7 of the menu windows (their fill), as the gba ]
+
+SetMenuBackdrop:
+        longa
+        lda     f:wPalBuf::BGPal7+14
+        sta     f:wPalBuf
+        shorta
+        rts
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -834,6 +861,7 @@ DrawGaugeConfigText:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ draw stereo/mono text ]
 
 DrawStereoMonoText:
@@ -856,6 +884,7 @@ DrawStereoMonoText:
         ldy     #near ConfigMonoText
         jsr     DrawPosText
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -938,6 +967,7 @@ _c33dda:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ draw single/multiple controller text ]
 
 DrawCtrlConfigText:
@@ -959,9 +989,11 @@ DrawCtrlConfigText:
         ldy     #near ConfigCtrlMultiText
         jsr     DrawPosText
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ change config setting (pressed left or right) ]
 
 ChangeConfigOption:
@@ -1008,6 +1040,7 @@ ChangeConfigOptionTbl2:
         .addr   ChangeConfigOption_0c
         .addr   ChangeConfigOption_0d
         .addr   ChangeConfigOption_0e
+.endif
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -1144,6 +1177,7 @@ ChangeConfigOption_04:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ change stereo/mono setting ]
 
 ChangeConfigOption_05:
@@ -1162,6 +1196,7 @@ ChangeConfigOption_05:
         tsb     $1d4e
         jsr     PlayMoveSfx
         jmp     DrawStereoMonoText
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1230,6 +1265,7 @@ ChangeConfigOption_08j:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ change controller setting ]
 
 ChangeConfigOption_08:
@@ -1243,6 +1279,7 @@ ChangeConfigOption_08:
 @3e97:  lda     #$80
         tsb     $1d54
         jmp     DrawCtrlConfigText
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1274,6 +1311,7 @@ ChangeConfigOption_09:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ change window pattern ]
 
 ChangeConfigOption_0a:
@@ -1334,6 +1372,7 @@ ChangeConfigOption_0b:
         sta     $1d54
         jsr     DrawConfigColors
         jmp     UpdateConfigColorBars
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1413,10 +1452,6 @@ InitFontColor:
 ; [ update window palette in CGRAM buffer ]
 
 UpdateWindowPal:
-.if LANG_EN
-        ldx     #$0060                  ; ff6 advance: colours are fixed
-        jmp     LoadWindowPal
-.endif
 @3fad:  ldx     zZero
         longa
 @3fb1:  lda     $1d57,y
@@ -1425,6 +1460,9 @@ UpdateWindowPal:
         inx2
         cpx     #$000e
         bne     @3fb1
+.if LANG_EN
+        sta     f:wPalBuf               ; ff6 advance: colour 7 is the backdrop
+.endif
         shorta
         rts
 
@@ -1596,9 +1634,9 @@ DrawConfigMagicTypeName:
 .if LANG_EN
 
 ConfigMagicTypeTextPos:
-        bg_pos BG1A, {16, 27}           ; ff6 advance: one list
-        bg_pos BG1A, {16, 25}
-        bg_pos BG1A, {16, 23}
+        bg_pos BG1A, {18, 27}           ; ff6 advance: one list
+        bg_pos BG1A, {18, 25}
+        bg_pos BG1A, {18, 23}
 
 ConfigMagicTypeTextPtrs:
 @40d2:  .byte   $00,$0a,$14,$00
@@ -1671,6 +1709,11 @@ DrawConfigNum:
 
 ; positions for highlighted numeral for window graphics indes
 ConfigWindowNumPos:
+.if LANG_EN
+        .repeat 8, i
+        bg_pos BG1A, {14 + i * 2, 29}   ; ff6 advance: one list
+        .endrep
+.else
         bg_pos BG1B, {14, 13}
         bg_pos BG1B, {16, 13}
         bg_pos BG1B, {18, 13}
@@ -1679,9 +1722,11 @@ ConfigWindowNumPos:
         bg_pos BG1B, {24, 13}
         bg_pos BG1B, {26, 13}
         bg_pos BG1B, {28, 13}
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ; [ draw window color boxes for config menu ]
 
 DrawConfigColors:
@@ -1754,13 +1799,18 @@ ConfigColorArrowText4:          pos_text CONFIG_COLOR_ARROW 25
 ConfigColorArrowText5:          pos_text CONFIG_COLOR_ARROW 26
 ConfigColorArrowText6:          pos_text CONFIG_COLOR_ARROW 27
 ConfigColorArrowText7:          pos_text CONFIG_COLOR_ARROW 28
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ draw config color bars and values ]
 
 UpdateConfigColorBars:
+.if LANG_EN
+        jsr     DrawConfigColorFramesEN
+.else
 @41c3:  jsr     _c33950
+.endif
         clr_a
         lda     $1d4e                   ; window pattern
         and     #$0f
@@ -1836,11 +1886,22 @@ CombineColorComponents:
 
 DrawRedColorBar:
 @423d:  longa
+.if LANG_EN
+        lda_pos BG1A, {10, 8}           ; ff6 advance: colour screen
+.else
         lda_pos BG1B, {19, 19}
+.endif
         sta     $7e9e89
         shorta
+.if LANG_EN
+        lda     #BG1_TEXT_COLOR::COLOR_BAR
+        sta     f:CONFIG_BARPAL
+        lda     ze2
+        ldx_pos BG1A, {6, 8}
+.else
         lda     ze2
         ldx_pos BG1B, {16, 19}
+.endif
         jmp     DrawConfigColorBar
 
 ; ------------------------------------------------------------------------------
@@ -1849,11 +1910,22 @@ DrawRedColorBar:
 
 DrawGreenColorBar:
 @4250:  longa
+.if LANG_EN
+        lda_pos BG1A, {10, 11}           ; ff6 advance: colour screen
+.else
         lda_pos BG1B, {19, 21}
+.endif
         sta     $7e9e89
         shorta
+.if LANG_EN
+        lda     #BG1_TEXT_COLOR::COLOR_BAR + 4
+        sta     f:CONFIG_BARPAL
+        lda     ze1
+        ldx_pos BG1A, {6, 11}
+.else
         lda     ze1
         ldx_pos BG1B, {16, 21}
+.endif
         jmp     DrawConfigColorBar
 
 ; ------------------------------------------------------------------------------
@@ -1862,11 +1934,22 @@ DrawGreenColorBar:
 
 DrawBlueColorBar:
 @4263:  longa
+.if LANG_EN
+        lda_pos BG1A, {10, 14}           ; ff6 advance: colour screen
+.else
         lda_pos BG1B, {19, 23}
+.endif
         sta     $7e9e89
         shorta
+.if LANG_EN
+        lda     #BG1_TEXT_COLOR::COLOR_BAR + 8
+        sta     f:CONFIG_BARPAL
+        lda     ze0
+        ldx_pos BG1A, {6, 14}
+.else
         lda     ze0
         ldx_pos BG1B, {16, 23}
+.endif
         jmp     DrawConfigColorBar
 
 ; ------------------------------------------------------------------------------
@@ -1901,7 +1984,11 @@ DrawConfigColorBar:
         lda     f:ColorBarTiles,x
         sta     hWMDATA
         stz     hWMDATA
+.if LANG_EN
+        lda     f:CONFIG_BARPAL         ; ff6 advance: red, green, blue
+.else
         lda     #BG1_TEXT_COLOR::COLOR_BAR
+.endif
         sta     zTextColor
         jmp     @42b1                   ; this does nothing
 @42b1:  ldy     #$9e89
@@ -3561,6 +3648,7 @@ _c348f7:
 
 ; ------------------------------------------------------------------------------
 
+.if !LANG_EN
 ConfigLabelTextList1:
         .addr   ConfigControllerText
         .addr   ConfigCursorText
@@ -3572,21 +3660,24 @@ ConfigSpeedTextList:
         calc_size ConfigSpeedTextList
 
 ConfigControllerText:           pos_text CONFIG_CONTROLLER
-ConfigWaitText:                 pos_text CONFIG_WAIT
 ConfigFastText:                 pos_text CONFIG_FAST
 ConfigSlowText:                 pos_text CONFIG_SLOW
+ConfigStereoText:               pos_text CONFIG_STEREO
+ConfigMonoText:                 pos_text CONFIG_MONO
+.endif
+ConfigWaitText:                 pos_text CONFIG_WAIT
 ConfigCmdShortText:             pos_text CONFIG_CMD_SHORT
 ConfigGaugeOnText:              pos_text CONFIG_GAUGE_ON
 ConfigGaugeOffText:             pos_text CONFIG_GAUGE_OFF
-ConfigStereoText:               pos_text CONFIG_STEREO
-ConfigMonoText:                 pos_text CONFIG_MONO
 ConfigMemoryText:               pos_text CONFIG_MEMORY
 ConfigOptimumText:              pos_text CONFIG_OPTIMUM
 .if !LANG_EN
 ConfigCtrlNormalText:           pos_text CONFIG_CTRL_NORMAL
 ConfigCtrlCustomText:           pos_text CONFIG_CTRL_CUSTOM
 .endif
+.if !LANG_EN
 ConfigCtrlMultiText:            pos_text CONFIG_CTRL_MULTI
+.endif
 ConfigBattleSpeedNumText:       pos_text CONFIG_BATTLE_SPEED_NUM
 ConfigMsgSpeedNumText:          pos_text CONFIG_MSG_SPEED_NUM
 ConfigCursorText:               pos_text CONFIG_CURSOR
@@ -3597,8 +3688,17 @@ ConfigLabelTextList2:
         .addr   ConfigMsgSpeedText
         .addr   ConfigCmdSetText
         .addr   ConfigGaugeText
+.if LANG_EN
+        .addr   ConfigReequipText       ; ff6 advance: the GBA's list
+        .addr   ConfigCursorText
+        .addr   ConfigMagicOrderText
+        .addr   ConfigWindowLabelText
+        .addr   ConfigColorText
+        .addr   ConfigWindowColorsText
+.else
         .addr   ConfigSoundText
         .addr   ConfigReequipText
+.endif
         calc_size ConfigLabelTextList2
 
 ConfigTitleText:                pos_text CONFIG_TITLE
@@ -3611,13 +3711,17 @@ ConfigBattleSpeedText:          pos_text CONFIG_BATTLE_SPEED
 ConfigMsgSpeedText:             pos_text CONFIG_MSG_SPEED
 ConfigCmdSetText:               pos_text CONFIG_CMD_SET
 ConfigGaugeText:                pos_text CONFIG_GAUGE
+.if !LANG_EN
 ConfigSoundText:                pos_text CONFIG_SOUND
+.endif
 ConfigReequipText:              pos_text CONFIG_REEQUIP
 ConfigActiveText:               pos_text CONFIG_ACTIVE
 ConfigCmdWindowText:            pos_text CONFIG_CMD_WINDOW
 ConfigResetText:                pos_text CONFIG_RESET
 ConfigEmptyText:                pos_text CONFIG_EMPTY
+.if !LANG_EN
 ConfigCtrlSingleText:           pos_text CONFIG_CTRL_SINGLE
+.endif
 
 ConfigLabelTextList3:
         .addr   ConfigMagicOrderText
@@ -3627,12 +3731,14 @@ ConfigLabelTextList3:
 .endif
         calc_size ConfigLabelTextList3
 
+.if !LANG_EN
 ; color selector bars
 ConfigColorBarTextList:
         .addr   ConfigColorBarRText
         .addr   ConfigColorBarGText
         .addr   ConfigColorBarBText
         calc_size ConfigColorBarTextList
+.endif
 
 ConfigLabelTextList4:
 .if !LANG_EN
@@ -3654,16 +3760,19 @@ ConfigMagicOrderCText:          pos_text CONFIG_MAGIC_ORDER_C
 ConfigColorBarRText:            pos_text CONFIG_COLOR_BAR_R
 ConfigColorBarGText:            pos_text CONFIG_COLOR_BAR_G
 ConfigColorBarBText:            pos_text CONFIG_COLOR_BAR_B
+.if LANG_EN
+ConfigWindowColorsText:         pos_text CONFIG_WINDOW_COLORS
+.else
 ConfigColorRText:               pos_text CONFIG_COLOR_R
 ConfigColorGText:               pos_text CONFIG_COLOR_G
 ConfigColorBText:               pos_text CONFIG_COLOR_B
-ConfigWindowNumText:            pos_text CONFIG_WINDOW_NUM
-ConfigMagicOrderNumText:        pos_text CONFIG_MAGIC_ORDER_NUM
 ConfigFontText:                 pos_text CONFIG_FONT
 ConfigWindowText:               pos_text CONFIG_WINDOW
-
 ConfigReturnText:               pos_text CONFIG_RETURN
 ConfigColorBoxText:             pos_text CONFIG_COLOR_BOX
+.endif
+ConfigWindowNumText:            pos_text CONFIG_WINDOW_NUM
+ConfigMagicOrderNumText:        pos_text CONFIG_MAGIC_ORDER_NUM
 ConfigMagicTypeText:            raw_text CONFIG_MAGIC_TYPE_1
                                 raw_text CONFIG_MAGIC_TYPE_2
                                 raw_text CONFIG_MAGIC_TYPE_3

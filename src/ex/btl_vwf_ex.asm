@@ -574,7 +574,7 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         clc
         adc     #6
         cmp     BV_RECN
-        bcs     @End
+        jcs     @End
         tay
         lda     BV_REC,x                ; next cell, same flags
         inc
@@ -607,8 +607,15 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         lda     BV_REC+2,x
         and     #$00ff
         sta     BV_TMP
-        lda     BV_F
+        lda     BV_F                    ; fingerprint * 33 + character
         asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     BV_F
+        clc
         adc     BV_TMP
         sta     BV_F
         inc     BV_CNT
@@ -1332,8 +1339,15 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         sta     BV_CTR
 @Fp:    jsr     @Code
         sta     BV_TMP
-        lda     BV_LFP
+        lda     BV_LFP                  ; * 33 + character, as VwfString
         asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     BV_LFP
+        clc
         adc     BV_TMP
         sta     BV_LFP
         txa

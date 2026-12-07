@@ -1227,6 +1227,9 @@ GetRareItemList:
         ldx     $1eba                   ; rare item event bits (28 total)
         stx     zef
         lda     $1ebc
+.if LANG_EN
+        and     #$0f                    ; ff6 advance: 20 rare items; switch $1e4
+.endif                                  ; is the eight dragons tablet
         sta     zf1
         lda     $1ebd
 .if LANG_EN
