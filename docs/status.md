@@ -600,7 +600,10 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
     statues, the Light of Judgment), "Decide battle participation order."
     (Reset, four members, End), the tiered final battle (formation $1D7)
     up to Kefka, the escape and the ending vignettes with the names. Not
-    run: walking the tower, its switches and the statue bosses.
+    run: walking the tower and its switches. Its event battles from inside
+    the tower (tb1.sh, real AI, party kept alive): groups 98-100 (the
+    statues Fiend, Goddess, Demon), 112 (Ultima Buster and its lines), 114
+    (Inferno, Rahu, Ketu), 135/136 (Gold and Skull Dragon), 140 (Guardian).
   - Phoenix Cave from the cleared save (pc1.sh): "Please form 2 parties.",
     map $13E, Y switching. The Locke scene called out of order stops in
     Kohlingen waiting for NPCs of its story state (the save is past it).
