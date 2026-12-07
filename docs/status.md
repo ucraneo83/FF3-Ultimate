@@ -518,3 +518,9 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
   quarter of its speed. Both routines now keep X/Y and return with A = 0.
   Rule for `_ext` routines called from field code: return with the
   accumulator's high byte clear and the index registers kept.
+- **Backdrop index moved:** it was kept at $1ebe, which the disassembly
+  calls unused, but $1ebe-$1ebf are event switches $1f0-$1ff, and
+  Advance's Kaiser floor sets $1f0-$1f2. After the Kaiser fight the index
+  was corrupted (red backdrop) and the backdrop write could flip those
+  switches. It now lives in a free word of the extra save block
+  (SAVE_EX_LIVE + $0e). Tested: Kaiser fight, Diabolos, exit, Grand Cavern.

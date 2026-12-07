@@ -16,8 +16,11 @@
 ; bg layers are see-through (the edges of the Dragons' Den decks) Advance
 ; shows the map's dark colour and the SNES showed black.
 
-MAP_BACKDROP = $7e1ebe                  ; +offset of the colour in the
-                                        ; palette ($1ebe-$1ebf: unused)
+MAP_BACKDROP = SAVE_EX_LIVE + $0e       ; +offset of the colour in the
+                                        ; palette (a free word of the extra
+                                        ; save block, set on every map load;
+                                        ; $1ebe holds event switches $1f0-$1ff,
+                                        ; used by Advance's Kaiser floor)
 
 .a8
 .i16
