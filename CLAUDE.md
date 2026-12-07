@@ -1,17 +1,16 @@
 # FF3 Ultimate: rules for Claude
 
-## Every reply starts with the next-step block
+## Model/effort suggestion (rule for all of the user's projects)
 
-The first thing in every reply, before anything else, is this block:
+Every reply ends with the suggestion for the next step, as its last line, a
+quote of its own, in exactly this format:
 
-> **Next step:** <phase or task, e.g. P8 play-test fixes>
-> **Model:** <Opus | Sonnet>
-> **Effort:** <high | medium | low>
+> Suggested: Opus 5.5 · high · ETA ~10 min — same setup.
 
-- At the top, never at the bottom or in the middle of the text.
-- The suggestion is for the next step: Opus · high for new engine code
-  (65816 routines, renderers, battle commands, event conversion), Sonnet ·
-  medium for mechanical work (table diffs, porting finished tools, regression
-  runs). Every new plan or phase table gets a "Model · effort" column.
-- This rule applies to all of the user's projects (FF5 Ultimate has the same
-  file).
+- `Suggested: <model and version> · <effort> · ETA ~<time> — <short note>`.
+- Always the last line: never at the top or in the middle of the reply.
+- Take model and effort from the plan's "Model · effort" column (engine code,
+  reverse engineering, events: Opus · high; mechanical work such as table
+  imports, porting finished tools, regression runs: Sonnet). Every plan or
+  phase table keeps that column.
+- The same rule is in FF3 Ultimate, FF4 Ultimate and FF5 Ultimate.
