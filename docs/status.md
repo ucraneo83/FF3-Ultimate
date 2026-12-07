@@ -593,6 +593,17 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
     $0F6, $140 ... $1C6, $1E4, $27C, $27D (Kaiser Dragon) and the set ends
     back at the NPC (a new set starts from $019). Without the help a lone
     Setzer falls to final attacks around $140-$169. Prizes not checked.
+  - Kefka's Tower from the cleared save (build/p8 kt3.sh, fb2.sh; battles
+    auto-won): the airship entry scene, "Please form 3 parties." (pick,
+    place, swap, B), the tower map $14E, Y cycling the three parties (each
+    at its own place); from there the final scene (map $150, Kefka, the
+    statues, the Light of Judgment), "Decide battle participation order."
+    (Reset, four members, End), the tiered final battle (formation $1D7)
+    up to Kefka, the escape and the ending vignettes with the names. Not
+    run: walking the tower, its switches and the statue bosses.
+  - Phoenix Cave from the cleared save (pc1.sh): "Please form 2 parties.",
+    map $13E, Y switching. The Locke scene called out of order stops in
+    Kohlingen waiting for NPCs of its story state (the save is past it).
   - Dragon's Den bosses, all 20 new formations ($26C-$280) from the den
     savestate, real AI, party on Fight: Earth Eater, Gargantua, Malboro
     Menace, Abyss Worm, Dark Behemoth, Flan Princess x5, Plague, Neslugs,
