@@ -865,12 +865,12 @@ BestEdges:
         shorta
         rts
 
-; window 2 = the picture (color window): columns 2-14, rows 4-23
+; window 2 = the picture (color window): columns 1-15, rows 3-24
 BestPicWin2Tbl:
-        hdma_2byte 32, {$ff, $00}
-        hdma_2byte 80, {2 * 8, 15 * 8 - 1}
-        hdma_2byte 80, {2 * 8, 15 * 8 - 1}
-        hdma_2byte 32, {$ff, $00}
+        hdma_2byte 24, {$ff, $00}
+        hdma_2byte 88, {1 * 8, 16 * 8 - 1}
+        hdma_2byte 88, {1 * 8, 16 * 8 - 1}
+        hdma_2byte 24, {$ff, $00}
         hdma_end
 
 ; ------------------------------------------------------------------------------
@@ -1566,6 +1566,10 @@ BestDrawDetail_ext:
         best_label BestTxtBack, 12, 26
         jsr     BestDrawPanel
         jsr     BestDrawPicture
+        longa                           ; the L/R tabs lie over the picture
+        ldx     #BestDetailTiles - BestTiles
+        jsr     BestPutTiles
+        shorta
         plb
         lda     zBShowCursor
         asl
@@ -2553,11 +2557,12 @@ BEST_PIC_MAX = ($7800 - BEST_PIC_VRAM) / 16
 BEST_PIC_ATTR = $2000 | (5 << 10)       ; priority, palette 5
 BEST_PIC_PAL = 5 * 16                   ; cgram color number
 
-; picture window inside (tiles)
-BEST_PIC_X = 2
-BEST_PIC_Y = 4
-BEST_PIC_W = 13
-BEST_PIC_H = 20
+; picture area (tiles): as in Advance the picture has no frame, it fills
+; the picture window frame and all (columns 1-15, rows 3-24)
+BEST_PIC_X = 1
+BEST_PIC_Y = 3
+BEST_PIC_W = 15
+BEST_PIC_H = 22
 
 zPGfx := $ea                            ; +graphics index (bit 15: 3bpp)
 zPTile := $ec                           ; +next tilemap entry
@@ -2813,8 +2818,10 @@ BestDrawPicture:
         tax
         lda     zPTile
         cmp     #BEST_PIC_ATTR | (BEST_PIC_TILE + BEST_PIC_MAX)
-        bcs     @Skip                   ; no room left (no monster needs more)
-        sta     a:0,x
+        bcc     :+
+@Full:
+        bra     @Skip                   ; no room left (no monster needs more)
+:       sta     a:0,x
         inc     zPTile
         jsr     BestPicTile
         bra     @Next
@@ -2938,19 +2945,19 @@ BestDrawTier:
         rts
 
 ; cursor position (x, y) of each part: the hand measured on Advance's
-; pictures, in the tier art (columns line up, tier art row 0 is window
-; row 4); the cursor's hand is 1 pixel right of and 1 pixel above its
+; pictures, in the tier art (columns line up, tier art row 0 is screen
+; row 3); the cursor's hand is 1 pixel right of and 1 pixel above its
 ; position
 BestTierCursor:
-        .byte   98, 142 - 15            ; $157 short arm
-        .byte   56, 162 - 15            ; $158 long arm
-        .byte   80, 82 - 15             ; $159 face
-        .byte   128, 162 - 15           ; $15a tiger
-        .byte   104, 118 - 15           ; $15b tools
-        .byte   48, 110 - 15            ; $15c magic
-        .byte   128, 110 - 15           ; $15d hit
-        .byte   60, 106 - 15            ; $15e girl
-        .byte   88, 138 - 15            ; $15f sleep
+        .byte   98, 142 - 23            ; $157 short arm
+        .byte   56, 162 - 23            ; $158 long arm
+        .byte   80, 82 - 23             ; $159 face
+        .byte   128, 162 - 23           ; $15a tiger
+        .byte   104, 118 - 23           ; $15b tools
+        .byte   48, 110 - 23            ; $15c magic
+        .byte   128, 110 - 23           ; $15d hit
+        .byte   60, 106 - 23            ; $15e girl
+        .byte   88, 138 - 23            ; $15f sleep
 
         .a8
 

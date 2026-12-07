@@ -494,3 +494,10 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
 - Real hardware (FXPak).
 - Music player: songs checked for sound only, not by ear.
 
+- **Detail picture fills its area (after):** the picture used to sit inside
+  the window frame's padding, so dark strips showed on its left, right and
+  bottom. As in Advance it now fills columns 1-15, rows 3-24 edge to edge,
+  with the L/R tabs drawn over its top corners; the tier-part cursor offsets
+  moved up 8 pixels with the art. A sweep of all entries never ran out of
+  picture tiles (execution watches on both overflow paths stayed at zero).
+  Tested: sweep contact sheets, Wererat/Demon/Red Dragon/Kefka details.
