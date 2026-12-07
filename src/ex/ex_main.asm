@@ -44,5 +44,6 @@
         .include "cactuar_ex.asm"
         .include "ending_ex.asm"
         .include "dash_ex.asm"
+        .include "backdrop_ex.asm"
         .include "dlg_font_ex.asm"
         .include "btl_vwf_ex.asm"

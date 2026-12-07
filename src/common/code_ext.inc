@@ -25,6 +25,7 @@ CODE_EXT_INC = 1
 .global SetCurHi1_ext, AddListItemHiX_ext, WriteItemRowIds_ext, LootMatch_ext
 .global WeaponAnimNum_ext, FindInvSnes_ext, ThrowListCheck_ext
 .global PlayerSpeed_ext, LoadLetterGfx_ext, BtlLargeLetter_ext
+.global MapBackdrop_ext, MapBackdropColor_ext
 .global BtlVwfLetter_ext, BtlVwfFlush_ext, BtlVwfNmi_ext, BtlVwfInit_ext, BtlVwfReload_ext
 .global BtlVwfListLetter_ext
 .global BtlVwfLend_ext, BtlVwfUnlend_ext

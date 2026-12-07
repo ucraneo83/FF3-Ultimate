@@ -417,7 +417,11 @@ InitLore:
         lda     $1eb6                   ; disable object map data update
         and     #$bf
         sta     $1eb6
-:       jsr     InitObjAnim
+:
+        .if     ::LANG_EN
+        jsl     MapBackdrop_ext         ; ff6 advance: backdrop colour
+        .endif
+        jsr     InitObjAnim
         jsr     InitSpecialNPCs
         jsr     InitPortrait
         jsr     InitNPCMap

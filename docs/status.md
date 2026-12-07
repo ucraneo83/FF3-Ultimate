@@ -501,3 +501,14 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
   moved up 8 pixels with the art. A sweep of all entries never ran out of
   picture tiles (execution watches on both overflow paths stayed at zero).
   Tested: sweep contact sheets, Wererat/Demon/Red Dragon/Kefka details.
+- **Field backdrop colour (as Advance):** the SNES forces the field
+  backdrop (colour 0) to black, which showed as black strips above and under
+  the Grand Cavern's wooden decks. Advance picks it on every field map load
+  (GBA 0x08143270): the first pixel of bg character 1, in the palette of the
+  first tile formation entry that uses character 1 (palette 0 if none), and
+  copies that colour of the active palette to the backdrop every frame
+  (0x081432CC). `src/ex/backdrop_ex.asm` does the same (offset kept in
+  $1ebe, unused; hooks in LoadMap and UpdatePalAnim). Checked against the
+  GBA on maps 1A0/1A3/1A4/1A8 (same colours) and on all 429 maps (all very
+  dark, max 5/31 per channel). Side effect: the masked 8-pixel left/right
+  columns show that colour instead of pure black; Advance crops them.

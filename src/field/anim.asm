@@ -68,6 +68,9 @@ Loop:   lda     f:MapPalAnimProp,x
 ; [ update palette animation ]
 
 .proc UpdatePalAnim
+        .if ::LANG_EN
+        jsl     MapBackdropColor_ext    ; ff6 advance: backdrop colour
+        .endif
         lda     $053a                   ; palette animation index
         beq     Done
         ldy     $00
