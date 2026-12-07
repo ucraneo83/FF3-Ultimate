@@ -5,43 +5,60 @@
 ; +----------------------------------------------------------------------------+
 ; | file: menu/bestiary.asm                                                    |
 ; |                                                                            |
-; | description: bestiary (config menu): monster list and detail pages         |
+; | description: bestiary (config menu): monster list and detail screens       |
 ; +----------------------------------------------------------------------------+
 
 ; It opens from the config menu (live kill counts) or from the load screen's
 ; Extra choice (the counts of a chosen save slot, read from its SAVE_EX
-; copy without loading the game).
+; copy without loading the game).  The screens are Advance's, laid out on
+; the 256x224 screen as the other menus.
 ;
 ; The menu states (bank $c3) handle the input; the drawing code and the data
 ; are in their own bank (segment bestiary_code), called with jsl.
 ;
-; List: 9 monsters per page in Advance's order (assets/data/battle_ex/
-; bestiary.bin), with the number slain (BESTIARY_KILLS, counted in
-; ex/cactuar_ex.asm).  Up/down move the cursor, L/R and left/right turn the
-; page, A opens a monster slain at least once, B returns to the config menu.
-; Detail: 4 pages (picture; stats, steal and drops; elements; type and
-; status immunity).  A turns the page, L/R and left/right go to the
-; previous/next slain monster, B returns to the list.  The picture page is
-; drawn by BestiaryInit after a fade out (its graphics need the screen off),
-; and leaving it fades too (BestiaryInit restores the palettes and the
-; window gradient it changes).
+; List: Advance's order (assets/data/battle_ex/bestiary.bin), 9 rows of a
+; scrolling list: three stars before a monster slain at least once (their
+; colours cycle), its number, name and number slain (BESTIARY_KILLS,
+; counted in ex/cactuar_ex.asm).  Up/down move the cursor and scroll by one
+; at the ends (wrapping from the first entry to the last), L/R (left/right)
+; scroll by 9, A opens a monster slain at least once, B returns.
+; Detail: the name and the picture (the monster on its battle background)
+; on the left, a panel on the right: A cycles its pages (stats, steal and
+; drops; elements; type and status immunity), L/R (left/right) go to the
+; previous/next slain monster, B returns to the list.  Changing screens
+; fades (the picture and the titles need the screen off).
+;
+; Graphics (tools/gba_best_gfx.py, from the user's GBA ROM, untracked): the
+; stars, L/R tabs, A/B buttons and the scroll arrow are Advance's sprites,
+; drawn here as bg tiles (no free sprite tiles on the load screen); the
+; titles and the detail name are in Advance's 12-pixel font (best_big.bin),
+; drawn into bg1 tiles while the screen is off.
 
 .if LANG_EN
 
 .include "src/text/monster_name.inc"
 .include "src/text/item_name.inc"
-.include "src/text/status_name.inc"
 .import MonsterProp, MonsterItems
 
 BEST_ROWS = 9
-BEST_PAGES = (BESTIARY_COUNT + BEST_ROWS - 1) / BEST_ROWS
-BEST_DETAIL_PAGES = 4
+BEST_TOP_MAX = BESTIARY_COUNT - BEST_ROWS
+BEST_DETAIL_PAGES = 3
 BEST_KILLS_MAX = 999                    ; Advance shows up to 999
 
 ; menu variables while the bestiary is open
-zBestPage := z64                        ; list page (0 to BEST_PAGES - 1)
-zBestMode := z65                        ; 0: list, 1-4: detail page
+zBestPage := z64                        ; music player: page
+zBestMode := z65                        ; 0: list, 1-3: detail page,
+                                        ; MUSIC_MODE: music player
 ; z4e: cursor row
+
+; ram ($7f)
+BEST_TOP = $7fa320                      ; +first entry shown
+BEST_STARF = $7fa322                    ; star colour frame (0-67)
+BEST_ACTIVE = $7fa324                   ; +BEST_MAGIC: the screen setup changed
+BEST_SAVED = $7fa326                    ; zEnableHDMA bit 2 and z45 bit 0 before
+BEST_TILE = $7fa328                     ; +big text: next bg1 tile
+BEST_PEN = $7fa32a                      ; +big text: pen x
+BEST_MAGIC = $b357
 
 ; scratch (menu temporaries $e0-$fd, only used inside one call)
 zBEntry := $e0                          ; +entry (0-based)
@@ -56,14 +73,14 @@ zBLead := $ef                           ; $80 once a digit is drawn
 zBLen := $f0                            ; +maximum text length
 zBTmp := $f2                            ; +
 zBTmp2 := $f4                           ; +
-zBRowAddr := $f6                        ; +current line (bg1 buffer)
+zBRowAddr := $f6                        ; +current line (bg buffer)
 zBRows := $f8                           ; list rows drawn
 zBCol := $f9                            ; text column (0 or 1)
 zBBits := $fa                           ; element or item bits
 zBDir := $fb                            ; 0: next, $ff: previous
 zBDrawn := $fb                          ; two-column lists: entries drawn
 zBProp := $fc                           ; +offset in MonsterProp (id * 32)
-zBShowCursor := $ff                     ; $80: detail page shows the cursor
+zBShowCursor := $ff                     ; $80: the cursor points at a part
 
 MONSTER_PROP_SIZE = 32
 
@@ -100,16 +117,9 @@ BestiaryInit:
         jsr     DisableInterrupts
         lda     #BIT_7                  ; config help hdma off (ch7)
         trb     zEnableHDMA
-        jsl     VwfInvalidate_ext       ; the picture uses the text tiles' vram
+        jsl     VwfInvalidate_ext       ; the bestiary uses the text tiles' vram
         lda     #1                      ; text in the GBA font (vwf.asm)
         sta     f:$7f0000+VWF_BEST
-        lda     zBestMode               ; the picture page: its tiles are bg1
-        cmp     #1                      ; $1a0-$27f, the text only gets $08-$7f
-        beq     :+
-        lda     #0
-:       sta     f:$7f0000+VWF_LIM
-        lda     #0
-        sta     f:$7f0000+VWF_LIM+1
         ldy     zBKillOfs
         beq     @Config
         jsr     BestFromLoad            ; set up what the config menu sets up
@@ -117,34 +127,66 @@ BestiaryInit:
         jsr     DisableWindow2PosHDMA   ; the config menu's text mask
         lda     #$06                    ; no cursor (the tasks were reset)
         trb     z46
-        jsr     LoadFontPal             ; palettes 2-4: the picture page's bg
-        jsr     BestNormalHDMA          ; window gradient (off on the picture)
-        ldy     #$fffb
-        sty     zBG1VScroll
+        jsr     LoadFontPal
+        jsr     BestNormalHDMA          ; window gradient
         ldy     zZero
         sty     zBG1HScroll
         jsr     ClearBG2ScreenA
         lda     zBestMode
         bpl     @Bestiary
+        lda     #0
+        sta     f:$7f0000+VWF_LIM
+        sta     f:$7f0000+VWF_LIM+1
+        ldy     #$fffb
+        sty     zBG1VScroll
         jmp     MusicInitScreen         ; music.asm
+
+; the windows reach the top and bottom rows: window 1 (the black border) off
 @Bestiary:
-        ldy     #near BestHeaderWindow
+        lda     zBestMode               ; detail: bg1 text out of the
+        beq     :+                      ; picture's tiles $1a0-$27f
+        lda     #1                      ; (vwf.asm)
+:       sta     f:$7f0000+VWF_LIM
+        lda     #0
+        sta     f:$7f0000+VWF_LIM+1
+        jsl     BestSaveSetup_ext
+        jsr     DisableWindow1PosHDMA
+        lda     zBestMode
+        bne     @DWin
+        ldy     #near BestTitleWindow
         jsr     DrawWindow
-        ldy     #near BestMainWindow
+        ldy     #near BestSlainWindow
         jsr     DrawWindow
-        jsr     TfrBG2ScreenAB
+        ldy     #near BestListWindow
+        jsr     DrawWindow
+        ldy     #near BestHelpWindow
+        bra     @Win
+@DWin:  ldy     #near BestNameWindow
+        jsr     DrawWindow
+        ldy     #near BestPicWindow
+        jsr     DrawWindow
+        ldy     #near BestKeysWindow
+        jsr     DrawWindow
+        ldy     #near BestPanelWindow
+@Win:   jsr     DrawWindow
+        jsr     ClearBG1ScreenA
         jsr     ClearBG1ScreenB
         jsr     ClearBG3ScreenA
         jsr     ClearBG3ScreenB
-        jsr     TfrBG3ScreenAB
+        jsl     BestInitScreen_ext      ; graphics, palette, registers, titles
         lda     zBestMode
         beq     @List
-        jsr     BestShowDetail          ; picture page: loads the graphics
-        jsr     TfrBG2ScreenAB          ; its battle background is on bg2
+        jsl     BestDrawDetail_ext      ; carry set: the cursor points at a part
+        bcc     @Show
+        jsr     BestCursorOn
         bra     @Show
 @List:  jsr     BestShowList
         jsr     BestCursorOn
-@Show:  jsr     TfrBG1ScreenAB
+@Show:  jsr     TfrBG2ScreenAB
+        jsr     TfrBG1ScreenAB
+        jsr     TfrBG3ScreenAB
+        lda     #1                      ; bg1 and bg3 tilemaps on alternate
+        sta     f:$7f0000+VWF_ALTDMA    ; frames (vblank time)
         lda     #MENU_STATE::FADE_IN
         sta     zMenuState
         lda     #MENU_STATE::BESTIARY_SELECT
@@ -157,16 +199,19 @@ BestiaryInit:
 
         array_label MENU_STATE, MENU_STATE::BESTIARY_SELECT
 BestiarySelect:
+        lda     zBestMode
+        bpl     :+
         jsr     InitDMA1BG1ScreenAB
+        jmp     MusicInput              ; music.asm
+:       jsr     InitDMA1BG1ScreenA
+        jsr     InitDMA2BG3ScreenA
         lda     zBestMode
         beq     :+
-        bpl     @Detail
-        jmp     MusicInput              ; music.asm
-@Detail:
         jmp     BestDetailInput
 
 ; list: B returns to the config menu or the load screen
-:       lda     zNewCtrlState_H
+:       jsl     BestStarAnim_ext
+        lda     zNewCtrlState_H
         bit     #>JOY_B
         beq     :+
         jsr     PlayCancelSfx
@@ -178,49 +223,15 @@ BestiarySelect:
         stz     zMenuState              ; MENU_STATE::FADE_OUT
         rts
 
-; L/R or left/right: previous/next page
-:       lda     zRepCtrlState_L
-        and     #JOY_L
-        bne     @Prev
-        lda     zRepCtrlState_L
-        and     #JOY_R
-        bne     @Next
-        lda     zRepCtrlState_H
-        bit     #>JOY_LEFT
-        bne     @Prev
-        bit     #>JOY_RIGHT
-        bne     @Next
-
-; up on the first row, down on the last row: turn the page
-        bit     #>JOY_UP
-        beq     @Down
-        lda     z4e
-        bne     @Move
-        jsr     BestPrevPage
-        lda     z54
-        dec
-        sta     z4e
-        bra     @Cursor
-@Down:  bit     #>JOY_DOWN
-        beq     @Move
-        lda     z54
-        dec
-        cmp     z4e
-        bne     @Move
-        jsr     BestNextPage
-        stz     z4e
-        bra     @Cursor
-@Prev:  jsr     BestPrevPage
-        bra     @Cursor
-@Next:  jsr     BestNextPage
-        bra     @Cursor
-@Move:  jsr     MoveCursor
-@Cursor:
-        ldy     #near BestCursorPos
+; up/down, L/R and left/right: cursor and scrolling
+:       jsl     BestListInput_ext       ; a = 0: nothing moved
+        beq     @A
+        jsr     PlayMoveSfx
+        ldy     #near BestListCursorPos
         jsr     UpdateCursorPos
 
-; A: detail pages (monsters slain at least once)
-        lda     zNewCtrlState_L
+; A: detail screen (monsters slain at least once)
+@A:     lda     zNewCtrlState_L
         bit     #JOY_A
         beq     @Done
         jsl     BestEntrySlain_ext
@@ -230,30 +241,26 @@ BestiarySelect:
         sta     zBestMode
         lda     #$06                    ; hide the cursor
         trb     z46
-        jmp     BestFadeDetail
+        bra     BestFadeDetail
 @Invalid:
         jmp     PlayInvalidSfx
 @Done:  rts
 
 ; ------------------------------------------------------------------------------
 
-; [ bestiary detail pages: input ]
+; [ bestiary detail screen: input ]
 
 BestDetailInput:
         lda     zNewCtrlState_H
         bit     #>JOY_B
         beq     :+
         jsr     PlayCancelSfx
-        lda     zBestMode
-        cmp     #1
-        bne     @ToList
-        stz     zBestMode               ; leave the picture page with a fade
-        jmp     BestFadeDetail
-@ToList:
-        jsr     BestShowList
-        jmp     BestCursorOn
+        stz     zBestMode               ; the list
+        lda     #$06                    ; hide the cursor
+        trb     z46
+        bra     BestFadeDetail
 
-; A: next page
+; A: next page of the panel
 :       lda     zNewCtrlState_L
         bit     #JOY_A
         beq     :+
@@ -261,16 +268,11 @@ BestDetailInput:
         lda     zBestMode
         inc
         cmp     #BEST_DETAIL_PAGES + 1
-        bne     @SetPage
+        bne     @Page
         lda     #1
-        sta     zBestMode
-        bra     BestFadeDetail
-@SetPage:
-        sta     zBestMode
-        cmp     #2                      ; leave the picture page with a fade
-        bne     @Show
-        jmp     BestFadeDetail
-@Show:  jmp     BestShowDetail
+@Page:  sta     zBestMode
+        jsl     BestDrawPanel_ext
+        rts
 
 ; L/R or left/right: previous/next slain monster
 :       lda     zRepCtrlState_L
@@ -290,48 +292,35 @@ BestDetailInput:
 @Step:  jsl     BestStepSlain_ext
         bcc     @Done
         jsr     PlayMoveSfx
-        lda     zBestMode
-        cmp     #1
-        beq     BestFadeDetail
-        bra     BestShowDetail
+        lda     #$06                    ; hide the cursor
+        trb     z46
+        bra     BestFadeDetail
 @Done:  rts
 
 ; ------------------------------------------------------------------------------
 
-; [ draw the list page and place the cursor ]
+; [ fade out, then BestiaryInit draws the screen (zBestMode) ]
+
+BestFadeDetail:
+        lda     #MENU_STATE::BESTIARY_INIT
+        sta     zNextMenuState
+        stz     zMenuState              ; MENU_STATE::FADE_OUT
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ draw the list and place the cursor ]
 
 BestShowList:
-        stz     zBestMode
-        jsr     ClearBG1ScreenA
-        jsl     BestDrawList_ext        ; A: rows on this page
-        pha
+        jsl     BestDrawList_ext
         lda     z4e
         pha
         ldy     #near BestCursorProp
         jsr     LoadCursor
         pla
         sta     z4e
-        pla
-        sta     z54
-        cmp     z4e                     ; keep the cursor on the page
-        beq     :+
-        bcs     :++
-:       dec
-        sta     z4e
-:       ldy     #near BestCursorPos
+        ldy     #near BestListCursorPos
         jmp     UpdateCursorPos
-
-; ------------------------------------------------------------------------------
-
-; [ draw the current detail page ]
-
-BestShowDetail:
-        jsr     ClearBG1ScreenA
-        jsl     BestDrawDetail_ext      ; carry set: the cursor points at a part
-        bcs     BestCursorOn
-        lda     #$06                    ; hide the cursor (ends its task)
-        trb     z46
-        rts
 
 ; ------------------------------------------------------------------------------
 
@@ -351,54 +340,31 @@ BestCursorOn:
 
 ; ------------------------------------------------------------------------------
 
-; [ fade out, then BestiaryInit draws the page (zBestMode) ]
-
-BestFadeDetail:
-        lda     #MENU_STATE::BESTIARY_INIT
-        sta     zNextMenuState
-        stz     zMenuState              ; MENU_STATE::FADE_OUT
-        rts
-
-; ------------------------------------------------------------------------------
-
-; [ previous/next list page ]
-
-BestPrevPage:
-        jsr     PlayMoveSfx
-        lda     zBestPage
-        bne     :+
-        lda     #BEST_PAGES
-:       dec
-        sta     zBestPage
-        jmp     BestShowList
-
-BestNextPage:
-        jsr     PlayMoveSfx
-        lda     zBestPage
-        inc
-        cmp     #BEST_PAGES
-        bne     :+
-        clr_a
-:       sta     zBestPage
-        jmp     BestShowList
-
-; ------------------------------------------------------------------------------
-
 ; [ config menu: open the bestiary ]
 
 SelectConfigOptionBestiary:
         jsr     PlaySelectSfx
         ldy     zZero
         sty     zBKillOfs               ; the live kill counts
-        stz     zBestMode               ; open the list on its first page
-        stz     zBestPage
-        stz     z4e
+        jsr     BestReset
         lda     z5f                     ; come back to config page 2
         ora     #$80
         sta     z5f
         lda     #MENU_STATE::BESTIARY_INIT
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT
+        rts
+
+; [ open the list at its first entry ]
+
+BestReset:
+        stz     zBestMode
+        stz     z4e
+        lda     #0
+        sta     f:BEST_TOP
+        sta     f:BEST_TOP+1
+        sta     f:BEST_ACTIVE
+        sta     f:BEST_ACTIVE+1
         rts
 
 ; ------------------------------------------------------------------------------
@@ -414,16 +380,68 @@ BestNormalHDMA:
 
 ; ------------------------------------------------------------------------------
 
+; [ config menu / load screen init: undo the bestiary's screen setup ]
+
+BestRestore:
+        longa
+        lda     f:BEST_ACTIVE
+        cmp     #BEST_MAGIC
+        shorta
+        bne     @Done
+        lda     #0
+        sta     f:BEST_ACTIVE
+        jsr     LoadFontPal             ; bg palette 1 (the icons)
+        jsr     InitWindow1PosHDMA
+        lda     f:BEST_SAVED
+        eor     #BIT_2 | BIT_0
+        and     #BIT_2
+        trb     zEnableHDMA             ; off again if it was off
+        lda     f:BEST_SAVED
+        eor     #BIT_0
+        and     #BIT_0
+        trb     z45                     ; palette dma off if it was off
+        lda     #BIT_5                  ; the picture's color window
+        trb     zEnableHDMA
+        lda     #$3f
+        sta     hW12SEL
+        lda     #$33
+        sta     hW34SEL
+        sta     hWOBJSEL
+        lda     #$80
+        sta     hCGSWSEL
+        ldy     zZero
+        sty     zBG2VScroll
+@Done:  rts
+
+; ------------------------------------------------------------------------------
+
 BestCursorProp:
         cursor_prop {0, 0}, {1, BEST_ROWS}, NO_XY_WRAP
 
+; music player
 BestCursorPos:
         .repeat BEST_ROWS, i
         cursor_pos {16, 57 + i * 16}
         .endrep
 
+BestListCursorPos:
+        .repeat BEST_ROWS, i
+        cursor_pos {42, 57 + i * 16}
+        .endrep
+
 BestHeaderWindow:                       window_pos BG2A, {1, 1}, {28, 2}
-BestMainWindow:                         window_pos BG2A, {1, 5}, {28, 20}
+
+; list
+BestTitleWindow:                        window_pos BG2A, {1, 0}, {28, 1}
+BestSlainWindow:                        window_pos BG2A, {1, 3}, {28, 1}
+BestListWindow:                         window_pos BG2A, {1, 6}, {28, 17}
+BestHelpWindow:                         window_pos BG2A, {1, 25}, {28, 1}
+
+; detail
+BestNameWindow:                         window_pos BG2A, {1, 0}, {13, 1}
+BestPicWindow:                          window_pos BG2A, {1, 3}, {13, 20}
+BestKeysWindow:                         window_pos BG2A, {1, 25}, {13, 1}
+BestPanelWindow:                        window_pos BG2A, {16, 0}, {13, 26}
 
 ; ------------------------------------------------------------------------------
 
@@ -445,6 +463,7 @@ BestFromLoad:
 ; [ load screen init: undo what the bestiary changes ]
 
 LoadExtraRestore:
+        jsr     BestRestore
         lda     #$03
         sta     hBG1SC
         ldy     zZero
@@ -531,9 +550,11 @@ LoadExtraCursorProp:
 
 ; ------------------------------------------------------------------------------
 
-; bg1 buffer address of a tile
+; bg buffer address of a tile
 .define best_pos(xx, yy) near (BG_SCREEN::BG1A + (xx) * 2 + (yy) * 64)
 .define best_pos_b(xx, yy) near (BG_SCREEN::BG1B + (xx) * 2 + (yy) * 64)
+.define best_pos3(xx, yy) near (BG_SCREEN::BG3A + (xx) * 2 + (yy) * 64)
+BEST_BG3_OFS = .loword(BG_SCREEN::BG3A - BG_SCREEN::BG1A)
 
 ; draw a label (text color already set)
 .mac best_label label, xx, yy
@@ -548,27 +569,59 @@ LoadExtraCursorProp:
         jsr     BestPutStrY
 .endmac
 
-; draw a byte (3 digits) or word (5 digits) of the monster's properties
-.mac best_prop_byte ofs, xx, yy
+.mac best_label3 label, xx, yy
+        ldx     #best_pos3 xx, yy
+        ldy     #near label
+        jsr     BestPutStrY
+.endmac
+
+; draw a byte (3 digits) or word (5 digits) of the monster's properties,
+; right-aligned, ending at column 29
+.mac best_prop_byte ofs, yy
         ldx     zBProp
         lda     f:MonsterProp+ofs,x
         sta     zBNum
         stz     zBNum+1
-        ldx     #best_pos xx, yy
+        ldx     #best_pos 27, yy
         ldy     #3
         jsr     BestNum
 .endmac
 
-.mac best_prop_word ofs, xx, yy
+.mac best_prop_word ofs, yy
         ldx     zBProp
         longa
         lda     f:MonsterProp+ofs,x
         sta     zBNum
         shorta
-        ldx     #best_pos xx, yy
+        ldx     #best_pos 25, yy
         ldy     #5
         jsr     BestNum
 .endmac
+
+; graphics: bg1 tiles (4bpp, bg palette 1), the arrow on bg3 (palette 4)
+BEST_ICON_VRAM = $6800                  ; bg1 tiles $180-$19f
+BEST_ICON_TILE = $0180
+BEST_ATTR = $2400                       ; priority, palette 1
+BEST_ARROW_VRAM = $6a00                 ; bg3 tiles $140-$143 (list only)
+BEST_ARROW_ATTR = $3140                 ; priority, palette 4
+BEST_BIG_TILE = $0380                   ; big text: bg1 tiles $380- (vram
+                                        ; $0800-, bg1 screens C/D, unused)
+BEST_BIG_BUF = wBG1Tiles::ScreenC       ; big text: 1bpp body and shadow
+BEST_BIG_COL = 48                       ; bytes per column (24 rows each)
+
+; icon tiles (best_gfx.bin)
+.enum BEST_ICON
+        STARS = 0                       ; 4 x 2
+        TAB_L = 8                       ; 2 x 2
+        TAB_R = 12
+        BTN_A = 16                      ; 2 x 3
+        BTN_B = 22
+        TAB_STARS = 28                  ; L tab over the stars' left column
+        BLACK = 30                      ; the screen's left and right columns
+.endenum
+
+; tilemap entry of icon tile t
+.define best_icon(t) BEST_ATTR | (BEST_ICON_TILE + (t))
 
 ; ------------------------------------------------------------------------------
 
@@ -643,6 +696,245 @@ BestTxtOff:     .byte   $8e,$9f,$9f,$00         ; Off
 
 ; ------------------------------------------------------------------------------
 
+; [ BestiaryInit: remember the setup the bestiary changes ]
+
+; zEnableHDMA bit 2 (window 1) and z45 bit 0 (palette dma), once per visit
+
+BestSaveSetup_ext:
+        longa
+        lda     f:BEST_ACTIVE
+        cmp     #BEST_MAGIC
+        beq     @Done
+        lda     #BEST_MAGIC
+        sta     f:BEST_ACTIVE
+        shorta
+        lda     z45
+        and     #BIT_0
+        sta     f:BEST_SAVED
+        lda     zEnableHDMA
+        and     #BIT_2
+        ora     f:BEST_SAVED
+        sta     f:BEST_SAVED
+; cgram to the palette buffer: palette dma every frame keeps it as it is
+        lda     #0
+        sta     f:hCGADD
+        ldx     zZero
+:       lda     f:hRCGDATA
+        sta     f:wPalBuf,x
+        inx
+        cpx     #$0200
+        bne     :-
+        rtl
+@Done:  shorta
+        rtl
+
+; ------------------------------------------------------------------------------
+
+; [ BestiaryInit: graphics, palette, registers, scrolling, list titles ]
+
+; screen off
+
+BestInitScreen_ext:
+        phb
+        lda     #$7e
+        pha
+        plb
+        lda     #1                      ; palette dma every frame (star colours)
+        tsb     z45
+        longa
+        lda     #$ffff                  ; one grid for the text, the windows
+        sta     zBG1VScroll             ; and the icons
+        sta     zBG2VScroll
+        sta     zBG3VScroll
+        stz     zBG3HScroll
+        shorta
+
+; registers: no window masks (window 1 is off), the color window is the
+; picture (no window gradient on it)
+        lda     #0
+        sta     f:hW12SEL
+        sta     f:hW34SEL
+        lda     #$20                    ; no color math inside the color window
+        sta     f:hCGSWSEL
+        lda     #$03                    ; list: no color window
+        sta     f:hWOBJSEL
+        lda     zBestMode
+        beq     @Gfx
+        lda     #$83                    ; detail: window 2
+        sta     f:hWOBJSEL
+        lda     #$01                    ; window 2: hdma ch5
+        sta     f:hDMA5::CTRL
+        lda     #<hWH2
+        sta     f:hDMA5::HREG
+        longa
+        lda     #.loword(BestPicWin2Tbl)
+        sta     f:hDMA5::ADDR
+        shorta
+        lda     #^BestPicWin2Tbl
+        sta     f:hDMA5::ADDR_B
+        sta     f:hDMA5::HDMA_B
+        lda     #BIT_5
+        tsb     zEnableHDMA
+
+; icons (bg1 tiles $180-$19f) and the arrow (bg3 tiles $140-$143)
+@Gfx:   lda     #$80
+        sta     f:hVMAINC
+        longa
+        lda     #BEST_ICON_VRAM
+        sta     f:hVMADDL
+        ldx     zZero
+:       lda     f:BestGfx,x
+        sta     f:hVMDATAL
+        inx2
+        cpx     #32 * 32
+        bne     :-
+        lda     #BEST_ARROW_VRAM
+        sta     f:hVMADDL
+:       lda     f:BestGfx,x
+        sta     f:hVMDATAL
+        inx2
+        cpx     #32 * 32 + 64
+        bne     :-
+
+; bg palette 1
+        ldx     zZero
+:       lda     f:BestPal,x
+        sta     f:wPalBuf::BGPal1,x
+        inx2
+        cpx     #32
+        bne     :-
+        shorta
+        lda     #16
+        sta     f:hCGADD
+        ldx     zZero
+:       lda     f:wPalBuf::BGPal1,x
+        sta     f:hCGDATA
+        inx
+        cpx     #32
+        bne     :-
+        lda     #17 * 4 - 1             ; the star colours: first step next
+        sta     f:BEST_STARF
+        longa
+        lda     #BEST_BIG_TILE
+        sta     f:BEST_TILE
+        shorta
+        jsr     BestEdges
+        lda     zBestMode
+        bne     @Done
+
+; list titles
+        jsr     BestBigClear
+        ldx     #16
+        jsr     BestSetPen
+        ldy     #near BestTxtTitle
+        jsr     BestBigStr
+        lda     #1
+        jsr     BestBigFlush
+        jsr     BestBigClear
+        ldx     #16
+        jsr     BestSetPen
+        ldy     #near BestTxtSlainAll
+        jsr     BestBigStr
+        jsr     BestPercent
+        lda     #4
+        jsr     BestBigFlush
+@Done:  plb
+        rtl
+
+; [ black tiles in the screen's left and right columns (no window clips them) ]
+
+BestEdges:
+        longa
+        ldx     #best_pos 0, 0
+        lda     #best_icon BEST_ICON::BLACK
+:       sta     a:0,x
+        sta     a:31*2,x
+        pha
+        txa
+        clc
+        adc     #64
+        tax
+        pla
+        cpx     #best_pos 0, 28
+        bne     :-
+        shorta
+        rts
+
+; window 2 = the picture (color window): columns 2-14, rows 4-23
+BestPicWin2Tbl:
+        hdma_2byte 32, {$ff, $00}
+        hdma_2byte 80, {2 * 8, 15 * 8 - 1}
+        hdma_2byte 80, {2 * 8, 15 * 8 - 1}
+        hdma_2byte 32, {$ff, $00}
+        hdma_end
+
+; ------------------------------------------------------------------------------
+
+; [ percentage of entries slain at least once, big font, x 192-239 ]
+
+; digits right-aligned in 12-pixel cells, then %, as Advance
+
+BestPercent:
+        jsr     BestCountSlain          ; n * 100 / 384 = n * 25 / 96
+        longa
+        lda     zBNum
+        asl
+        asl
+        asl
+        sta     zBTmp                   ; n * 8
+        asl
+        clc
+        adc     zBTmp
+        adc     zBNum                   ; n * 25
+        sta     f:hWRDIVL
+        shorta
+        lda     #96
+        sta     f:hWRDIVB
+        nop                             ; wait 16 cycles
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        longa
+        lda     f:hRDDIVL
+        sta     zBNum
+        shorta
+        ldx     #228
+        jsr     BestSetPen
+        lda     f:BestTxtPercent
+        jsr     BestBigChar
+        ldx     #216
+        stx     zBDest
+@Digit: ldx     zBDest
+        jsr     BestSetPen
+        longa
+        lda     zBNum
+        ldx     zZero
+:       cmp     #10
+        bcc     :+
+        sbc     #10
+        inx
+        bra     :-
+:       stx     zBNum
+        shorta
+        clc
+        adc     #$b4                    ; "0"
+        jsr     BestBigChar
+        longa
+        lda     zBDest
+        sec
+        sbc     #12
+        sta     zBDest
+        lda     zBNum
+        shorta
+        bne     @Digit
+        rts
+
+; ------------------------------------------------------------------------------
+
 ; [ carry set if the entry under the cursor was slain ]
 
 BestEntrySlain_ext:
@@ -657,7 +949,8 @@ BestEntrySlain_ext:
 
 ; [ go to the previous (carry set) or next slain monster ]
 
-; carry set on return if it moved (zBestPage and z4e updated)
+; carry set on return if it moved (BEST_TOP and z4e updated, the cursor
+; keeps its row where it can)
 
 BestStepSlain_ext:
         stz     zBDir
@@ -691,22 +984,23 @@ BestStepSlain_ext:
         clc                             ; no other slain monster
         rtl
 @Found: longa
-        txa
-        sta     f:hWRDIVL
+        stx     zBEntry
+        lda     z4e
+        and     #$00ff
+        sta     zBTmp
+        lda     zBEntry
+        sec
+        sbc     zBTmp
+        bcs     :+
+        lda     #0
+:       cmp     #BEST_TOP_MAX + 1
+        bcc     :+
+        lda     #BEST_TOP_MAX
+:       sta     f:BEST_TOP
+        eor     #$ffff
+        sec
+        adc     zBEntry                 ; entry - top
         shorta
-        lda     #BEST_ROWS
-        sta     f:hWRDIVB
-        nop                             ; wait 16 cycles
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        lda     f:hRDDIVL
-        sta     zBestPage
-        lda     f:hRDMPYL
         sta     z4e
         sec
         rtl
@@ -716,15 +1010,11 @@ BestStepSlain_ext:
 ; [ entry under the cursor: zBEntry, zBId, zBKills ]
 
 BestGetEntry:
-        lda     zBestPage
-        sta     f:hWRMPYA
-        lda     #BEST_ROWS
-        sta     f:hWRMPYB
         longa
         lda     z4e
         and     #$00ff
         clc
-        adc     f:hRDMPYL
+        adc     f:BEST_TOP
         sta     zBEntry
         shorta
 ; fallthrough
@@ -769,87 +1059,272 @@ BestReadKills:
 
 ; ------------------------------------------------------------------------------
 
-; [ draw the list page ]
+; [ list: input ]
 
-; A on return: number of rows on the page
+; up/down move the cursor and scroll by one at the ends (the first entry and
+; the last wrap), L/R and left/right scroll by 9 (at the start or the end:
+; the other end); the list is redrawn when it scrolls
+; a = 0 (z flag set) if nothing moved
+
+BestListInput_ext:
+        phb
+        lda     #$7e
+        pha
+        plb
+        longa
+        lda     f:BEST_TOP
+        sta     zBTmp2                  ; top before
+        shorta
+        lda     z4e
+        sta     zBRows                  ; row before
+        lda     zRepCtrlState_L
+        and     #JOY_L
+        bne     @L
+        lda     zRepCtrlState_L
+        and     #JOY_R
+        bne     @R
+        lda     zRepCtrlState_H
+        bit     #>JOY_LEFT
+        bne     @L
+        bit     #>JOY_RIGHT
+        bne     @R
+        bit     #>JOY_UP
+        bne     @Up
+        bit     #>JOY_DOWN
+        bne     @Down
+        bra     @Check
+@Up:    lda     z4e
+        beq     :+
+        dec     z4e
+        bra     @Check
+:       longa
+        lda     f:BEST_TOP
+        beq     @End                    ; first entry: the last one
+        dec
+        bra     @SetTop
+        .a8
+@Down:  lda     z4e
+        cmp     #BEST_ROWS - 1
+        beq     :+
+        inc     z4e
+        bra     @Check
+:       longa
+        lda     f:BEST_TOP
+        cmp     #BEST_TOP_MAX
+        beq     @Start                  ; last entry: the first one
+        inc
+        bra     @SetTop
+@L:     longa
+        lda     f:BEST_TOP
+        beq     @End
+        sec
+        sbc     #BEST_ROWS
+        bcs     @SetTop
+        lda     #0
+        bra     @SetTop
+@R:     longa
+        lda     f:BEST_TOP
+        cmp     #BEST_TOP_MAX
+        beq     @Start
+        clc
+        adc     #BEST_ROWS
+        cmp     #BEST_TOP_MAX + 1
+        bcc     @SetTop
+        lda     #BEST_TOP_MAX
+        bra     @SetTop
+@End:   lda     #BEST_TOP_MAX
+        sta     f:BEST_TOP
+        shorta
+        lda     #BEST_ROWS - 1
+        sta     z4e
+        bra     @Check
+@Start: lda     #0
+        sta     f:BEST_TOP
+        shorta
+        stz     z4e
+        bra     @Check
+@SetTop:
+        sta     f:BEST_TOP
+        shorta
+@Check: longa
+        lda     f:BEST_TOP
+        cmp     zBTmp2
+        shorta
+        beq     :+
+        jsr     BestDrawList
+        plb
+        lda     #2
+        rtl
+:       lda     z4e
+        cmp     zBRows
+        beq     :+
+        plb
+        lda     #1
+        rtl
+:       plb
+        lda     #0
+        rtl
+
+; ------------------------------------------------------------------------------
+
+; [ list: star colours (every frame) ]
+
+; 17 steps of 4 frames: all three stars together, then a wave (left to right)
+
+BestStarAnim_ext:
+        lda     f:BEST_STARF
+        inc
+        cmp     #17 * 4
+        bcc     :+
+        lda     #0
+:       sta     f:BEST_STARF
+        bit     #3
+        bne     @Done
+        longa
+        and     #$00fc                  ; step * 4
+        tax
+        lda     f:BestStarSteps,x
+        jsr     BestStarColor
+        sta     f:wPalBuf::BGPal1 + 10 * 2 ; outline
+        lda     f:BestStarSteps+1,x
+        jsr     BestStarColor
+        sta     f:wPalBuf::BGPal1 + 11 * 2 ; left star
+        lda     f:BestStarSteps+2,x
+        jsr     BestStarColor
+        sta     f:wPalBuf::BGPal1 + 12 * 2
+        lda     f:BestStarSteps+3,x
+        jsr     BestStarColor
+        sta     f:wPalBuf::BGPal1 + 13 * 2 ; right star
+        shorta
+@Done:  rtl
+
+        .a16
+BestStarColor:
+        phx
+        and     #$00ff
+        asl
+        tax
+        lda     f:BestPal + 32,x        ; orange, yellow, white, black, blue
+        plx
+        rts
+        .a8
+
+; outline, left, middle, right star (0 orange, 1 yellow, 2 white, 3 black,
+; 4 blue): Advance's sprite frames (white/yellow/orange stars with a black
+; outline, white with a blue one)
+BestStarSteps:
+        .byte   3, 1, 1, 1
+        .byte   3, 2, 2, 2
+        .byte   4, 2, 2, 2
+        .byte   4, 2, 2, 2
+        .byte   3, 2, 2, 2
+        .byte   3, 1, 1, 1
+        .repeat 5
+        .byte   3, 0, 0, 0
+        .endrep
+        .byte   3, 1, 0, 0
+        .byte   3, 2, 1, 0
+        .byte   3, 1, 2, 1
+        .byte   3, 0, 1, 2
+        .byte   3, 0, 0, 1
+        .byte   3, 0, 0, 0
+
+; ------------------------------------------------------------------------------
+
+; [ draw the list ]
 
 BestDrawList_ext:
         phb
-        lda     #$7e                    ; data bank: the bg1 buffer
+        lda     #$7e                    ; data bank: the bg buffers
         pha
         plb
-        lda     #BG1_TEXT_COLOR::TEAL
-        sta     zTextColor
-        best_label BestTxtTitle, 2, 2
-        best_label BestTxtSlainAll, 11, 2
+        jsr     BestDrawList
+        plb
+        rtl
+
+BestDrawList:
         lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
 
-; percentage of entries slain at least once: n * 100 / 384 = n * 25 / 96
-        jsr     BestCountSlain
+; bg1 rows 6-27 (the titles are above)
         longa
-        lda     zBNum
-        asl
-        asl
-        asl
-        sta     zBTmp                   ; n * 8
-        asl
-        clc
-        adc     zBTmp
-        adc     zBNum                   ; n * 25
-        sta     f:hWRDIVL
-        shorta
-        lda     #96
-        sta     f:hWRDIVB
-        nop                             ; wait 16 cycles
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        longa
-        lda     f:hRDDIVL
-        sta     zBNum
-        shorta
-        stz     zBZero
-        ldx     #best_pos 26, 2
-        ldy     #3
-        jsr     BestNum
-        best_label BestTxtPercent, 29, 2
+        ldx     #best_pos 0, 6
+:       stz     a:0,x
+        inx2
+        cpx     #best_pos 0, 28
+        bne     :-
+
+; scroll arrows (bg3): up above the list, down on its bottom border
+        ldy     zZero
+        lda     f:BEST_TOP
+        beq     :+
+        ldy     #BEST_ARROW_ATTR
+:       tya
+        sta     a:best_pos3 24, 5
+        beq     :+
+        inc
+:       sta     a:best_pos3 25, 5
+        beq     :+
+        inc
+:       sta     a:best_pos3 24, 6
+        beq     :+
+        inc
+:       sta     a:best_pos3 25, 6
+        ldy     zZero
+        lda     f:BEST_TOP
+        cmp     #BEST_TOP_MAX
+        beq     :+
+        ldy     #BEST_ARROW_ATTR | $8000 ; v-flip: the rows swap
+:       tya
+        sta     a:best_pos3 24, 25
+        beq     :+
+        inc
+:       sta     a:best_pos3 25, 25
+        beq     :+
+        inc
+:       sta     a:best_pos3 24, 24
+        beq     :+
+        inc
+:       sta     a:best_pos3 25, 24
 
 ; rows
-        lda     zBestPage
-        sta     f:hWRMPYA
-        lda     #BEST_ROWS
-        sta     f:hWRMPYB
-        stz     zBRows
-        longa
+        lda     f:BEST_TOP
+        sta     zBEntry
         lda     #best_pos 0, 7
         sta     zBRowAddr
-        lda     f:hRDMPYL
-        sta     zBEntry
-@Loop:  lda     zBEntry
-        cmp     #BESTIARY_COUNT
-        bcs     @Done
         shorta
-        jsr     BestDrawListRow
-        inc     zBRows
+        stz     zBRows
+@Row:   jsr     BestDrawListRow
         longa
         inc     zBEntry
         lda     zBRowAddr
         clc
         adc     #2 * 64                 ; two lines down
         sta     zBRowAddr
+        shorta
+        inc     zBRows
         lda     zBRows
-        and     #$00ff
         cmp     #BEST_ROWS
-        bne     @Loop
-@Done:  shorta
-        plb
-        lda     zBRows
-        rtl
+        bne     @Row
+
+; tabs, buttons and the screen edges
+        longa
+        ldx     #BestListTiles - BestTiles
+        jsr     BestPutTiles
+        lda     f:BEST_TOP              ; the L tab in front of the first
+        asl                             ; row's stars
+        tax
+        jsr     BestReadKills
+        beq     :+
+        lda     #best_icon BEST_ICON::TAB_STARS
+        sta     a:best_pos 2, 6
+        inc
+        sta     a:best_pos 2, 7
+:       shorta
+        jsr     BestEdges
+        best_label BestTxtSelect, 4, 26
+        best_label BestTxtBack, 26, 26
+        rts
 
 ; ------------------------------------------------------------------------------
 
@@ -857,23 +1332,11 @@ BestDrawList_ext:
 
 BestDrawListRow:
         jsr     BestLoadEntry
-        longa
-        lda     zBEntry
-        inc
-        sta     zBNum
-        lda     zBRowAddr
-        clc
-        adc     #4 * 2
-        tax
-        shorta
-        lda     #$80                    ; "001"
-        sta     zBZero
-        ldy     #3
-        jsr     BestNum
+        jsr     BestDrawEntryNum
         longa
         lda     zBRowAddr
         clc
-        adc     #8 * 2
+        adc     #11 * 2
         tax
         lda     zBKills
         shorta
@@ -885,11 +1348,116 @@ BestDrawListRow:
         longa
         lda     zBRowAddr
         clc
-        adc     #25 * 2
+        adc     #21 * 2
         tax
         shorta
         ldy     #3
-        jmp     BestNum
+        jsr     BestNum
+
+; three stars (the line above and this one, columns 2-5)
+        longa
+        lda     zBRowAddr
+        sec
+        sbc     #64 - 2 * 2
+        tax
+        lda     #best_icon BEST_ICON::STARS
+        ldy     #4
+:       sta     a:0,x
+        clc
+        adc     #4
+        sta     a:64,x
+        sec
+        sbc     #3
+        inx2
+        dey
+        bne     :-
+        shorta
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ draw the entry number (zBEntry + 1): one digit per column, 7-9 ]
+
+BestDrawEntryNum:
+        longa
+        lda     zBEntry
+        inc
+        ldx     #4                      ; BestPow10: 100, 10, 1
+@Digit: ldy     zZero
+:       cmp     f:BestPow10,x
+        bcc     :+
+        sbc     f:BestPow10,x
+        iny
+        bra     :-
+:       pha                             ; the rest
+        phx
+        sty     zBNum
+        txa
+        clc
+        adc     zBRowAddr
+        adc     #(7 - 2) * 2            ; 100: column 7
+        tax
+        shorta
+        lda     #$80
+        sta     zBZero
+        ldy     #1
+        jsr     BestNum
+        longa
+        plx
+        pla
+        inx2
+        cpx     #10
+        bne     @Digit
+        shorta
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ icon tiles: x = offset in BestTiles (16-bit accumulator) ]
+
+        .a16
+BestPutTiles:
+@Loop:  lda     f:BestTiles,x
+        beq     @Done
+        tay
+        lda     f:BestTiles+2,x
+        sta     a:0,y
+        inx4
+        bra     @Loop
+@Done:  rts
+        .a8
+
+.mac best_tile xx, yy, tt
+        .addr   best_pos xx, yy
+        .word   best_icon tt
+.endmac
+
+.mac best_block2 xx, yy, tt
+        best_tile xx, yy, tt
+        best_tile xx + 1, yy, tt + 1
+        best_tile xx, yy + 1, tt + 2
+        best_tile xx + 1, yy + 1, tt + 3
+.endmac
+
+.mac best_block3 xx, yy, tt
+        best_block2 xx, yy, tt
+        best_tile xx, yy + 2, tt + 4
+        best_tile xx + 1, yy + 2, tt + 5
+.endmac
+
+BestTiles:
+BestListTiles:
+        best_block2 1, 6, BEST_ICON::TAB_L
+        best_block2 29, 6, BEST_ICON::TAB_R
+        best_block3 2, 25, BEST_ICON::BTN_A
+        best_block3 24, 25, BEST_ICON::BTN_B
+        .word   0
+BestDetailTiles:
+        best_block2 1, 3, BEST_ICON::TAB_L
+        best_block2 14, 3, BEST_ICON::TAB_R
+        best_block3 2, 25, BEST_ICON::BTN_A
+        best_block3 10, 25, BEST_ICON::BTN_B
+        .word   0
 
 ; ------------------------------------------------------------------------------
 
@@ -925,55 +1493,179 @@ BestKillsNum:
 
 ; ------------------------------------------------------------------------------
 
-; [ draw the current detail page ]
+; [ draw the detail screen ]
 
-; carry set on return: show the cursor at z55/z57 (tier parts)
+; screen off; carry set on return: show the cursor at z55/z57 (tier parts)
 
 BestDrawDetail_ext:
         phb
-        lda     #$7e                    ; data bank: the bg1 buffer
+        lda     #$7e                    ; data bank: the bg buffers
         pha
         plb
         stz     zBShowCursor
-        jsr     BestDrawDetail
+        jsr     BestGetEntry
+        jsr     BestDrawName
+        longa
+        ldx     #BestDetailTiles - BestTiles
+        jsr     BestPutTiles
+        shorta
+        lda     #BG1_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        best_label BestTxtMore, 4, 26
+        best_label BestTxtBack, 12, 26
+        jsr     BestDrawPanel
+        jsr     BestDrawPicture
         plb
         lda     zBShowCursor
         asl
         rtl
 
-BestDrawDetail:
+; [ A: the next page of the panel ]
+
+BestDrawPanel_ext:
+        phb
+        lda     #$7e
+        pha
+        plb
         jsr     BestGetEntry
+        jsr     BestDrawPanel
+        plb
+        rtl
 
-; header: number, name, page
-        lda     #BG1_TEXT_COLOR::DEFAULT
-        sta     zTextColor
+; ------------------------------------------------------------------------------
+
+; [ detail: the monster's name, big font, centred in the name window ]
+
+zKOfs := $ee                            ; +glyph offset
+zKShift := $f2                          ; +pen x & 7
+zKCell := $f4                           ; +bitmap offset of the pen's column
+zKLow := $f6                            ; +bits shifted out (third column)
+zKPlane := $f8                          ; +body (0) or shadow (24) rows
+zKRow := $fa                            ; +bitmap row of glyph row 0 (y)
+
+BestDrawName:
+        jsr     BestBigClear
+        ldy     #6                      ; 6 pixels down (as Advance)
+        sty     zKRow
+        jsr     BestNamePtr
+        jsr     BestBigWidth            ; x = width
         longa
-        lda     zBEntry
-        inc
-        sta     zBNum
+        txa
+        lsr
+        eor     #$ffff
+        sec
+        adc     #68                     ; window centre (columns 1-15)
+        tax
         shorta
-        lda     #$80
-        sta     zBZero
-        ldx     #best_pos 2, 2
-        ldy     #3
-        jsr     BestNum
-        ldx     #best_pos 6, 2
-        jsr     BestPutMonsterName
-        stz     zBZero
-        lda     zBestMode
-        sta     zBNum
-        stz     zBNum+1
-        ldx     #best_pos 27, 2
-        ldy     #1
-        jsr     BestNum
-        best_label BestTxtSlash, 28, 2
-        lda     #BEST_DETAIL_PAGES
-        sta     zBNum
-        ldx     #best_pos 29, 2
-        ldy     #1
-        jsr     BestNum
+        jsr     BestSetPen
+        jsr     BestBigPtr
+        lda     #0
+        jmp     BestBigFlush
 
-; offset of the monster's properties
+; [ [zBPtr], zBLen = the monster's name, Advance's full name if it has one ]
+
+BestNamePtr:
+        longa
+        lda     zBId
+        asl
+        sta     zBTmp                   ; id * 2
+        asl
+        asl
+        clc
+        adc     zBTmp                   ; id * 10
+        clc
+        adc     #near MonsterName
+        sta     zBPtr
+        shorta
+        lda     #^MonsterName
+        adc     #0
+        sta     zBPtr+2
+
+; length without the trailing spaces, fingerprint (as vwf.asm)
+        longa
+        stz     zBLen
+        ldy     #MONSTER_NAME::ITEM_SIZE
+:       dey
+        bpl     :+
+        jmp     @Short                  ; (no name)
+:       lda     [zBPtr],y
+        and     #$00ff
+        cmp     #$00fe
+        bcs     :--
+        iny
+        sty     zBLen
+        stz     zBTmp
+        ldy     zZero
+@Fp:    lda     [zBPtr],y
+        and     #$00ff
+        cmp     #$00fe                  ; the space inside names
+        bne     :+
+        lda     #$00ff
+:       sta     zBTmp2
+        lda     zBTmp
+        asl
+        adc     #0
+        clc
+        adc     zBTmp2
+        sta     zBTmp
+        iny
+        cpy     zBLen
+        bne     @Fp
+
+; full name: VwfLong (vwf.asm; bucket = fingerprint & $3f)
+        and     #$003f
+        asl
+        tax
+        lda     f:VwfLong,x
+@Entry: beq     @Short
+        tax
+        lda     f:VwfLong+2,x           ; fingerprint
+        cmp     zBTmp
+        bne     @Next
+        lda     f:VwfLong+4,x           ; short length
+        and     #$00ff
+        cmp     zBLen
+        bne     @Next
+        phx
+        ldy     zZero
+@Cmp:   lda     [zBPtr],y
+        and     #$00ff
+        cmp     #$00fe
+        bne     :+
+        lda     #$00ff
+:       sta     zBTmp2
+        lda     f:VwfLong+5,x
+        and     #$00ff
+        cmp     zBTmp2
+        bne     @No
+        inx
+        iny
+        cpy     zBLen
+        bne     @Cmp
+        pla
+        lda     f:VwfLong+5,x           ; full length
+        and     #$00ff
+        sta     zBLen
+        txa
+        clc
+        adc     #.loword(VwfLong) + 7
+        sta     zBPtr
+        shorta
+        lda     #^VwfLong
+        sta     zBPtr+2
+        rts
+        .a16
+@No:    plx
+@Next:  lda     f:VwfLong,x             ; next entry
+        bra     @Entry
+@Short: shorta
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ detail: draw the panel page (zBestMode 1-3) ]
+
+BestDrawPanel:
         longa
         lda     zBId
         asl
@@ -981,74 +1673,109 @@ BestDrawDetail:
         asl
         asl
         asl
-        sta     zBProp
+        sta     zBProp                  ; offset of the monster's properties
+
+; clear the panel (bg1 and bg3, columns 17-29, rows 1-26)
+        ldx     #best_pos 17, 1
+@Clr:   ldy     #13
+:       stz     a:0,x
+        stz     a:BEST_BG3_OFS,x
+        inx2
+        dey
+        bne     :-
+        txa
+        clc
+        adc     #64 - 26
+        tax
+        cpx     #best_pos 17, 27
+        bne     @Clr
         shorta
         lda     zBestMode
         cmp     #2
-        beq     BestDrawStatPage
-        bcs     :+
-        jmp     BestDrawPicture
-:       cmp     #3
+        bcc     BestDrawStatPage
         bne     :+
         jmp     BestDrawElemPage
-:       jmp     BestDrawStatusPage
+:       jmp     BestDrawTypePage
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 2: stats, steal and drops ]
+; [ panel page 1: stats, steal and drops ]
+
+; labels yellow on bg3 (column 17), values on bg1 (right-aligned at 29)
 
 BestDrawStatPage:
-        lda     #BG1_TEXT_COLOR::TEAL
+        lda     #BG3_TEXT_COLOR::YELLOW
         sta     zTextColor
-        best_label BestTxtSlain, 2, 6
-        best_label BestTxtLv, 16, 6
-        best_label BestTxtHp, 2, 8
-        best_label BestTxtMp, 16, 8
-        best_label BestTxtBatPwr, 2, 10
-        best_label BestTxtMagPwr, 16, 10
-        best_label BestTxtDefense, 2, 12
-        best_label BestTxtMagDef, 16, 12
-        best_label BestTxtEvade, 2, 14
-        best_label BestTxtMBlock, 16, 14
-        best_label BestTxtGp, 2, 16
-        best_label BestTxtExp, 16, 16
-        best_label BestTxtSteal, 2, 18
-        best_label BestTxtDrops, 2, 22
+        best_label3 BestTxtSlain, 17, 1
+        best_label3 BestTxtLevel, 17, 3
+        best_label3 BestTxtHp, 17, 4
+        best_label3 BestTxtMp, 17, 5
+        best_label3 BestTxtAttack, 17, 6
+        best_label3 BestTxtDefense, 17, 7
+        best_label3 BestTxtEvasion, 17, 8
+        best_label3 BestTxtMagic, 17, 9
+        best_label3 BestTxtMagDef, 17, 10
+        best_label3 BestTxtMagEva, 17, 11
+        best_label3 BestTxtGil, 17, 12
+        best_label3 BestTxtExp, 17, 13
+        best_label3 BestTxtSteal, 17, 15
+        best_label3 BestTxtDrops, 17, 18
         lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
         jsr     BestKillsNum
-        ldx     #best_pos 11, 6
+        ldx     #best_pos 27, 1
         ldy     #3
         jsr     BestNum
-        best_prop_byte BEST_PROP::LEVEL, 26, 6
-        best_prop_word BEST_PROP::HP, 9, 8
-        best_prop_word BEST_PROP::MP, 24, 8
-        best_prop_byte BEST_PROP::ATTACK, 11, 10
-        best_prop_byte BEST_PROP::MAG_PWR, 26, 10
-        best_prop_byte BEST_PROP::DEFENSE, 11, 12
-        best_prop_byte BEST_PROP::MAG_DEF, 26, 12
-        best_prop_byte BEST_PROP::EVADE, 11, 14
-        best_prop_byte BEST_PROP::MBLOCK, 26, 14
-        best_prop_word BEST_PROP::GIL, 9, 16
-        best_prop_word BEST_PROP::EXP, 24, 16
+        ldx     zBEntry
+        lda     f:BestiaryBG,x
+        bpl     @Values
+        ldx     #best_pos 27, 3         ; Advance hides them (Kefka)
+@Hide:  phx
+        ldy     #near BestTxtHidden
+        jsr     BestPutStrY
+        longa
+        pla
+        clc
+        adc     #64
+        tax
+        shorta
+        cpx     #best_pos 27, 14
+        bne     @Hide
+        ldx     #best_pos 19, 16
+        ldy     #near BestTxtHidden
+        jsr     BestPutStrY
+        ldx     #best_pos 19, 19
+        ldy     #near BestTxtHidden
+        jmp     BestPutStrY
+@Values:
+        best_prop_byte BEST_PROP::LEVEL, 3
+        best_prop_word BEST_PROP::HP, 4
+        best_prop_word BEST_PROP::MP, 5
+        best_prop_byte BEST_PROP::ATTACK, 6
+        best_prop_byte BEST_PROP::DEFENSE, 7
+        best_prop_byte BEST_PROP::EVADE, 8
+        best_prop_byte BEST_PROP::MAG_PWR, 9
+        best_prop_byte BEST_PROP::MAG_DEF, 10
+        best_prop_byte BEST_PROP::MBLOCK, 11
+        best_prop_word BEST_PROP::GIL, 12
+        best_prop_word BEST_PROP::EXP, 13
 
-; steal (rare, common) and drops (rare, common)
+; steal (rare, common) and drops (rare, common), names at column 19
         longa
         lda     zBId
         asl
         asl
         sta     zBTmp2                  ; offset in MonsterItems
-        lda     #best_pos 9, 18
+        lda     #best_pos 19, 16
         sta     zBRowAddr
         shorta
         jsr     BestDrawItems
         ldx     zBTmp2
         inx2
         stx     zBTmp2
-        ldy     #best_pos 9, 22
+        ldy     #best_pos 19, 19
         sty     zBRowAddr
-        jsr     BestDrawItems
-        rts
+        jmp     BestDrawItems
 
 ; ------------------------------------------------------------------------------
 
@@ -1061,8 +1788,10 @@ BestDrawItems:
         jsr     BestDrawItem
         ldx     zBTmp2
         lda     f:MonsterItems+1,x
+        cmp     f:MonsterItems,x        ; the same item twice: once (as
+        beq     :+                      ; Advance)
         jsr     BestDrawItem
-        lda     zBCol
+:       lda     zBCol
         bne     :+
         ldx     zBRowAddr               ; none
         ldy     #near BestTxtNone
@@ -1080,22 +1809,26 @@ BestDrawItem:
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 3: elements ]
+; [ panel page 2: elements ]
 
 BestDrawElemPage:
-        lda     #BG1_TEXT_COLOR::TEAL
+        lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
-        best_label BestTxtElem, 2, 6
-        ldy     #best_pos 0, 8
+        best_label3 BestTxtElem, 18, 1
+        ldy     #best_pos 0, 3
         sty     zBRowAddr
         ldx     zBProp
         lda     f:MonsterProp+BEST_PROP::ELEM_NULL,x
-        ldy     #near BestTxtNull
+        ldy     #near BestTxtImmune
         jsr     BestDrawElemList
+        ldy     #best_pos 0, 9
+        sty     zBRowAddr
         ldx     zBProp
         lda     f:MonsterProp+BEST_PROP::ELEM_WEAK,x
         ldy     #near BestTxtWeak
         jsr     BestDrawElemList
+        ldy     #best_pos 0, 15
+        sty     zBRowAddr
         ldx     zBProp
         lda     f:MonsterProp+BEST_PROP::ELEM_ABSORB,x
         ldy     #near BestTxtAbsorb
@@ -1107,11 +1840,7 @@ BestDrawElemPage:
 
 BestDrawElemList:
         sta     zBBits
-        lda     #BG1_TEXT_COLOR::TEAL
-        sta     zTextColor
         jsr     BestLineLabel
-        lda     #BG1_TEXT_COLOR::DEFAULT
-        sta     zTextColor
         stz     zBCol
         stz     zBDrawn
         ldy     #near BestTxtElemTbl
@@ -1134,45 +1863,52 @@ BestDrawElemList:
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 4: type and status immunity ]
+; [ panel page 3: type and status immunity ]
 
-BestDrawStatusPage:
-        lda     #BG1_TEXT_COLOR::TEAL
-        sta     zTextColor
-        best_label BestTxtType, 2, 6
-        lda     #BG1_TEXT_COLOR::DEFAULT
-        sta     zTextColor
+BestDrawTypePage:
+        ldy     #best_pos 0, 1
+        sty     zBRowAddr
+        ldy     #near BestTxtType
+        jsr     BestLineLabel
         ldx     zBProp
         lda     f:MonsterProp+BEST_PROP::FLAGS,x
         sta     zBBits
-        ldx     #best_pos 9, 6
         and     #MONSTER_FLAG::HUMAN | MONSTER_FLAG::UNDEAD
         bne     :+
+        ldx     #best_pos 18, 2
         ldy     #near BestTxtNone
         jsr     BestPutStrY
         bra     @Status
 :       lda     zBBits
         and     #MONSTER_FLAG::HUMAN
         beq     :+
+        longa
+        lda     zBRowAddr
+        clc
+        adc     #18 * 2
+        tax
+        shorta
         ldy     #near BestTxtHuman
         jsr     BestPutStrY
-        ldx     #best_pos 19, 6
+        jsr     BestNextLine
 :       lda     zBBits
         and     #MONSTER_FLAG::UNDEAD
         beq     @Status
+        longa
+        lda     zBRowAddr
+        clc
+        adc     #18 * 2
+        tax
+        shorta
         ldy     #near BestTxtUndead
         jsr     BestPutStrY
 
-; status immunity: the statuses Advance lists, with the SNES names
+; status immunity: the statuses Advance lists
 @Status:
-        ldy     #best_pos 0, 10
+        ldy     #best_pos 0, 5
         sty     zBRowAddr
-        lda     #BG1_TEXT_COLOR::TEAL
-        sta     zTextColor
         ldy     #near BestTxtStatus
         jsr     BestLineLabel
-        lda     #BG1_TEXT_COLOR::DEFAULT
-        sta     zTextColor
         stz     zBCol
         stz     zBDrawn
         ldx     zZero
@@ -1188,63 +1924,64 @@ BestDrawStatusPage:
         ldx     zBTmp
         and     f:MonsterProp,x
         beq     @Next
-        plx
-        phx
-        lda     f:BestStatusTbl+2,x     ; status name
+        lda     1,s                     ; status name (entry x / 2)
+        lsr
         sta     f:hWRMPYA
-        lda     #STATUS_NAME::ITEM_SIZE
+        lda     #BESTIARY_STATUS_SIZE
         sta     f:hWRMPYB
         jsr     BestColumnPos
         longa
         lda     f:hRDMPYL
         clc
-        adc     #near BestStatusName
+        adc     #near BestTxtStatusTbl
         tay
         shorta
-        lda     #STATUS_NAME::ITEM_SIZE
-        jsr     BestPutStrYLen
+        jsr     BestPutStrY
         jsr     BestNextColumn
 @Next:  plx
-        inx
         inx
         inx
         cpx     #BestStatusTblEnd - BestStatusTbl
         bne     @Loop
         jmp     BestEndColumns
 
-; property offset, mask, status name (the names go from bit 7 to bit 0 of
-; status 1, then status 2 and 3)
+; property offset, mask (BestTxtStatusTbl's order)
 .mac best_status ofs, bit
-        .byte   BEST_PROP::IMMUNE1 + ofs, 1 << bit, ofs * 8 + 7 - bit
+        .byte   BEST_PROP::IMMUNE1 + ofs, 1 << bit
 .endmac
 
 BestStatusTbl:
-        best_status 0, 0                ; dark (blind)
+        best_status 0, 0                ; darkness
         best_status 0, 2                ; poison
         best_status 0, 5                ; imp
         best_status 0, 6                ; petrify
-        best_status 0, 7                ; wound (dead)
-        best_status 1, 3                ; mute (silence)
+        best_status 0, 7                ; death
+        best_status 1, 3                ; silence
         best_status 1, 4                ; berserk
-        best_status 1, 5                ; muddled (confuse)
-        best_status 1, 7                ; psyche (sleep)
+        best_status 1, 5                ; confusion
+        best_status 1, 7                ; sleep
         best_status 2, 2                ; slow
         best_status 2, 4                ; stop
 BestStatusTblEnd:
 
 ; ------------------------------------------------------------------------------
 
-; [ two-column lists: label line, columns at x = 4 and x = 16 ]
+; [ two-column lists: label line, columns 18 and 24, 8-pixel lines ]
 
-; draw label y at x = 2 of line zBRowAddr, then go to the next line
+; draw label y (yellow, bg3) at column 17 of line zBRowAddr, next line,
+; white bg1 text from there
 BestLineLabel:
+        lda     #BG3_TEXT_COLOR::YELLOW
+        sta     zTextColor
         longa
         lda     zBRowAddr
         clc
-        adc     #2 * 2
+        adc     #17 * 2 + BEST_BG3_OFS
         tax
         shorta
         jsr     BestPutStrY
+        lda     #BG1_TEXT_COLOR::DEFAULT
+        sta     zTextColor
         jmp     BestNextLine
 
 ; x = position of column zBCol on line zBRowAddr
@@ -1253,9 +1990,9 @@ BestColumnPos:
         lda     zBCol
         and     #$00ff
         beq     :+
-        lda     #12 * 2
+        lda     #6 * 2
 :       clc
-        adc     #4 * 2
+        adc     #18 * 2
         adc     zBRowAddr
         tax
         shorta
@@ -1273,28 +2010,24 @@ BestNextColumn:
 
 ; end of a list: "---" if empty
 BestEndColumns:
-        lda     zBCol
-        beq     :+
-        jsr     BestNextLine            ; finish the half-used line
-:       lda     zBDrawn
+        lda     zBDrawn
         bne     :+
         longa
         lda     zBRowAddr
         clc
-        adc     #4 * 2
+        adc     #18 * 2
         tax
         shorta
         ldy     #near BestTxtNone
-        jsr     BestPutStrY
-        jmp     BestNextLine
+        jmp     BestPutStrY
 :       rts
 
-; zBRowAddr = next line (two tile rows down)
+; zBRowAddr = next line
 BestNextLine:
         longa
         lda     zBRowAddr
         clc
-        adc     #2 * 64
+        adc     #64
         sta     zBRowAddr
         shorta
         rts
@@ -1327,7 +2060,7 @@ BestPutMonsterName:
 
 ; ------------------------------------------------------------------------------
 
-; [ draw an item name (a) at x ]
+; [ draw an item name (a) at x, without its icon (as Advance) ]
 
 BestPutItemName:
         phx
@@ -1351,13 +2084,22 @@ BestPutItemName:
         ldy     #ITEM_NAME::ITEM_SIZE
         sty     zBLen
         plx
+        lda     [zBPtr]
+        cmp     #$ff
+        beq     :+
+        dex2                            ; icon at the column before the name
+        jmp     BestPutStr
+:       longa                           ; no icon
+        inc     zBPtr
+        shorta
+        dec     zBLen
         jmp     BestPutStr
 
 ; ------------------------------------------------------------------------------
 
 ; [ draw text ]
 
-; BestPutStrY: y = text in this bank (zero-terminated), x = bg1 buffer address
+; BestPutStrY: y = text in this bank (zero-terminated), x = bg buffer address
 ; BestPutStrYLen: same, at most a characters
 ; BestPutStr: [zBPtr] = text, at most zBLen characters
 
@@ -1370,7 +2112,7 @@ BestPutStrYLen:
         lda     #^BestiaryOrder
         sta     zBPtr+2
 BestPutStr:
-        lda     f:$7f0000+VWF_BEST      ; a config menu row: GBA font
+        lda     f:$7f0000+VWF_BEST      ; the GBA font
         beq     :+
         jmp     VwfBestPutStr
 :       ldy     zZero
@@ -1458,14 +2200,301 @@ BestPow10:
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 1: monster picture ]
+; [ big text: Advance's 12-pixel font (best_big.bin) ]
+
+; Glyphs are or'ed into a 1bpp body and shadow bitmap (BEST_BIG_BUF: per
+; screen column 24 rows of body, then 24 of shadow), then BestBigFlush
+; makes bg1 tiles of the non-empty 8x8 cells (body colour 14, shadow 15 of
+; palette 1), writes them to vram (screen off) and puts them in the bg1
+; buffer.
+
+
+; [ clear the bitmap ]
+
+BestBigClear:
+        longa
+        ldx     zZero
+:       stz     near BEST_BIG_BUF,x
+        inx2
+        cpx     #32 * BEST_BIG_COL
+        bne     :-
+        stz     zKRow
+        shorta
+        rts
+
+; [ pen x = x ]
+
+BestSetPen:
+        longa
+        txa
+        sta     f:BEST_PEN
+        shorta
+        rts
+
+; [ draw text y (this bank, zero-terminated) ]
+
+BestBigStr:
+        sty     zBPtr
+        lda     #^BestiaryOrder
+        sta     zBPtr+2
+        ldy     #$00ff
+        sty     zBLen
+
+; [ draw [zBPtr], at most zBLen characters ]
+
+BestBigPtr:
+        ldy     zZero
+@Loop:  lda     [zBPtr],y
+        beq     @Done
+        phy
+        jsr     BestBigChar
+        ply
+        iny
+        cpy     zBLen
+        bne     @Loop
+@Done:  rts
+
+; [ x = width of [zBPtr], at most zBLen characters ]
+
+BestBigWidth:
+        stz     zBTmp2
+        stz     zBTmp2+1
+        ldy     zZero
+        ldx     zZero
+@Loop:  lda     [zBPtr],y
+        beq     @Done
+        phy
+        jsr     BestBigGlyph
+        lda     f:BestBigFont,x         ; width
+        ply
+        longa
+        and     #$00ff
+        clc
+        adc     zBTmp2
+        sta     zBTmp2
+        shorta
+        iny
+        cpy     zBLen
+        bne     @Loop
+@Done:  ldx     zBTmp2
+        rts
+
+; [ x = offset of glyph a in BestBigFont (49 bytes each), zBTmp2 kept ]
+
+BestBigGlyph:
+        cmp     #$80
+        bcs     :+
+        lda     #$ff                    ; (no glyph: a space)
+:       longa
+        and     #$00ff
+        sec
+        sbc     #$0080
+        sta     zKOfs
+        asl
+        asl
+        asl
+        asl
+        pha                             ; * 16
+        asl
+        clc
+        adc     1,s                     ; * 48
+        adc     zKOfs                   ; * 49
+        tax
+        pla
+        shorta
+        rts
+
+; [ draw character a at the pen, move the pen ]
+
+BestBigChar:
+        jsr     BestBigGlyph
+        longa
+        lda     f:BEST_PEN
+        and     #7
+        sta     zKShift
+        lda     f:BEST_PEN
+        lsr
+        lsr
+        lsr
+        and     #$001f
+        sta     zKCell
+        asl
+        adc     zKCell                  ; * 3
+        asl
+        asl
+        asl
+        asl                             ; * 48
+        sta     zKCell
+        lda     f:BestBigFont,x         ; width
+        and     #$00ff
+        clc
+        adc     f:BEST_PEN
+        sta     f:BEST_PEN
+        inx                             ; body rows
+        ldy     zZero
+@Row:   stz     zKPlane
+        lda     f:BestBigFont,x
+        jsr     BestBigRow
+        lda     #24
+        sta     zKPlane
+        lda     f:BestBigFont+24,x      ; shadow rows
+        jsr     BestBigRow
+        inx2
+        iny
+        cpy     #12
+        bne     @Row
+        shorta
+        rts
+
+; [ or row a (16 pixels, bit 15 left) into the bitmap: row y, zKPlane ]
+
+        .a16
+BestBigRow:
+        phx
+        stz     zKLow
+        ldx     zKShift
+        beq     @Put
+:       lsr
+        ror     zKLow
+        dex
+        bne     :-
+@Put:   pha
+        tya
+        clc
+        adc     zKCell
+        adc     zKRow
+        adc     zKPlane
+        tax
+        pla
+        shorta
+        xba                             ; the pen's column
+        ora     near BEST_BIG_BUF,x
+        sta     near BEST_BIG_BUF,x
+        xba                             ; next column
+        ora     near BEST_BIG_BUF+BEST_BIG_COL,x
+        sta     near BEST_BIG_BUF+BEST_BIG_COL,x
+        lda     zKLow+1                 ; the one after
+        ora     near BEST_BIG_BUF+BEST_BIG_COL*2,x
+        sta     near BEST_BIG_BUF+BEST_BIG_COL*2,x
+        longa
+        plx
+        rts
+        .a8
+
+; [ make the tiles: a = bg1 row of bitmap row 0 (3 rows) ]
+
+BestBigFlush:
+        longa
+        and     #$00ff
+        xba
+        lsr
+        lsr                             ; row * 64
+        clc
+        adc     #near BG_SCREEN::BG1A
+        sta     zKLow                   ; tilemap: column 0, top row
+        ldx     zZero                   ; bitmap: column 0
+@Col:   stz     zKPlane                 ; tile row 0-2
+@Tile:  lda     zKPlane
+        asl
+        asl
+        asl
+        sta     zKShift
+        txa
+        clc
+        adc     zKShift
+        tay                             ; bitmap offset of the tile
+        lda     near BEST_BIG_BUF,y
+        ora     near BEST_BIG_BUF+2,y
+        ora     near BEST_BIG_BUF+4,y
+        ora     near BEST_BIG_BUF+6,y
+        ora     near BEST_BIG_BUF+24,y
+        ora     near BEST_BIG_BUF+26,y
+        ora     near BEST_BIG_BUF+28,y
+        ora     near BEST_BIG_BUF+30,y
+        bne     :+
+        jmp     @Next
+:       lda     f:BEST_TILE             ; vram
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     #$5000
+        and     #$7fff
+        sta     f:hVMADDL
+        phx
+        ldx     #8                      ; planes 0-1
+@P01:   shorta
+        lda     near BEST_BIG_BUF+24,y ; shadow
+        ora     near BEST_BIG_BUF,y    ; or body
+        sta     zKCell+1
+        lda     near BEST_BIG_BUF,y
+        eor     #$ff
+        and     near BEST_BIG_BUF+24,y ; shadow, not body
+        sta     zKCell
+        longa
+        lda     zKCell
+        sta     f:hVMDATAL
+        iny
+        dex
+        bne     @P01
+        tya
+        sec
+        sbc     #8
+        tay
+        ldx     #8                      ; planes 2-3
+@P23:   shorta
+        lda     near BEST_BIG_BUF+24,y
+        ora     near BEST_BIG_BUF,y
+        sta     zKCell
+        sta     zKCell+1
+        longa
+        lda     zKCell
+        sta     f:hVMDATAL
+        iny
+        dex
+        bne     @P23
+        plx
+        lda     zKPlane                 ; tilemap entry
+        xba
+        lsr
+        lsr
+        clc
+        adc     zKLow
+        tay
+        lda     f:BEST_TILE
+        ora     #BEST_ATTR
+        sta     a:0,y
+        lda     f:BEST_TILE
+        inc
+        sta     f:BEST_TILE
+@Next:  inc     zKPlane
+        lda     zKPlane
+        cmp     #3
+        beq     :+
+        jmp     @Tile
+:       inc     zKLow
+        inc     zKLow
+        txa
+        clc
+        adc     #BEST_BIG_COL
+        tax
+        cpx     #32 * BEST_BIG_COL
+        beq     :+
+        jmp     @Col
+:       shorta
+        rts
+
+; ------------------------------------------------------------------------------
+
+; [ detail: monster picture ]
 
 ; Only the tiles the stencil marks are loaded, to vram $6a00-$77ff (bg1
 ; tiles $1a0-$27f, unused by the menus that reach the config menu; the
 ; largest monster, Kaiser Dragon, has 210 of the 224 tiles).  The palette
 ; goes to bg palette 5 (unused in the menu).  The picture is centred in the
-; main window.  Writes vram and cgram directly: only called by BestiaryInit
-; (screen off).
+; picture window, cut to its inside.  Writes vram and cgram directly (screen
+; off).
 
 BEST_PIC_VRAM = $6a00
 BEST_PIC_TILE = (BEST_PIC_VRAM - $5000) / 16
@@ -1473,16 +2502,16 @@ BEST_PIC_MAX = ($7800 - BEST_PIC_VRAM) / 16
 BEST_PIC_ATTR = $2000 | (5 << 10)       ; priority, palette 5
 BEST_PIC_PAL = 5 * 16                   ; cgram color number
 
-; main window inside (tiles)
+; picture window inside (tiles)
 BEST_PIC_X = 2
-BEST_PIC_Y = 6
-BEST_PIC_W = 28
+BEST_PIC_Y = 4
+BEST_PIC_W = 13
 BEST_PIC_H = 20
 
 zPGfx := $ea                            ; +graphics index (bit 15: 3bpp)
 zPTile := $ec                           ; +next tilemap entry
 zPRow := $ee                            ; +stencil row (bit 15: column 0)
-zPOrg := $f0                            ; +bg1 buffer address of tile 0,0
+zPOrgX := $f0                           ; +screen column of stencil column 0
 zPStn := $f2                            ; ++stencil ($f2-$f4)
 zPSize := $f5                           ; stencil width and height (8 or 16)
 zPR := $f6                              ; stencil row
@@ -1492,6 +2521,8 @@ zPMinRow := $fa                         ; first row used
 zPMaxRow := $fb                         ; last row used
 zPMinCol := $fc                         ; first column used
 zPMaxCol := $fd                         ; last column used
+zPOrgY := $fe                           ; screen row of stencil row 0 (signed)
+zPX := $e2                              ; +screen column (zBId: read first)
 ; zBPtr ($e7-$e9): graphics
 
 BestDrawPicture:
@@ -1629,7 +2660,7 @@ BestDrawPicture:
         bne     @BRow
         lda     zPMinRow
         bpl     :+
-        rts                             ; empty stencil
+        jmp     BestDrawBG              ; empty stencil
 :       stz     zPMinCol
         lda     #15
         sta     zPMaxCol
@@ -1645,47 +2676,39 @@ BestDrawPicture:
         dec     zPMaxCol
         bra     :-
 
-; tile 0,0 at x = X + (W - width) / 2 - first column,
-;             y = Y + (H - height) / 2 - first row
+; stencil column 0 at x = X + (W - width) / 2 - first column (signed),
+;                row 0 at y = Y + (H - height) / 2 - first row
 :       shorta
         lda     zPMinCol
         sec
         sbc     zPMaxCol                ; -(width - 1)
         clc
         adc     #BEST_PIC_W - 1         ; W - width
-        lsr
+        cmp     #$80                    ; / 2, signed
+        ror
         clc
         adc     #BEST_PIC_X
         sec
         sbc     zPMinCol
-        sta     zPOrg                   ; x
-        stz     zPOrg+1
-        lda     zPMinRow
+        sta     zPOrgX
+        stz     zPOrgX+1
+        bpl     :+
+        dec     zPOrgX+1
+:       lda     zPMinRow
         sec
         sbc     zPMaxRow
         clc
         adc     #BEST_PIC_H - 1
-        lsr
+        cmp     #$80
+        ror
         clc
         adc     #BEST_PIC_Y
         sec
-        sbc     zPMinRow                ; y
-        longa
-        and     #$00ff
-        asl
-        asl
-        asl
-        asl
-        asl                             ; y * 32
-        clc
-        adc     zPOrg
-        and     #$03ff
-        asl
-        clc
-        adc     #best_pos 0, 0
-        sta     zPOrg
+        sbc     zPMinRow
+        sta     zPOrgY
 
-; load the tiles the stencil marks, draw them
+; load the tiles the stencil marks inside the window, draw them
+        longa
         lda     #BEST_PIC_VRAM
         sta     f:hVMADDL
         lda     #BEST_PIC_ATTR | BEST_PIC_TILE
@@ -1696,28 +2719,56 @@ BestDrawPicture:
 @Row:   jsr     BestStencilRow
         .a16
         sta     zPRow
-        lda     zPR                     ; bg1 buffer: tile 0 of this row
-        and     #$00ff
-        xba
-        lsr
-        lsr                             ; row * 64
-        clc
-        adc     zPOrg
-        tax
+        lda     zPOrgX
+        sta     zPX
         shorta
+        lda     zPR                     ; screen row inside the window?
+        clc
+        adc     zPOrgY
+        sec
+        sbc     #BEST_PIC_Y
+        cmp     #BEST_PIC_H
+        bcc     :+
+        lda     #$ff                    ; no
+:       sta     zPMinRow                ; (row - Y, or $ff)
         lda     zPSize
         sta     zPC
 @Col:   longa
         asl     zPRow
         bcc     @Next
+        lda     zPMinRow
+        and     #$00ff
+        cmp     #$00ff
+        beq     @Skip
+        lda     zPX
+        sec
+        sbc     #BEST_PIC_X
+        cmp     #BEST_PIC_W
+        bcs     @Skip
+        lda     zPMinRow                ; bg1 buffer address
+        and     #$00ff
+        clc
+        adc     #BEST_PIC_Y
+        asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     zPX
+        asl
+        clc
+        adc     #near BG_SCREEN::BG1A
+        tax
         lda     zPTile
         cmp     #BEST_PIC_ATTR | (BEST_PIC_TILE + BEST_PIC_MAX)
-        bcs     @Next                   ; no room left (no monster needs more)
+        bcs     @Skip                   ; no room left (no monster needs more)
         sta     a:0,x
         inc     zPTile
         jsr     BestPicTile
-@Next:  inx
-        inx
+        bra     @Next
+@Skip:  jsr     BestPicSkip
+@Next:  inc     zPX
         shorta
         dec     zPC
         bne     @Col
@@ -1790,11 +2841,23 @@ BestPicTile:
         bne     @Bpp3
         plx
         rts
+
+; [ a tile outside the window: y moves past it ]
+
+BestPicSkip:
+        tya
+        clc
+        adc     #24
+        bit     zPGfx
+        bmi     :+
+        adc     #8
+:       tay
+        rts
         .a8
 
 ; ------------------------------------------------------------------------------
 
-; [ detail page 1 of a final battle tier part ]
+; [ detail picture of a final battle tier part ]
 
 ; A (16-bit): monster id ($157-$15f).  The tier parts are drawn by the
 ; battle background and have a placeholder sprite.  As in Advance, the page
@@ -1824,50 +2887,50 @@ BestDrawTier:
         rts
 
 ; cursor position (x, y) of each part: the hand measured on Advance's
-; pictures, in the tier art drawn in the main window (columns line up,
-; tier art row 0 is window row 6); the cursor's hand is 1 pixel right
-; of and 1 pixel above its position
+; pictures, in the tier art (columns line up, tier art row 0 is window
+; row 4); the cursor's hand is 1 pixel right of and 1 pixel above its
+; position
 BestTierCursor:
-        .byte   98, 142                 ; $157 short arm
-        .byte   56, 162                 ; $158 long arm
-        .byte   80, 82                  ; $159 face
-        .byte   128, 162                ; $15a tiger
-        .byte   104, 118                ; $15b tools
-        .byte   48, 110                 ; $15c magic
-        .byte   128, 110                ; $15d hit
-        .byte   60, 106                 ; $15e girl
-        .byte   88, 138                 ; $15f sleep
+        .byte   98, 142 - 15            ; $157 short arm
+        .byte   56, 162 - 15            ; $158 long arm
+        .byte   80, 82 - 15             ; $159 face
+        .byte   128, 162 - 15           ; $15a tiger
+        .byte   104, 118 - 15           ; $15b tools
+        .byte   48, 110 - 15            ; $15c magic
+        .byte   128, 110 - 15           ; $15d hit
+        .byte   60, 106 - 15            ; $15e girl
+        .byte   88, 138 - 15            ; $15f sleep
 
         .a8
 
 ; ------------------------------------------------------------------------------
 
-; [ picture page: the battle background behind the monster ]
+; [ detail picture: the battle background behind the monster ]
 
 ; Advance shows each monster on the battle background of a place where it
 ; is found (assets/data/battle_ex/bestiary_bg.bin, the same ids as the
 ; SNES).  It goes on bg2 (the window layer) under the monster: its tilemap
-; (columns 2-29, the last of its 19 rows repeated) fills the main window,
-; its palettes 5-7 go to bg palettes 2-4 (only palette 0 has text on this
-; page), and the window gradient (color math on bg2) is off on those lines.
+; (the last of its 19 rows repeated) fills the picture window's inside, its
+; palettes 5-7 go to bg palettes 2-4 (only palette 0 has text here); the
+; window gradient (color math on bg2) is off inside the window (color
+; window 2).
 ;
-; Only the tiles the window shows are loaded (up to 307, Field WoB): first
-; to vram $1800-$1fff and $0800-$0fff (bg2 tiles $380-$3ff and $280-$2ff:
-; the screens C/D of bg2 and bg1, unused by the config menu and reloaded by
-; the menus that use them), then down from the top of the picture's tiles
-; (bg2 tile $17f), above the monster's (at most 210 + 51 of the 224).
+; Only the tiles the window shows are loaded: first to vram $1800-$1fff and
+; $0c00-$0fff (bg2 tiles $380-$3ff and $2c0-$2ff: the screens C/D of bg2 and
+; bg1, unused by the config menu and reloaded by the menus that use them;
+; $0800-$0bff has the name), then down from the top of the picture's tiles
+; (bg2 tile $17f), above the monster's.
 ;
 ; The graphics and the tilemap are decompressed from the battle data to
 ; the bg1 and bg2 screen C/D buffers (unused here), cleared afterwards.
 
 BEST_BG_ROWS = 19                       ; tilemap rows shown in battle
 BEST_BG_PAL = 2                         ; battle palettes 5-7 -> 2-4
-BEST_FRAME_PAL = 6                      ; main window on the picture page
-BEST_FRAME_SUB = 1                      ; the header window's gradient (middle)
 BEST_BG_BLANK = $17f                    ; tile index never loaded
 BEST_BG_GFX = wBG1Tiles::ScreenC        ; decompressed graphics (4 KB)
 BEST_BG_MAP = wBG2Tiles::ScreenC        ; decompressed tilemap (2 KB)
 BEST_BG_REMAP = wBG2Tiles::ScreenD      ; bg2 tile of each tile index
+BEST_BG_COL = BEST_PIC_X                ; tilemap column of the window's first
 
 zGProp := $e0                           ; +offset in BattleBGProp
 zGSlot := $e2                           ; +tiles assigned
@@ -1886,7 +2949,7 @@ BestDrawBG:
         longa
         ldx     zBEntry
         lda     f:BestiaryBG,x
-        and     #$00ff
+        and     #$007f                  ; (bit 7: stats hidden)
         cmp     #BATTLE_BG::COUNT
         bcc     :+
         shorta
@@ -1941,7 +3004,7 @@ BestDrawBG:
         lsr
         lsr                             ; row * 64
         clc
-        adc     #near BEST_BG_MAP + BEST_PIC_X * 2
+        adc     #near BEST_BG_MAP + BEST_BG_COL * 2
         tay
         ldx     zGDst
         shorta
@@ -2107,86 +3170,6 @@ BestDrawBG:
         cpy     #96
         bne     :-
 
-; the main window's frame: the window palette (7) as dark as the header
-; window's gradient makes it (the gba darkening: (colour - fixed) / 2), in
-; palette 6 (the gradient is off down there)
-        lda     #7 * 16
-        sta     f:hCGADD
-        ldx     zZero
-:       lda     f:hRCGDATA
-        sta     near wPalBuf::BGPal6,x
-        inx
-        cpx     #32
-        bne     :-
-        longa
-        ldx     #2                      ; color 0 stays transparent
-@Dark:
-        lda     near wPalBuf::BGPal6,x
-        and     #$7c00                  ; blue
-        sec
-        sbc     #BEST_FRAME_SUB << 10
-        bcs     :+
-        lda     #0
-:       lsr
-        and     #$7c00
-        sta     zGSrc
-        lda     near wPalBuf::BGPal6,x
-        and     #$03e0                  ; green
-        sec
-        sbc     #BEST_FRAME_SUB << 5
-        bcs     :+
-        lda     #0
-:       lsr
-        and     #$03e0
-        tsb     zGSrc
-        lda     near wPalBuf::BGPal6,x
-        and     #$001f                  ; red
-        sec
-        sbc     #BEST_FRAME_SUB
-        bcs     :+
-        lda     #0
-:       lsr
-        ora     zGSrc
-        sta     near wPalBuf::BGPal6,x
-        inx
-        inx
-        cpx     #32
-        bne     @Dark
-        shorta
-        lda     #BEST_FRAME_PAL * 16
-        sta     f:hCGADD
-        ldx     zZero
-:       lda     near wPalBuf::BGPal6,x
-        sta     f:hCGDATA
-        inx
-        cpx     #32
-        bne     :-
-        longa
-        ldx     #near BG_SCREEN::BG2A + (BEST_PIC_Y - 1) * 64
-@Frame: lda     a:$0000,x
-        and     #$03ff
-        cmp     #$0180
-        bcc     :+
-        cmp     #$019c
-        bcs     :+
-        lda     a:$0000,x
-        and     #$e3ff
-        ora     #BEST_FRAME_PAL << 10   ; window tiles use palette 7
-        sta     a:$0000,x
-:       inx
-        inx
-        cpx     #near BG_SCREEN::BG2A + (BEST_PIC_Y + BEST_PIC_H + 1) * 64
-        bne     @Frame
-        shorta
-
-; no window gradient on the background
-        longa
-        lda     #.loword(BestAddSubHDMATbl)
-        sta     f:hDMA4::ADDR
-        shorta
-        lda     #^BestAddSubHDMATbl
-        sta     f:hDMA4::ADDR_B
-
 ; clear the buffers
         longa
         ldx     zZero
@@ -2247,19 +3230,21 @@ BestBGSlot:
 
 ; [ slot A -> bg2 tile A ]
 
+BEST_BG_SLOTS_B = 64                    ; vram $0c00-$0fff
+
 BestBGSlotTile:
         cmp     #128
         bcs     :+
         adc     #$0380                  ; vram $1800
         rts
-:       cmp     #256
+:       cmp     #128 + BEST_BG_SLOTS_B
         bcs     :+
-        adc     #$0280 - 128            ; vram $0800 (carry clear)
+        adc     #$0300 - 128 - BEST_BG_SLOTS_B ; vram $0c00 (carry clear)
         rts
 :       eor     #$ffff
         sec
-        adc     #BEST_PIC_TILE - $0100 + BEST_PIC_MAX - 1 + 256 ; down from $17f
-        rts
+        adc     #BEST_PIC_TILE - $0100 + BEST_PIC_MAX - 1 + 128 + BEST_BG_SLOTS_B
+        rts                             ; down from $17f
 
 ; [ vram address of bg2 tile A ]
 
@@ -2276,15 +3261,6 @@ BestBGVram:
 
         .a8
 
-; window gradient off on the main window (its frame is palette 6, as bright
-; as the header window, so the whole frame is one color)
-BestAddSubHDMATbl:
-        hdma_byte (BEST_PIC_Y - 1) * 8, $e2 ; the gba darkening
-        hdma_byte 112 - (BEST_PIC_Y - 1) * 8, $00
-        hdma_byte (BEST_PIC_Y + BEST_PIC_H + 1) * 8 - 112, $00
-        hdma_byte 224 - (BEST_PIC_Y + BEST_PIC_H + 1) * 8, $00
-        hdma_end
-
 ; ------------------------------------------------------------------------------
 
 ; Advance's order: monster id per entry (generated from the user's GBA ROM)
@@ -2295,29 +3271,21 @@ BestiaryOrder:
 BestiaryBG:
         .incbin "assets/data/battle_ex/bestiary_bg.bin"
 
-; labels only Advance has (generated from the user's GBA ROM)
+; Advance's labels (generated from the user's GBA ROM)
 .include "assets/data/battle_ex/bestiary_text.inc"
 
-; labels with the SNES wording
-BestTxtLv:      raw_text BESTIARY_LV
-BestTxtHp:      raw_text BESTIARY_HP
-BestTxtMp:      raw_text BESTIARY_MP
-BestTxtBatPwr:  raw_text BESTIARY_BAT_PWR
-BestTxtDefense: raw_text BESTIARY_DEFENSE
-BestTxtEvade:   raw_text BESTIARY_EVADE
-BestTxtMagPwr:  raw_text BESTIARY_MAG_PWR
-BestTxtMagDef:  raw_text BESTIARY_MAG_DEF
-BestTxtMBlock:  raw_text BESTIARY_MBLOCK
-BestTxtGp:      raw_text BESTIARY_GP
-BestTxtExp:     raw_text BESTIARY_EXP
-BestTxtNull:    raw_text BESTIARY_NULL
-BestTxtWeak:    raw_text BESTIARY_WEAK
-BestTxtAbsorb:  raw_text BESTIARY_ABSORB
+; the config menu's row
 BestTxtPercent: raw_text BESTIARY_PERCENT
 BestTxtSlash:   raw_text BESTIARY_SLASH
+BestTxtHidden:  raw_text BESTIARY_HIDDEN
 
-; SNES status names (the battle menu's)
-BestStatusName:
-        .incbin "assets/text/status_name.bin"
+; graphics, palette, 12-pixel font (tools/gba_best_gfx.py, from the user's
+; GBA ROM)
+BestGfx:
+        .incbin "assets/data/vwf/best_gfx.bin"
+BestPal:
+        .incbin "assets/data/vwf/best_pal.bin"
+BestBigFont:
+        .incbin "assets/data/vwf/best_big.bin"
 
 .endif  ; LANG_EN

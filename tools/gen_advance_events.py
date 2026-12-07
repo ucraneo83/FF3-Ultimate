@@ -145,27 +145,40 @@ def bestiary(g):
         with open(os.path.join(d, name), "wb") as f:
             f.write(b"".join(w.to_bytes(2, "little") for w in words))
     # battle background shown behind each picture (the same ids as the SNES)
+    # bit 7: Advance shows "???" for the stats, steal and drops (record
+    # byte 7 bit 4: Kefka)
     bgs = bytes(g[p + 2] for p in range(GBA_BESTIARY, GBA_BESTIARY + 8 * BESTIARY_COUNT, 8))
     assert max(bgs) < 0x38
+    bgs = bytes(b | (0x80 if g[GBA_BESTIARY + 8 * n + 7] & 0x10 else 0)
+                for n, b in enumerate(bgs))
     with open(os.path.join(d, "bestiary_bg.bin"), "wb") as f:
         f.write(bgs)
     return len(ids)
 
 
-# bestiary labels that only Advance has (GBA text ids; 6094 is in the main
-# bank, the rest in the menu bank); the stat and element-category labels use
-# the SNES wording (src/menu/menu_text.en.inc)
+# bestiary labels (GBA text ids; 6094 is in the main bank, the rest in the
+# menu bank)
 BESTIARY_TEXT = (("BestTxtTitle", "menu", 226), ("BestTxtSlainAll", "main", 6094),
-                 ("BestTxtSlain", "menu", 2469), ("BestTxtSteal", "menu", 2481),
-                 ("BestTxtDrops", "menu", 2482), ("BestTxtElem", "menu", 2485),
+                 ("BestTxtSlain", "menu", 2469), ("BestTxtLevel", "menu", 2470),
+                 ("BestTxtHp", "menu", 2471), ("BestTxtMp", "menu", 2472),
+                 ("BestTxtAttack", "menu", 2473), ("BestTxtDefense", "menu", 2474),
+                 ("BestTxtEvasion", "menu", 2475), ("BestTxtMagic", "menu", 2476),
+                 ("BestTxtMagDef", "menu", 2477), ("BestTxtMagEva", "menu", 2478),
+                 ("BestTxtGil", "menu", 2479), ("BestTxtExp", "menu", 2480),
+                 ("BestTxtSteal", "menu", 2481), ("BestTxtDrops", "menu", 2482),
+                 ("BestTxtBack", "menu", 2483), ("BestTxtMore", "menu", 2484),
+                 ("BestTxtElem", "menu", 2485), ("BestTxtImmune", "menu", 2486),
+                 ("BestTxtWeak", "menu", 2487), ("BestTxtAbsorb", "menu", 2488),
                  ("BestTxtNone", "menu", 2497),
                  ("BestTxtType", "menu", 2498), ("BestTxtHuman", "menu", 2499),
                  ("BestTxtUndead", "menu", 2500), ("BestTxtStatus", "menu", 2501),
-                 ("BestTxtUnknown", "menu", 2513), ("CfgTxtAutoDash", "menu", 217))
+                 ("BestTxtUnknown", "menu", 2513), ("BestTxtSelect", "menu", 2514),
+                 ("CfgTxtAutoDash", "menu", 217))
 BESTIARY_ELEM = range(2496, 2488, -1)   # element bits 0-7: fire ... water
-# abbreviations (SNES style) for labels too wide for their place
-BESTIARY_ABBREV = {"Number Slain": "No.Slain"}
+BESTIARY_STATUS = range(2502, 2513)     # BestStatusTbl order: darkness ... stop
+BESTIARY_ABBREV = {}
 BESTIARY_ELEM_SIZE = 10                 # 9 characters + terminator
+BESTIARY_STATUS_SIZE = 10
 BESTIARY_TEXT_MAX = 20                  # widest line in the bestiary window
 
 
@@ -262,10 +275,16 @@ def bestiary_text(g):
     for i in BESTIARY_ELEM:
         s = text("menu", i)
         out.append(f"        .byte {encode(s, BESTIARY_ELEM_SIZE)}  ; {s}")
+    out.append("")
+    out.append(f"BESTIARY_STATUS_SIZE = {BESTIARY_STATUS_SIZE}")
+    out.append("BestTxtStatusTbl:")
+    for i in BESTIARY_STATUS:
+        s = text("menu", i)
+        out.append(f"        .byte {encode(s, BESTIARY_STATUS_SIZE)}  ; {s}")
     d = os.path.join(HERE, "..", "assets", "data", "battle_ex")
     with open(os.path.join(d, "bestiary_text.inc"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
-    return len(BESTIARY_TEXT) + len(BESTIARY_ELEM)
+    return len(BESTIARY_TEXT) + len(BESTIARY_ELEM) + len(BESTIARY_STATUS)
 
 
 def battle_groups(g):

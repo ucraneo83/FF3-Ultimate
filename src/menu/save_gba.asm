@@ -463,9 +463,7 @@ LoadSelectEN:
         bra     @Go
 @Pick:  lda     zSelSaveSlot
         jsr     LoadBestiaryOfs
-        stz     zBestMode               ; open the list on its first page
-        stz     zBestPage
-        stz     z4e
+        jsr     BestReset               ; open the list at its first entry
         lda     #MENU_STATE::BESTIARY_INIT
 @Go:    sta     zNextMenuState
         lda     #MENU_STATE::SAVE_FADE_OUT

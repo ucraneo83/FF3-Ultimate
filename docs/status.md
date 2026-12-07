@@ -1,4 +1,4 @@
-# FF6 Advance port: status (2026-12-05)
+# FF6 Advance port: status (2026-12-06)
 
 Branch `advance`. `main` stays vanilla.
 
@@ -428,6 +428,35 @@ Branch `advance`. `main` stays vanilla.
   not the one of the SNES English release, which gives less MP at most
   levels (+5 instead of +7 at level 4). The English build now uses the
   Japanese table. The EXP and HP tables were already the same as Advance's.
+
+## Bestiary: Advance's screens one to one (2026-12-06)
+Your request: the SNES-style bestiary is gone; the screens are now ported
+from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
+- **List:** windows "Bestiary", "Monsters Slain NN %" (12-pixel dialogue
+  font, as Advance), the list and a help bar ((A) Select, (B) Back). Three
+  stars before each slain monster, with Advance's colour cycle (17 steps of
+  4 frames); "??????" and no count for monsters never slain; spaced digits;
+  L/R tabs; up/down arrows when there is more above/below. It scrolls like
+  Advance: up/down move one entry and wrap 1 <-> 384, L/R and left/right
+  jump 9.
+- **Detail:** name window (big font, centred), picture window (monster over
+  its battle background, cut to the window) with L/R tabs, help bar
+  ((A) More, (B) Back) and the right panel. A cycles stats / elements /
+  type and status immunity; L/R and left/right go to the previous/next
+  slain monster. Advance's labels in yellow, values right-aligned.
+- **As Advance:** equipment icons before steal/drop names; an item listed
+  twice (Goddess: Excalibur, Excalibur) shows once; "???" for the stats,
+  steal and drops of the entries Advance hides (order table flag: Kefka 365
+  and entry 383).
+- **Fixed on the way:** a mode slip in the list's down key (crash), text
+  tiles overwritten by big pictures (the detail now keeps text out of the
+  picture's tiles), window/HDMA/palette restore on leaving (Config, load
+  screen).
+- Tested: Config and load-screen entry and return, list scrolling and
+  paging, details (Guard, Wererat, Demon, Goddess, dragons, Kefka, tier part
+  Magic), a sweep of 300+ details for garbage, music player unchanged, main
+  menu afterwards.
+- Not done: the scroll arrows don't blink (Advance's do).
 
 ## Missing
 | Area | What is left |

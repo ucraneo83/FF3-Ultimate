@@ -659,6 +659,7 @@ MENU_TEXT_INC = 1
 .define BESTIARY_ABSORB                 {"Absorb HP{0}"}
 .define BESTIARY_PERCENT                {"%{0}"}
 .define BESTIARY_SLASH                  {"/{0}"}
+.define BESTIARY_HIDDEN                 {"???{0}"}
 ; ------------------------------------------------------------------------------
 
 .endif

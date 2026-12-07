@@ -44,6 +44,7 @@ CONFIG_SCROLL_STEP      = 4             ; pixels per frame
 
 ConfigInitEN:
         jsr     DisableInterrupts
+        jsr     BestRestore             ; after the bestiary (bestiary.asm)
         stz     z4a                     ; option names
         jsr     InitWindow2PosHDMA
         jsr     DrawConfigMenu
