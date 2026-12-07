@@ -58,6 +58,8 @@ BEST_ACTIVE = $7fa324                   ; +BEST_MAGIC: the screen setup changed
 BEST_SAVED = $7fa326                    ; zEnableHDMA bit 2 and z45 bit 0 before
 BEST_TILE = $7fa328                     ; +big text: next bg1 tile
 BEST_PEN = $7fa32a                      ; +big text: pen x
+BEST_ARROWF = $7fa32c                   ; scroll arrow frame (0-23)
+BEST_ARROWT = $7fa32e                   ; its tile bit (0 or 4)
 BEST_MAGIC = $b357
 
 ; scratch (menu temporaries $e0-$fd, only used inside one call)
@@ -602,7 +604,7 @@ BEST_BG3_OFS = .loword(BG_SCREEN::BG3A - BG_SCREEN::BG1A)
 BEST_ICON_VRAM = $6800                  ; bg1 tiles $180-$19f
 BEST_ICON_TILE = $0180
 BEST_ATTR = $2400                       ; priority, palette 1
-BEST_ARROW_VRAM = $6a00                 ; bg3 tiles $140-$143 (list only)
+BEST_ARROW_VRAM = $6a00                 ; bg3 tiles $140-$147 (list only)
 BEST_ARROW_ATTR = $3140                 ; priority, palette 4
 BEST_BIG_TILE = $0380                   ; big text: bg1 tiles $380- (vram
                                         ; $0800-, bg1 screens C/D, unused)
@@ -776,7 +778,8 @@ BestInitScreen_ext:
         lda     #BIT_5
         tsb     zEnableHDMA
 
-; icons (bg1 tiles $180-$19f) and the arrow (bg3 tiles $140-$143)
+; icons (bg1 tiles $180-$19f) and the arrow's two frames (bg3 tiles
+; $140-$143, $144-$147)
 @Gfx:   lda     #$80
         sta     f:hVMAINC
         longa
@@ -793,7 +796,7 @@ BestInitScreen_ext:
 :       lda     f:BestGfx,x
         sta     f:hVMDATAL
         inx2
-        cpx     #32 * 32 + 64
+        cpx     #32 * 32 + 128
         bne     :-
 
 ; bg palette 1
@@ -814,6 +817,8 @@ BestInitScreen_ext:
         bne     :-
         lda     #17 * 4 - 1             ; the star colours: first step next
         sta     f:BEST_STARF
+        lda     #0
+        sta     f:BEST_ARROWF
         longa
         lda     #BEST_BIG_TILE
         sta     f:BEST_TILE
@@ -1196,7 +1201,50 @@ BestStarAnim_ext:
         jsr     BestStarColor
         sta     f:wPalBuf::BGPal1 + 13 * 2 ; right star
         shorta
-@Done:  rtl
+@Done:
+
+; scroll arrows: Advance's obj $25 for 16 frames, then obj $26 for 8 (tile
+; bit 2 picks the frame; an empty cell stays empty)
+        lda     f:BEST_ARROWF
+        inc
+        cmp     #24
+        bcc     :+
+        lda     #0
+:       sta     f:BEST_ARROWF
+        cmp     #16                     ; carry: second frame
+        longa
+        lda     #0
+        bcc     :+
+        lda     #4
+:       sta     f:BEST_ARROWT
+        shorta
+        jsr     BestArrowFrame
+        rtl
+
+; [ scroll arrows: show the current frame ]
+
+BestArrowFrame:
+        longa
+        ldx     zZero
+@Cell:  lda     f:BestArrowCells,x
+        phx
+        tax
+        lda     f:wBG3Tiles::ScreenA,x
+        beq     :+
+        and     #$fffb
+        ora     f:BEST_ARROWT
+        sta     f:wBG3Tiles::ScreenA,x
+:       plx
+        inx2
+        cpx     #16
+        bne     @Cell
+        shorta
+        rts
+
+; the arrows' bg3 cells (offsets in the screen)
+BestArrowCells:
+        .word   24 * 2 + 5 * 64, 25 * 2 + 5 * 64, 24 * 2 + 6 * 64, 25 * 2 + 6 * 64
+        .word   24 * 2 + 24 * 64, 25 * 2 + 24 * 64, 24 * 2 + 25 * 64, 25 * 2 + 25 * 64
 
         .a16
 BestStarColor:
@@ -1286,6 +1334,9 @@ BestDrawList:
         beq     :+
         inc
 :       sta     a:best_pos3 25, 24
+        shorta
+        jsr     BestArrowFrame
+        longa
 
 ; rows
         lda     f:BEST_TOP

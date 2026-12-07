@@ -456,7 +456,12 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
   paging, details (Guard, Wererat, Demon, Goddess, dragons, Kefka, tier part
   Magic), a sweep of 300+ details for garbage, music player unchanged, main
   menu afterwards.
-- Not done: the scroll arrows don't blink (Advance's do).
+- **Scroll arrows (added after):** as Advance, they switch between its two
+  arrow frames, the small filled arrow for 16 frames and the outlined one
+  for 8 (measured on GBA captures). The outlined frame's two dark grey
+  pixels are black (no slot for them in the arrow's 2-bit palette).
+  Tested: frame captures of both arrows, list/detail/Config/main menu.
+- Not done: Advance's per-monster picture offsets (order table x/y).
 
 ## Missing
 | Area | What is left |
