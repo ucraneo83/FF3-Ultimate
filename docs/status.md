@@ -512,3 +512,9 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
   GBA on maps 1A0/1A3/1A4/1A8 (same colours) and on all 429 maps (all very
   dark, max 5/31 per channel). Side effect: the masked 8-pixel left/right
   columns show that colour instead of pure black; Advance crops them.
+- **Backdrop fix:** the per-frame and map-load backdrop routines returned
+  with the accumulator's high byte not clear and the index registers
+  changed. The field loop assumes both, so in some states the game ran at a
+  quarter of its speed. Both routines now keep X/Y and return with A = 0.
+  Rule for `_ext` routines called from field code: return with the
+  accumulator's high byte clear and the index registers kept.

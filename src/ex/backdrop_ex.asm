@@ -30,7 +30,9 @@ MAP_BACKDROP = $7e1ebe                  ; +offset of the colour in the
 .proc MapBackdrop_ext
         .a8
         php
-        longa
+        longai
+        phx
+        phy
         ldx     #0
 Scan:   lda     f:$7fc000,x             ; bg1 then bg2 tile formation
         and     #$03ff
@@ -82,6 +84,9 @@ Pal:    pha                             ; first colour of that palette
         lda     f:$7e7400,x
         sta     f:$7e7400
         pla
+        lda     #0
+        ply
+        plx
         plp
         rtl
 .endproc  ; MapBackdrop_ext
@@ -97,7 +102,8 @@ Pal:    pha                             ; first colour of that palette
         tax
         lda     f:$7e7400,x
         sta     f:$7e7400
-        plx
+        lda     #0                      ; the field code keeps the high byte
+        plx                             ; of the accumulator clear
         plp
         rtl
 .endproc  ; MapBackdropColor_ext
