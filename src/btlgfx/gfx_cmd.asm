@@ -921,9 +921,23 @@ anim_window_put_big_init:
         asl2
         clc
         adc     $10
+        tax                             ; ff6 advance: the full GBA name
+        shorta0
+        lda     near w7e616d            ; (the lookup ends with it = $ff)
+        pha
+        jsl     BtlBigSpecial_ext       ; BTL_BIG_NAME, x = 0
+        pla
+        sta     near w7e616d
+:       lda     f:BTL_BIG_NAME,x
+        cmp     #$ff
+        beq     :+
+        sta     near w7e57d5,x
+        inx
+        bra     :-
+:       clr_a
+        sta     near w7e57d5,x
 .else
         asl3                            ; multiply by 8
-.endif
         clc
         adc     #near MonsterSpecialName
         sta     $10
@@ -938,6 +952,7 @@ anim_window_put_big_init:
         bne     @9758
 @9767:  clr_a
         sta     near w7e57d5,y
+.endif
         lda     #1
         sta     near w7e62ac                 ; draw big text immediately
         lda     near w7e898d

@@ -4,6 +4,10 @@ CODE_EXT_INC = 1
 ; field module
 .global LoadMapCharGfx_ext, CheckBattleWorld_ext, DoPoisonDmg_ext
 .global DecTimersMenuBattle_ext
+.global FaceSet_ext, FaceVram_ext, FacePageBreak_ext, FaceParse_ext
+.global FaceFrame_ext, FaceNmi_ext
+.global AchFieldFrame_ext, AchSlot_ext, AchDesp_ext, AchColos_ext, AchEval_ext
+.global TitleMenuInit_ext, TitleMenuInput_ext, TitleMenuDraw_ext, TitleSkip_ext, TitleRestart_ext, TitleChoice_ext, TitleBack_ext
 
 ; battle module
 .global Battle_ext, UpdateBattleTime_ext
@@ -31,7 +35,7 @@ CODE_EXT_INC = 1
 .global BtlVwfLend_ext, BtlVwfUnlend_ext
 .global BtlMonCount_ext
 .global ObjWalkPose_ext
-.global BtlBigAtk_ext, BtlBigGenju_ext, BtlBigMagic_ext, BtlBigItem_ext
+.global BtlBigAtk_ext, BtlBigGenju_ext, BtlBigMagic_ext, BtlBigItem_ext, BtlBigSpecial_ext
 BTL_BIG_NAME = $7f9db4                  ; attack name window: the name to draw
 .global ClearThrowHi_ext, ThrowRowIds_ext, ThrowSelHi_ext, FindActionItem_ext
 .global ThrowExecHi_ext, ItemPropPtrHi_ext, ItemPropPtrHiClr_ext, ThrowReturnHi_ext

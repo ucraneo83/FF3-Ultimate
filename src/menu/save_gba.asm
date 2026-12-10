@@ -60,6 +60,37 @@ SaveInitEN:
 
 LoadInitEN:
         jsr     DisableInterrupts
+        jsl     TitleChoice_ext         ; the title's pick (ex/title_menu_ex.asm)
+        cmp     #1
+        bne     :+
+        jmp     TitleNewGame            ; New Game: at once
+:       cmp     #5
+        bne     :+
+        lda     #1                      ; Music Player (from the Extra list)
+        sta     zLoadMode
+        jmp     MusicOpen
+:       cmp     #2
+        beq     :+
+        cmp     #4
+        bne     @NoPick
+        lda     #2                      ; Bestiary: pick a file
+        bra     :++
+:       lda     #3                      ; Load Game: the files
+:       sta     zLoadMode
+        lda     $307ff0                 ; the last file saved
+        jsr     SlotToFile
+        bra     @Go
+@NoPick:
+        lda     zLoadMode               ; the Extra list (back from the music
+        cmp     #1                      ; player): the title's instead
+        bne     @Go
+        lda     #2
+        jsl     TitleBack_ext
+        bcc     @Go
+        lda     #MENU_STATE::TERMINATE
+        sta     zMenuState
+        rts
+@Go:
         jsr     LoadExtraRestore        ; the bestiary changes these
         jsr     FileScreenSetup
         lda     #$02
@@ -226,10 +257,10 @@ DrawFileScreen:
         jsr     _c36989
         jsr     FileWindows
         jsr     FileParty
-        jsl     InitMainMenuBG3VScrollHDMA_ext
+        jsl     InitFileBG3VScrollHDMA_ext
         bra     @Column
 @Empty: jsr     FileWindows
-        jsl     InitMainMenuBG3VScrollHDMA_ext
+        jsl     InitFileBG3VScrollHDMA_ext
         jsl     FileEmptyText_ext
 @Column:
         pla
@@ -430,7 +461,16 @@ LoadSelectEN:
         lda     zNewCtrlState_H
         bit     #>JOY_B
         beq     @NotBack
-        jsr     PlayCancelSfx
+        lda     zLoadMode               ; the files (3: Load Game, 2: Bestiary),
+        cmp     #3                      ; opened by the title: back to the
+        beq     :+                      ; title's main list / Extra list
+        lda     #1
+        bra     :++
+:       lda     #0
+:       jsl     TitleBack_ext
+        bcc     :+
+        jmp     TitleLeave
+:       jsr     PlayCancelSfx
         lda     zLoadMode               ; 3: back on Load Game
         sec                             ; 2: back on Bestiary
         sbc     #2
@@ -510,6 +550,11 @@ TitleSelect:
         beq     @NotBack
         lda     zLoadMode
         beq     FileDone
+        lda     #1                      ; the Extra list, opened by the title:
+        jsl     TitleBack_ext           ; back to the title
+        bcc     :+
+        jmp     TitleLeave
+:
         jsr     PlayCancelSfx
         stz     zLoadMode
         lda     #2                      ; back on Extra
@@ -571,6 +616,26 @@ TitleSelect:
         jmp     FileRedraw
 
 ; ------------------------------------------------------------------------------
+
+; [ the title's New Game (as TitleSelect's) / back to the title ]
+
+TitleNewGame:
+        jsr     ResetGameTime
+        lda     #1
+        sta     rSelSaveSlot
+        stz     rSaveSlotToLoad
+        stz     r0205
+        lda     #MENU_STATE::TERMINATE
+        sta     zMenuState
+        rts
+
+TitleLeave:
+        jsr     PlayCancelSfx
+        lda     #MENU_STATE::TERMINATE
+        sta     zNextMenuState
+        lda     #MENU_STATE::SAVE_FADE_OUT
+        sta     zMenuState
+        rts
 
 FileTitleWindow:                        window_pos BG2A, {20, 1}, {9, 2}
 FileChoiceWindow:                       window_pos BG2A, {20, 5}, {9, 9}

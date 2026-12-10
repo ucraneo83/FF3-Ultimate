@@ -143,6 +143,10 @@ NoMapLoad:
         jsr     UpdateScroll
         jsr     DrawObjSprites
         jsr     DrawOverlaySprites
+.if ::LANG_EN
+        jsl     FaceFrame_ext           ; ff6 advance: dialogue portrait
+        jsl     AchFieldFrame_ext       ; ff6 advance: achievements
+.endif
         jsr     CheckChangeParty
         jsr     UpdateCollisionScroll
         jsr     UpdateFlashlight
@@ -209,6 +213,9 @@ NoMapLoad:
         jsr     UpdateBrightness
         jsr     TfrPal
         jsr     TfrSprites
+.if ::LANG_EN
+        jsl     FaceNmi_ext             ; ff6 advance: dialogue portrait tiles
+.endif
         jsr     TfrMapTiles
         .if ::DEBUG
         ldx     #$45e0                  ; transfer debug tiles to vram

@@ -363,6 +363,9 @@ _c21554:
 @1604:  dec
         ora     #ATTACK::FIRST_DESPERATION
         sta     zb6
+.if LANG_EN
+        jsl     AchDesp_ext             ; ff6 advance: achievements
+.endif
         lda     #$10
         trb     zb0
         jmp     DesperationAttack

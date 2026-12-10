@@ -60,6 +60,7 @@ BEST_TILE = $7fa328                     ; +big text: next bg1 tile
 BEST_PEN = $7fa32a                      ; +big text: pen x
 BEST_ARROWF = $7fa32c                   ; scroll arrow frame (0-23)
 BEST_ARROWT = $7fa32e                   ; its tile bit (0 or 4)
+BEST_SONG = $7fa330                     ; a monster's battle music is playing (its song id)
 BEST_MAGIC = $b357
 
 ; scratch (menu temporaries $e0-$fd, only used inside one call)
@@ -141,7 +142,10 @@ BestiaryInit:
         sta     f:$7f0000+VWF_LIM+1
         ldy     #$fffb
         sty     zBG1VScroll
-        jmp     MusicInitScreen         ; music.asm
+        bit     zBestMode
+        bvc     :+
+        jmp     AchInitScreen           ; achieve.asm
+:       jmp     MusicInitScreen         ; music.asm
 
 ; the windows reach the top and bottom rows: window 1 (the black border) off
 @Bestiary:
@@ -204,7 +208,10 @@ BestiarySelect:
         lda     zBestMode
         bpl     :+
         jsr     InitDMA1BG1ScreenAB
-        jmp     MusicInput              ; music.asm
+        bit     zBestMode
+        bvc     @Music
+        jmp     AchInput                ; achieve.asm
+@Music: jmp     MusicInput              ; music.asm
 :       jsr     InitDMA1BG1ScreenA
         jsr     InitDMA2BG3ScreenA
         lda     zBestMode
@@ -704,6 +711,8 @@ BestSaveSetup_ext:
         and     #BIT_2
         ora     f:BEST_SAVED
         sta     f:BEST_SAVED
+        lda     #0                      ; the music playing is the menu's
+        sta     f:BEST_SONG
 ; cgram to the palette buffer: palette dma every frame keeps it as it is
         lda     #0
         sta     f:hCGADD
@@ -713,9 +722,39 @@ BestSaveSetup_ext:
         inx
         cpx     #$0200
         bne     :-
-        rtl
+        bra     BestSong
 @Done:  shorta
-        rtl
+; fallthrough
+
+; [ ff6 advance: a monster's page plays its battle music, the list the music
+;   from before (the field's, or the title's from the load screen) ]
+
+BestSong:
+        lda     zBestMode
+        beq     @List
+        jsr     BestGetEntry
+        ldx     zBEntry
+        lda     f:BestSongTbl,x
+        cmp     f:BEST_SONG
+        beq     @Rts
+        sta     f:BEST_SONG
+        bra     @Play
+@List:  lda     f:BEST_SONG
+        beq     @Rts
+        lda     #0
+        sta     f:BEST_SONG
+        ldy     zBKillOfs               ; 0: opened from the config menu
+        bne     @Title
+        lda     $1f80                   ; the field's song
+        bra     @Play
+@Title: lda     #SONG::PRELUDE
+@Play:  sta     $1301
+        lda     #$10
+        sta     $1300
+        lda     #$ff                    ; full volume
+        sta     $1302
+        jsl     ExecSound_ext
+@Rts:   rtl
 
 ; ------------------------------------------------------------------------------
 
@@ -3315,6 +3354,10 @@ BestiaryOrder:
 ; battle background of each entry (generated from the user's GBA ROM)
 BestiaryBG:
         .incbin "assets/data/battle_ex/bestiary_bg.bin"
+
+; battle music of each entry (tools/gen_advance_events.py, untracked)
+BestSongTbl:
+        .incbin "assets/data/battle_ex/bestiary_song.bin"
 
 ; Advance's labels (generated from the user's GBA ROM)
 .include "assets/data/battle_ex/bestiary_text.inc"

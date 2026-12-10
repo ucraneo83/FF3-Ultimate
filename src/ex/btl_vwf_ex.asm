@@ -1864,6 +1864,7 @@ BV_MON_COUNT    = $7e2015               ; monsters left per name (word each)
         .include "src/text/genju_name.inc"
         .include "src/text/magic_name.inc"
         .include "src/text/item_name.inc"
+        .include "src/text/monster_special_name.inc"
 
 BB_KEY          = $9da4                 ; bank $7f: the name as stored (16)
 BB_L            = $9ddc                 ; its length
@@ -1916,6 +1917,11 @@ BB_OUT          = .loword(BTL_BIG_NAME)
 .proc BtlBigItem_ext
         .i16
         bb_entry ItemName, ITEM_NAME::ITEM_SIZE, 1
+.endproc
+
+.proc BtlBigSpecial_ext
+        .i16
+        bb_entry MonsterSpecialName, MONSTER_SPECIAL_NAME::ITEM_SIZE, 0
 .endproc
 
 ; a16, i16, db = $7f; BB_KEY, BB_L, BB_ICON set; php, phb on the stack
@@ -1977,13 +1983,20 @@ BB_OUT          = .loword(BTL_BIG_NAME)
         dex
         bra     @Trail
 :       stx     BB_E
-        stz     BB_FP                   ; fingerprint as VwfString (field)
-        ldx     BB_S
+        stz     BB_FP                   ; fingerprint as VwfString (field):
+        ldx     BB_S                    ; * 33 + character
 @Fp:    lda     BB_KEY,x
         and     #$00ff
         sta     BB_T
         lda     BB_FP
         asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     BB_FP
+        clc
         adc     BB_T
         sta     BB_FP
         inx

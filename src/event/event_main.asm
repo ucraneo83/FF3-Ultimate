@@ -14203,9 +14203,17 @@ _ca5e01:
         return
 _ca5e23:
         load_menu
+.if LANG_EN
+        if_switch $4067=1, _TitleBack   ; ff6 advance: B in the title's menu
+.endif
         if_switch $02FF=0, _ca5e2c
         restore_game
         return
+.if LANG_EN
+_TitleBack:
+        clr_xbit $67
+        if_switch $4067=0, GameStart
+.endif
 _ca5e2c:
         switch $02FE=1
         call _ca5e8e

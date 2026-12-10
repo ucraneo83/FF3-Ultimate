@@ -153,6 +153,15 @@ def bestiary(g):
                 for n, b in enumerate(bgs))
     with open(os.path.join(d, "bestiary_bg.bin"), "wb") as f:
         f.write(bgs)
+    # battle music Advance plays on each monster's page (record byte 3, the
+    # SNES song ids; $58-$5a = Advance's three parts of Dancing Mad (the SNES
+    # song $3b holds all three), $60 = its last part (SNES $50))
+    gba_song = {0x58: 0x3B, 0x59: 0x3B, 0x5A: 0x3B, 0x60: 0x50}
+    songs = bytes(gba_song.get(g[p + 3], g[p + 3])
+                  for p in range(GBA_BESTIARY, GBA_BESTIARY + 8 * BESTIARY_COUNT, 8))
+    assert 0 < min(songs) and max(songs) <= 0x54, sorted(set(songs))
+    with open(os.path.join(d, "bestiary_song.bin"), "wb") as f:
+        f.write(songs)
     return len(ids)
 
 

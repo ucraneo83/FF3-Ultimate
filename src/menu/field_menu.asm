@@ -484,7 +484,7 @@ InitStatusCursor:
         jsr     InitSaveConfirmCursor
         jsr     CreateCursorTask
 .if LANG_EN
-        jsl     InitMainMenuBG3VScrollHDMA_ext
+        jsl     InitFileBG3VScrollHDMA_ext
 .else
         jsr     _c318d1
 .endif
@@ -559,7 +559,7 @@ InitStatusCursor:
         jsr     InitSaveConfirmCursor
         jsr     CreateCursorTask
 .if LANG_EN
-        jsl     InitMainMenuBG3VScrollHDMA_ext
+        jsl     InitFileBG3VScrollHDMA_ext
 .else
         jsr     _c318d1
 .endif
@@ -3557,6 +3557,9 @@ SelectMainMenuOptionTbl:
         .addr   SelectMainMenuFormation ; ff6 advance: the order screen
 .endif
         .addr   SelectMainMenuOption_05
+.if LANG_EN
+        .addr   SelectMainMenuAchieve   ; ff6 advance: achievements (achieve.asm)
+.endif
         .addr   SelectMainMenuOption_06
 
 .if LANG_EN
@@ -3763,7 +3766,7 @@ MainMenuCursorTask_01:
 ; main menu cursor data
 MainMenuCursorProp:
 .if LANG_EN
-        cursor_prop {0, 0}, {1, 8}, NO_X_WRAP   ; ff6 advance: formation
+        cursor_prop {0, 0}, {1, 9}, NO_X_WRAP   ; ff6 advance: formation, achievements
 .else
         cursor_prop {0, 0}, {1, 7}, NO_X_WRAP
 .endif
@@ -3773,14 +3776,14 @@ MainMenuCursorProp:
 ; main menu cursor positions
 MainMenuCursorPos:
 .if LANG_EN
-        @X_OFFSET = 151
+        @X_OFFSET = 159                 ; on the column's border, as the GBA
 .else
         @X_OFFSET = 183
 .endif
 
 .if LANG_EN
-        .repeat 8, i                    ; ff6 advance: 13 pixels apart
-        cursor_pos {@X_OFFSET, 18 + 13 * i}
+        .repeat 9, i                    ; ff6 advance: 11 pixels apart
+        cursor_pos {@X_OFFSET, 16 + 11 * i}
         .endrep
 .else
         cursor_pos {@X_OFFSET, 18}
@@ -4479,7 +4482,7 @@ EmptySlot:
         ldy     #sizeof_CharBlock1LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {12, 3}            ; ff6 advance: class or status
+        ldy_pos BG1A, {13, 3}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 2}
 .endif
@@ -4504,11 +4507,11 @@ EmptySlot:
 ; ram addresses for lv/hp/mp text (slot 1)
 CharBlock1TextPosTbl:
 .if ::LANG_EN
-        bg_pos BG1A, {12, 5}
-        bg_pos BG1A, {10, 6}
-        bg_pos BG1A, {15, 6}
-        bg_pos BG1A, {10, 7}
-        bg_pos BG1A, {15, 7}
+        bg_pos BG1A, {13, 5}
+        bg_pos BG1A, {11, 6}
+        bg_pos BG1A, {16, 6}
+        bg_pos BG1A, {11, 7}
+        bg_pos BG1A, {16, 7}
 .else
         bg_pos BG1A, {15, 5}
         bg_pos BG1A, {13, 6}
@@ -4540,7 +4543,7 @@ EmptySlot:
         ldy     #sizeof_CharBlock2LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {12, 9}            ; ff6 advance: class or status
+        ldy_pos BG1A, {13, 9}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 8}
 .endif
@@ -4565,11 +4568,11 @@ EmptySlot:
 ; ram addresses for lv/hp/mp text (slot 2)
 CharBlock2TextPosTbl:
 .if ::LANG_EN
-        bg_pos BG1A, {12, 11}
-        bg_pos BG1A, {10, 12}
-        bg_pos BG1A, {15, 12}
-        bg_pos BG1A, {10, 13}
-        bg_pos BG1A, {15, 13}
+        bg_pos BG1A, {13, 11}
+        bg_pos BG1A, {11, 12}
+        bg_pos BG1A, {16, 12}
+        bg_pos BG1A, {11, 13}
+        bg_pos BG1A, {16, 13}
 .else
         bg_pos BG1A, {15, 11}
         bg_pos BG1A, {13, 12}
@@ -4601,7 +4604,7 @@ EmptySlot:
         ldy     #sizeof_CharBlock3LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {12, 15}            ; ff6 advance: class or status
+        ldy_pos BG1A, {13, 15}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 14}
 .endif
@@ -4626,11 +4629,11 @@ EmptySlot:
 ; ram addresses for lv/hp/mp text (slot 3)
 CharBlock3TextPosTbl:
 .if ::LANG_EN
-        bg_pos BG1A, {12, 17}
-        bg_pos BG1A, {10, 18}
-        bg_pos BG1A, {15, 18}
-        bg_pos BG1A, {10, 19}
-        bg_pos BG1A, {15, 19}
+        bg_pos BG1A, {13, 17}
+        bg_pos BG1A, {11, 18}
+        bg_pos BG1A, {16, 18}
+        bg_pos BG1A, {11, 19}
+        bg_pos BG1A, {16, 19}
 .else
         bg_pos BG1A, {15, 17}
         bg_pos BG1A, {13, 18}
@@ -4662,7 +4665,7 @@ EmptySlot:
         ldy     #sizeof_CharBlock4LabelTextList
         jsr     DrawPosList
 .if ::LANG_EN
-        ldy_pos BG1A, {12, 21}            ; ff6 advance: class or status
+        ldy_pos BG1A, {13, 21}            ; ff6 advance: class or status
 .else
         ldy_pos BG1A, {15, 20}
 .endif
@@ -4687,11 +4690,11 @@ EmptySlot:
 ; ram addresses for lv/hp/mp text (character slot 4)
 CharBlock4TextPosTbl:
 .if ::LANG_EN
-        bg_pos BG1A, {12, 23}
-        bg_pos BG1A, {10, 24}
-        bg_pos BG1A, {15, 24}
-        bg_pos BG1A, {10, 25}
-        bg_pos BG1A, {15, 25}
+        bg_pos BG1A, {13, 23}
+        bg_pos BG1A, {11, 24}
+        bg_pos BG1A, {16, 24}
+        bg_pos BG1A, {11, 25}
+        bg_pos BG1A, {16, 25}
 .else
         bg_pos BG1A, {15, 23}
         bg_pos BG1A, {13, 24}
@@ -4825,13 +4828,13 @@ CharIsDead:
 
 .if LANG_EN
 
-; [ draw character name in 4 cells (ff6 advance: the class after it) ]
+; [ draw character name in 5 cells (ff6 advance: the class after it) ]
 
 DrawCharNameMain:
         jsr     InitTextBuf
         lda     #VWF_FIT
         sta     hWMDATA
-        lda     #4
+        lda     #5                      ; a 6-letter name never needs squeezing
         sta     hWMDATA
         jmp     DrawCharNameNoInit
 
@@ -5344,6 +5347,7 @@ MainMenuOptionsTextList1:
         .addr   MainMenuStatusText
 .if LANG_EN
         .addr   MainMenuFormationText
+        .addr   MainMenuAchieveText
 .endif
         calc_size MainMenuOptionsTextList1
 
@@ -5442,6 +5446,9 @@ MainMenuRelicText:              pos_text MAIN_MENU_RELIC
 MainMenuStatusText:             pos_text MAIN_MENU_STATUS
 MainMenuConfigText:             pos_text MAIN_MENU_CONFIG
 MainMenuSaveText:               pos_text MAIN_MENU_SAVE
+.if LANG_EN
+MainMenuAchieveText:            pos_text MAIN_MENU_ACHIEVE
+.endif
 .if LANG_EN
 MainMenuFormationText:          pos_text MAIN_MENU_FORMATION
 .endif

@@ -35,38 +35,39 @@ MENU_TEXT_INC = 1
 ; field menu text strings
 .define MAIN_MENU_WOUNDED               {"Wounded "}
 
-.define CHAR_BLOCK_1_LEVEL              BG1A, {8, 5}, {"LV{0}"}
-.define CHAR_BLOCK_1_HP                 BG1A, {8, 6}, {"HP{0}"}
-.define CHAR_BLOCK_1_MP                 BG1A, {8, 7}, {"MP{0}"}
-.define CHAR_BLOCK_1_HP_SLASH           BG1A, {14, 6}, {"/{0}"}
-.define CHAR_BLOCK_1_MP_SLASH           BG1A, {14, 7}, {"/{0}"}
+.define CHAR_BLOCK_1_LEVEL              BG1A, {9, 5}, {"LV{0}"}
+.define CHAR_BLOCK_1_HP                 BG1A, {9, 6}, {"HP{0}"}
+.define CHAR_BLOCK_1_MP                 BG1A, {9, 7}, {"MP{0}"}
+.define CHAR_BLOCK_1_HP_SLASH           BG1A, {15, 6}, {"/{0}"}
+.define CHAR_BLOCK_1_MP_SLASH           BG1A, {15, 7}, {"/{0}"}
 
-.define CHAR_BLOCK_2_LEVEL              BG1A, {8, 11}, {"LV{0}"}
-.define CHAR_BLOCK_2_HP                 BG1A, {8, 12}, {"HP{0}"}
-.define CHAR_BLOCK_2_MP                 BG1A, {8, 13}, {"MP{0}"}
-.define CHAR_BLOCK_2_HP_SLASH           BG1A, {14, 12}, {"/{0}"}
-.define CHAR_BLOCK_2_MP_SLASH           BG1A, {14, 13}, {"/{0}"}
+.define CHAR_BLOCK_2_LEVEL              BG1A, {9, 11}, {"LV{0}"}
+.define CHAR_BLOCK_2_HP                 BG1A, {9, 12}, {"HP{0}"}
+.define CHAR_BLOCK_2_MP                 BG1A, {9, 13}, {"MP{0}"}
+.define CHAR_BLOCK_2_HP_SLASH           BG1A, {15, 12}, {"/{0}"}
+.define CHAR_BLOCK_2_MP_SLASH           BG1A, {15, 13}, {"/{0}"}
 
-.define CHAR_BLOCK_3_LEVEL              BG1A, {8, 17}, {"LV{0}"}
-.define CHAR_BLOCK_3_HP                 BG1A, {8, 18}, {"HP{0}"}
-.define CHAR_BLOCK_3_MP                 BG1A, {8, 19}, {"MP{0}"}
-.define CHAR_BLOCK_3_HP_SLASH           BG1A, {14, 18}, {"/{0}"}
-.define CHAR_BLOCK_3_MP_SLASH           BG1A, {14, 19}, {"/{0}"}
+.define CHAR_BLOCK_3_LEVEL              BG1A, {9, 17}, {"LV{0}"}
+.define CHAR_BLOCK_3_HP                 BG1A, {9, 18}, {"HP{0}"}
+.define CHAR_BLOCK_3_MP                 BG1A, {9, 19}, {"MP{0}"}
+.define CHAR_BLOCK_3_HP_SLASH           BG1A, {15, 18}, {"/{0}"}
+.define CHAR_BLOCK_3_MP_SLASH           BG1A, {15, 19}, {"/{0}"}
 
-.define CHAR_BLOCK_4_LEVEL              BG1A, {8, 23}, {"LV{0}"}
-.define CHAR_BLOCK_4_HP                 BG1A, {8, 24}, {"HP{0}"}
-.define CHAR_BLOCK_4_MP                 BG1A, {8, 25}, {"MP{0}"}
-.define CHAR_BLOCK_4_HP_SLASH           BG1A, {14, 24}, {"/{0}"}
-.define CHAR_BLOCK_4_MP_SLASH           BG1A, {14, 25}, {"/{0}"}
+.define CHAR_BLOCK_4_LEVEL              BG1A, {9, 23}, {"LV{0}"}
+.define CHAR_BLOCK_4_HP                 BG1A, {9, 24}, {"HP{0}"}
+.define CHAR_BLOCK_4_MP                 BG1A, {9, 25}, {"MP{0}"}
+.define CHAR_BLOCK_4_HP_SLASH           BG1A, {15, 24}, {"/{0}"}
+.define CHAR_BLOCK_4_MP_SLASH           BG1A, {15, 25}, {"/{0}"}
 
-.define MAIN_MENU_ITEM                  BG3A, {21, 1}, {"Item{0}"}
-.define MAIN_MENU_SKILLS                BG3A, {21, 3}, {"Skills{0}"}
-.define MAIN_MENU_EQUIP                 BG3A, {21, 5}, {"Equip{0}"}
-.define MAIN_MENU_RELIC                 BG3A, {21, 7}, {"Relic{0}"}
-.define MAIN_MENU_STATUS                BG3A, {21, 9}, {"Status{0}"}
-.define MAIN_MENU_FORMATION             BG3A, {21, 11}, {"Order{0}"}
-.define MAIN_MENU_CONFIG                BG3A, {21, 13}, {"Config{0}"}
-.define MAIN_MENU_SAVE                  BG3A, {21, 15}, {"Save{0}"}
+.define MAIN_MENU_ITEM                  BG3A, {22, 1}, {"Item{0}"}
+.define MAIN_MENU_SKILLS                BG3A, {22, 3}, {"Skills{0}"}
+.define MAIN_MENU_EQUIP                 BG3A, {22, 5}, {"Equip{0}"}
+.define MAIN_MENU_RELIC                 BG3A, {22, 7}, {"Relic{0}"}
+.define MAIN_MENU_STATUS                BG3A, {22, 9}, {"Status{0}"}
+.define MAIN_MENU_FORMATION             BG3A, {22, 11}, {"Order{0}"}
+.define MAIN_MENU_CONFIG                BG3A, {22, 13}, {"Config{0}"}
+.define MAIN_MENU_ACHIEVE               BG3A, {22, 15}, {"Achievements{0}"}
+.define MAIN_MENU_SAVE                  BG3A, {22, 29}, {"Save{0}"}  ; row 29: 9th line (main_gba.asm)
 .define MAIN_MENU_TIME                  BG3A, {21, 21}, {"Time{0}"}
 .define MAIN_MENU_COLON                 BG3A, {27, 21}, {":{0}"}
 .define MAIN_MENU_STEPS                 BG3A, {21, 23}, {"Steps{0}"}  ; fit 3
@@ -639,6 +640,7 @@ MENU_TEXT_INC = 1
 ; has are generated from the user's GBA ROM: assets/data/battle_ex/bestiary_text.inc)
 .define MUSIC_TITLE                     {"Music Player{0}"}
 .define MUSIC_NOW                       {"Now Playing{0}"}
+.define ACH_TITLE                       {"Achievements{0}"}
 .define MUSIC_NONE                      {"---{0}"}
 .define MUSIC_SLASH                     {"/{0}"}
 .define BESTIARY_LV                     {"LV{0}"}

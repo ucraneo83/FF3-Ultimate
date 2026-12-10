@@ -23,3 +23,7 @@ assets/text_gba/
 vanilla/*
 !vanilla/README.md
 tools/char_table/dte_vanilla.json
+
+# achievements: badge images and the generated data (tools/gen_achievements.py)
+assets/achievements/
+assets/data/achieve/

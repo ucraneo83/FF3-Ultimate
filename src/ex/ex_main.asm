@@ -46,4 +46,7 @@
         .include "dash_ex.asm"
         .include "backdrop_ex.asm"
         .include "dlg_font_ex.asm"
+        .include "face_ex.asm"
+        .include "achieve_ex.asm"
+        .include "title_menu_ex.asm"
         .include "btl_vwf_ex.asm"

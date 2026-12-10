@@ -124,13 +124,14 @@ CharClassIndex:
         .byte   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13   ; party
         .byte   14, 15                  ; banon, leo
         .byte   16, 16                  ; ghosts
-        .byte   10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10    ; moogles
+        .byte   10, 10, 10, 10, 10, 10, 10, 10, 10, 10        ; moogles (kupek-kamog)
         .byte   10                      ; mog (scenario select)
         .byte   0                       ; terra (intro)
         .byte   $ff                     ; maduin
         .byte   3                       ; shadow (colosseum)
         .byte   17, 17                  ; wedge, vicks
 CharClassIndexEnd:
+.assert CharClassIndexEnd - CharClassIndex = CHAR_PROP::VICKS + 1, error, "class table must cover every actor up to vicks"
 
 CharClassPtrs:
         .repeat 18, i
@@ -246,9 +247,62 @@ Set:    sty     hDMA5::ADDR
         rtl
 .endproc
 
-; 8 commands on bg3 rows 1, 3 .. 15 (blank rows between them), 13 pixels apart
-; from scanline 21 (scroll 3k - 13)
+; the file screens: their texts and cursors are laid out for 13 pixels
+.proc InitFileBG3VScrollHDMA_ext
+        .a8
+        .i16
+        lda     #$02
+        sta     hDMA5::CTRL
+        lda     #<hBG3VOFS
+        sta     hDMA5::HREG
+        ldy     #.loword(FileVScrollTbl)
+        jsr     LocRecord
+        bcc     Set                     ; no name
+Skip:   lda     f:Locations,x           ; past the first line
+        inx
+        cmp     #0
+        bne     Skip
+        lda     f:Locations+2,x         ; the second line's first character
+        bne     Set
+        ldy     #.loword(FileVScrollTbl1)
+Set:    sty     hDMA5::ADDR
+        lda     #^FileVScrollTbl
+        sta     hDMA5::ADDR_B
+        sta     hDMA5::HDMA_B
+        lda     #BIT_5
+        tsb     zEnableHDMA
+        rtl
+.endproc
+
+; 9 commands 11 pixels apart from scanline 19: the first 8 on bg3 rows 1, 3
+; .. 15 (blank rows between them; scroll 5k - 11), Save on row 29
+.macro main_menu_cmds
+        hdma_word 28, -11
+        hdma_word 11, -6
+        hdma_word 11, -1
+        hdma_word 11, 4
+        hdma_word 11, 9
+        hdma_word 11, 14
+        hdma_word 11, 19
+        hdma_word 11, 24
+        hdma_word 11, 232 - 107         ; Save (row 29) at scanline 107
+        hdma_word 19, 208 - 116         ; blank bg3 rows 26-28
+.endmac
+
 MainMenuVScrollTbl:
+        main_menu_cmds
+        hdma_word 1, 0
+        hdma_end
+
+MainMenuVScrollTbl1:
+        main_menu_cmds
+        hdma_word 24, -4                ; bg3 rows 17-19: the location
+        hdma_word 1, 0
+        hdma_end
+
+; file screens (save_gba.asm): 8 lines 13 pixels apart from scanline 21
+; (scroll 3k - 13), as the main menu had before Achievements
+FileVScrollTbl:
         hdma_word 31, -13
         hdma_word 13, -10
         hdma_word 13, -7
@@ -261,7 +315,7 @@ MainMenuVScrollTbl:
         hdma_word 1, 0
         hdma_end
 
-MainMenuVScrollTbl1:
+FileVScrollTbl1:
         hdma_word 31, -13
         hdma_word 13, -10
         hdma_word 13, -7

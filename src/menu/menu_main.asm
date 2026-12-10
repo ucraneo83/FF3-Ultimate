@@ -72,6 +72,7 @@
 .include "menu_init_2.asm"
 .include "bestiary.asm"
 .include "music.asm"
+.include "achieve.asm"
 .if LANG_EN
 .include "vwf.asm"
 .endif

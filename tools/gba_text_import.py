@@ -207,20 +207,28 @@ def dlg_edit(text, edits, k):
 
 
 DLG_MAX_X = 0xE0      # field text engine: new line when x + word width >= $e0 (x starts at 4)
+DLG_FACE_X = 52       # x start on a page with the speaker's portrait (ex/face_ex.asm FACE_TEXT_X)
+FACE_RE = re.compile(r"^\{face:\d+\}")
+
+
+def dlg_x0(page):
+    """Text x start of a page: right of the portrait when it starts with {face:n}."""
+    return DLG_FACE_X if FACE_RE.match(page) else 4
 
 
 def dlg_lines(page):
     """Lines the field engine needs for a page (word-wraps like UpdateDlgTextOneLine)."""
     lines = 0
     space = line_width(" ")
+    x0 = dlg_x0(page)
     for seg in page.split("{n}"):
         lines += 1
-        x = 4
+        x = x0
         for word in seg.split(" "):
             w = line_width(word)
-            if x > 4 and x + w >= DLG_MAX_X:
+            if x > x0 and x + w >= DLG_MAX_X:
                 lines += 1
-                x = 4
+                x = x0
             x += w + space
     return lines
 
@@ -230,10 +238,12 @@ def dlg_balance_page(page):
     that balances the two parts, so the engine's auto page doesn't strand a word or two."""
     if dlg_lines(page) <= 4 or "{choice}" in page or "{tab:" in page:
         return page
+    face = FACE_RE.match(page)
+    face = face.group(0) if face else ""   # the second part keeps the portrait
     for pat in (r"(?<=[.!?_]) |(?<=[.!?_]'') ", r"(?<=,) ", r"(?<=[^ ]) (?=[^ {])"):
         best = None
         for m in re.finditer(pat, page):
-            a, b = page[:m.start()], page[m.end():]
+            a, b = page[:m.start()], face + page[m.end():]
             la, lb = dlg_lines(a), dlg_lines(b.replace("{0}", ""))
             if la > 4:
                 continue
@@ -245,15 +255,16 @@ def dlg_balance_page(page):
     return page
 
 
-def dlg_too_wide(line):
-    return 4 + line_width(line.replace("{0}", "").rstrip()) >= DLG_MAX_X
+def dlg_too_wide(line, x0=4):
+    return x0 + line_width(line.replace("{0}", "").rstrip()) >= DLG_MAX_X
 
 
 def dlg_join_page(page):
     """GBA line breaks are for its wider window: on a page with a line too wide for the
     SNES one, join the breaks that fall mid-sentence and let the engine word-wrap."""
     lines = page.split("{n}")
-    if not any(dlg_too_wide(ln) for ln in lines):
+    x0 = dlg_x0(page)
+    if not any(dlg_too_wide(ln, x0) for ln in lines):
         return page
     out = [lines[0]]
     for ln in lines[1:]:
@@ -269,9 +280,10 @@ def dlg_join_page(page):
 def dlg_balance(text):
     """Fix the layout of a converted dlg entry for the SNES window; raises DlgTooLong
     when a choice line doesn't fit (choices can't wrap)."""
-    for ln in re.split(r"\{n\}|\{page\}", text):
-        if "{choice}" in ln and dlg_too_wide(ln):
-            raise DlgTooLong(ln)
+    for page in text.split("{page}"):
+        for ln in page.split("{n}"):
+            if "{choice}" in ln and dlg_too_wide(ln, dlg_x0(page)):
+                raise DlgTooLong(ln)
     return "{page}".join(dlg_balance_page(dlg_join_page(p)) for p in text.split("{page}"))
 
 
@@ -321,8 +333,10 @@ def dlg_convert(text, where):
             newline(False)
         elif c == 0x10F:
             break
+        elif 0x110 <= c <= 0x11D and not "".join(line) and (len(lines) == 1 or "{page}" in "".join(lines[-2])):
+            line.append("{face:%d}" % (c - 0x110))   # the speaker's portrait (a new page)
         elif 0x110 <= c <= 0x126 or c in (0x137, 0x13F, 0x142, 0x143):
-            pass  # speaker tags, window/style codes: no SNES equivalent needed
+            pass  # other speaker tags, window/style codes: no SNES equivalent needed
         elif 0x127 <= c <= 0x134:
             line.append("{%s}" % CHAR_NAMES[c - 0x127])
         elif c == 0x135:
@@ -376,7 +390,7 @@ def dlg_convert(text, where):
             body = s[:-6]
             nxt = "".join(lines[k + 1]) if k + 1 < len(lines) else ""
             hard = (centered or not body or not nxt or nxt.startswith((" ", "{choice}"))
-                    or re.match(r"(\{[a-z]+\}|[A-Z][\w.' -]{0,18}):", nxt)
+                    or re.match(r"(\{face:\d+\})?(\{[a-z]+\}|[A-Z][\w.' -]{0,18}):", nxt)
                     or re.search(r"(\{key\}|\{wait(:\d+)?\})$", body))
             s = body + ("{n}" if hard else " ")
         out += s
@@ -688,7 +702,7 @@ def desc_convert(raw, lines, where):
 # draw the full name (menu/vwf.asm, VwfLongName) where it fits
 LONG_PAIRS = []
 # not drawn by the field menus
-LONG_SKIP = {"monster_special_name", "map_title", "char_name"}
+LONG_SKIP = {"map_title", "char_name"}       # monster specials: the battle window
 LONG_BUCKETS = 64
 # names of the FF6 Advance additions (assets/text_ex) shortened for the SNES field
 # by hand: (short, GBA name)

@@ -1998,10 +1998,18 @@ InitPortraitRowPos:
         bit     #$20
         beq     @0b06       ; branch if front row
 @0aff:  longa
+.if ::LANG_EN
+        lda     #21                     ; ff6 advance: back row 8 px right, as the GBA
+.else
         lda     #26
+.endif
         bra     @0b0b
 @0b06:  longa
+.if ::LANG_EN
+        lda     #13
+.else
         lda     #14
+.endif
 @0b0b:  plx
         sta     near wTaskProp::PosX_H,x
         shorta

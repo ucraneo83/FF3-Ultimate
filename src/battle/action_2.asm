@@ -329,6 +329,9 @@ FixPlayerAttack:
         pha
         xba
         tax
+.if LANG_EN
+        jsl     AchSlot_ext             ; ff6 advance: achievements (x = reels)
+.endif
         lda     f:SlotAttackTbl,x   ; slot spell numbers
         cpx     #$02
         bcs     @4dd2       ; branch if not joker doom

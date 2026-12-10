@@ -1380,6 +1380,9 @@ LoadTitleGfx:
         sty     $eb
         ldy     #$7000
         jsr     TfrVRAM
+.if LANG_EN
+        jsl     TitleMenuInit_ext       ; ff6 advance: the title's menu
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

@@ -25,6 +25,9 @@ WinBattle:
         beq     @5d91       ; branch if not a colosseum battle
 
 ; colosseum victory
+.if LANG_EN
+        jsl     AchColos_ext            ; ff6 advance: achievements
+.endif
         lda     #1        ; item quantity = 1
         sta     near w7e2e75
         lda     $0207       ; variable 0 = item number

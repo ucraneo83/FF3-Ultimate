@@ -137,10 +137,24 @@ TitleLoop:
         asl
         tax
         jsr     (near TitleStateTbl,x)
+.if LANG_EN
+        jsl     TitleMenuInput_ext      ; ff6 advance: New Game / Load / Extra
+        bcs     @50c0
+        jsr     ExecTasks
+        jsl     TitleMenuDraw_ext
+        jsl     TitleSkip_ext           ; A during the intro: fast forward
+        bcs     @50a8
+        bvc     :+                      ; v: restart the title in the dark
+        jsr     DisableInterrupts
+        jsr     InitTitle
+        jsl     TitleRestart_ext
+:
+.else
         lda     $06
         bit     #$80
         bne     @50c0
         jsr     ExecTasks
+.endif
         jsr     WaitVBlank
         bra     @50a8
 @50c0:  lda     #$ff

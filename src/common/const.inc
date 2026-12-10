@@ -461,7 +461,14 @@ XBIT_EX = SAVE_EX_LIVE + $40            ; 16 bytes: ff6 advance extended event b
 BESTIARY_COUNT = 384                    ; ff6 advance: bestiary entries
 BESTIARY_KILLS = SAVE_EX_LIVE + $80     ; 384 words (to $37f), by entry: kills in
                                         ; bits 0-14 (bit 15 is an Advance flag)
-BESTIARY_ID_COUNT = $200                ; size of the monster id -> entry table
+BESTIARY_ID_COUNT = $200
+
+; achievements (src/ex/achieve_ex.asm, src/menu/achieve.asm)
+ACH_GOT = SAVE_EX_LIVE + $380           ; 4 bytes: achievement n unlocked = bit n - 1
+ACH_SLOT = SAVE_EX_LIVE + $384          ; slot results seen (7 bits)
+ACH_DESP = SAVE_EX_LIVE + $385          ; word: desperation attacks seen (12 bits)
+ACH_COLOS = SAVE_EX_LIVE + $387         ; colosseum wins (up to 255)
+ACH_VER = SAVE_EX_LIVE + $388           ; ACH_GOT's order (ex/achieve_ex.asm)                ; size of the monster id -> entry table
 
 ; ------------------------------------------------------------------------------
 

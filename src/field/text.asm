@@ -471,8 +471,7 @@ _827a:  lda     #$80                    ; empty dialog text buffer
         sta     $cf
         jsr     DrawDlgText
         jmp     _829d                   ; increment dialog pointer by 1
-_8284:  ldy     $00
-        lda     [$c9],y                 ; load current dialog letter
+_8284:  jsl     FaceParse_ext           ; ff6 advance: y = 0, a = [$c9] (portraits)
         sta     $bd
         iny
         lda     [$c9],y                 ; load next dialog letter
@@ -659,7 +658,7 @@ _832a:  cmp     #$12
 ; special letter $13: new page
 _8337:  cmp     #$13
         bne     _8341
-        jsr     NewPage
+        jsr     NewPageFace
         jmp     _829d                   ; increment dialog pointer by 1
 
 ; special letter $14: tab (x spaces)
@@ -826,7 +825,16 @@ _843f:  clr_a
         jmp     _8263
 
 ; special letter $1c-$1f: extra japanese characters (unused)
-_844b:  sec
+_844b:
+.if ::LANG_EN
+        cmp     #$17                    ; ff6 advance: $17 n, portrait of
+        bne     :+                      ; character n (ex/face_ex.asm)
+        lda     $be
+        jsl     FaceSet_ext
+        jmp     _82a1                   ; increment dialog pointer by 2
+:
+.endif
+        sec
         sbc     #$1b
         sta     $ce
         lda     $be
@@ -1030,6 +1038,16 @@ _83fc:  sta     $7e9183,x
         rts
 .endproc  ; NewPage
 
+; [ page break (code $13): new page, the next page decides on the portrait ]
+
+.proc NewPageFace
+        jsr     NewPage
+.if ::LANG_EN
+        jsl     FacePageBreak_ext
+.endif
+        rts
+.endproc
+
 ; ------------------------------------------------------------------------------
 
 ; [ clear all dialog text graphics in vram ]
@@ -1110,7 +1128,11 @@ DlgTextRegionPtrs:
         sta     hVMAINC
         longa_clc
         lda     $c3                     ; vram destination
+.if ::LANG_EN
+        jsl     FaceVram_ext            ; ff6 advance: + $3800, right of a portrait
+.else
         adc     #$3800
+.endif
         sta     hVMADDL
         shorta0
         lda     #$41                    ; dma control register
