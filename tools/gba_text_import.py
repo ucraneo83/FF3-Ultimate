@@ -209,6 +209,12 @@ def dlg_edit(text, edits, k):
 DLG_MAX_X = 0xE0      # field text engine: new line when x + word width >= $e0 (x starts at 4)
 DLG_FACE_X = 52       # x start on a page with the speaker's portrait (ex/face_ex.asm FACE_TEXT_X)
 FACE_RE = re.compile(r"^\{face:\d+\}")
+# Advance's portrait codes -> the port's portrait numbers (src/gfx/portrait_gfx.asm, and
+# 19-22 in src/ex/face_ex.asm PortraitGfxEx; tools/gba_portraits.py)
+FACE_CODES = {0x110 + i: i for i in range(14)}            # the playable characters
+FACE_CODES.update({0x120: 16, 0x121: 17,                  # Leo, Banon
+                   0x122: 19, 0x123: 20, 0x125: 21, 0x126: 22})  # Terra (esper), Kefka,
+                                                          # Gestahl, Cid
 
 
 def dlg_x0(page):
@@ -277,9 +283,32 @@ def dlg_join_page(page):
     return "{n}".join(out)
 
 
+SPEAKER_RE = re.compile(r"(\{[a-z]+\}|[A-Z][\w.' -]{0,18}):")
+
+
+def dlg_carry_face(text):
+    """Advance marks the speaker's portrait only on the page where they start talking;
+    its engine keeps the portrait on the pages that follow until someone else speaks.
+    Give those pages the same {face:n} (the SNES engine drops it at a page without one),
+    unless a page starts with another speaker or a choice line wouldn't fit beside it."""
+    out, cur = [], None
+    for p in text.split("{page}"):
+        m = FACE_RE.match(p)
+        if m:
+            cur = m.group(0)
+        elif SPEAKER_RE.match(p):
+            cur = None
+        elif cur and p.replace("{0}", "").strip() and not any(
+                "{choice}" in ln and dlg_too_wide(ln, DLG_FACE_X) for ln in p.split("{n}")):
+            p = cur + p
+        out.append(p)
+    return "{page}".join(out)
+
+
 def dlg_balance(text):
     """Fix the layout of a converted dlg entry for the SNES window; raises DlgTooLong
     when a choice line doesn't fit (choices can't wrap)."""
+    text = dlg_carry_face(text)
     for page in text.split("{page}"):
         for ln in page.split("{n}"):
             if "{choice}" in ln and dlg_too_wide(ln, dlg_x0(page)):
@@ -333,8 +362,8 @@ def dlg_convert(text, where):
             newline(False)
         elif c == 0x10F:
             break
-        elif 0x110 <= c <= 0x11D and not "".join(line) and (len(lines) == 1 or "{page}" in "".join(lines[-2])):
-            line.append("{face:%d}" % (c - 0x110))   # the speaker's portrait (a new page)
+        elif c in FACE_CODES and not "".join(line) and (len(lines) == 1 or "{page}" in "".join(lines[-2])):
+            line.append("{face:%d}" % FACE_CODES[c])   # the speaker's portrait (a new page)
         elif 0x110 <= c <= 0x126 or c in (0x137, 0x13F, 0x142, 0x143):
             pass  # other speaker tags, window/style codes: no SNES equivalent needed
         elif 0x127 <= c <= 0x134:

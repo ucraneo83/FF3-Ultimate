@@ -7,6 +7,17 @@
 .segment "portrait_gfx"
 
 ; ed/1d00
+.ifdef GBA_PORTRAITS
+
+; FF6 Advance's art (tools/gba_portraits.py), the SNES numbers 0-18
+PortraitGfx:
+        .incbin "assets/gfx/portrait_gba/portrait.4bpp"
+
+PortraitPal:
+        .incbin "assets/gfx/portrait_gba/portrait.pal"
+
+.else
+
 PortraitGfx:
         .incbin "assets/gfx/portrait/terra/terra.4bpp"
         .incbin "assets/gfx/portrait/locke/locke.4bpp"
@@ -51,5 +62,7 @@ PortraitPal:
         .incbin "assets/gfx/portrait/leo/leo.pal"
         .incbin "assets/gfx/portrait/banon/banon.pal"
         .incbin "assets/gfx/portrait/ghost/ghost.pal"
+
+.endif
 
 ; ------------------------------------------------------------------------------

@@ -42,6 +42,11 @@ ASMFLAGS += -D ROM_VERSION=$(ROM_VERSION)
 # debug build (skips the intro, gives a test party); ROM gets a -debug suffix
 DEBUG ?= 0
 ASMFLAGS += -D DEBUG=$(DEBUG)
+
+# FF6 Advance portraits (tools/gba_portraits.py, from the user's GBA ROM): used when present
+ifneq ($(wildcard assets/gfx/portrait_gba/portrait.4bpp),)
+  ASMFLAGS += -D GBA_PORTRAITS=1
+endif
 ifneq ($(DEBUG),0)
   ROM_SUFFIX := -debug
 endif
