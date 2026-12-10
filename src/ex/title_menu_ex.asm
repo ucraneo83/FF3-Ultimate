@@ -46,6 +46,7 @@ TM_SKIP         = TM_BASE + $18             ; A during the intro: 0 off, 1 fade 
                                             ; 2 fast forward, 3 fade in, 4 fade out
                                             ; then restart the title (after the logo)
 TM_SKIPN        = TM_BASE + $19             ; word: fast-forward passes
+TM_PRESS        = TM_BASE + $1b             ; "PRESS ANY BUTTON" is up (logo, no menu)
 TM_MAGIC_VALUE  = $a6
 
 TITLE_BACK_XBIT = $67                       ; event: back to the title
@@ -57,6 +58,9 @@ TM_OAM          = $7e0300 + 112 * 4         ; slots 112-124
 TM_OAM_HI       = $7e0500 + 112 / 4
 TM_X            = 104                       ; labels
 TM_HAND_X       = 86
+TM_PRESS_X      = 128 - 56                  ; seven 16x16 sprites, centred
+TM_PRESS_TILE   = $e2                       ; tiles $1e2-$1ef
+SONG_PRELUDE    = $01                       ; The Prelude: Advance's title menu music
 TM_Y            = 118                       ; first row (12 apart)
 TM_ATTR         = $3d                       ; priority 3, palette 6, tiles $1xx
 TM_ATTR_GRAY    = $3f                       ; palette 7
@@ -123,6 +127,7 @@ PAD_B           = $8000
         sta     f:TM_CHOICE
         sta     f:TM_FROM_TITLE
         sta     f:TM_SKIP
+        sta     f:TM_PRESS
         longa
         lda     #$ffff                  ; buttons held now don't count
         sta     f:TM_PREV
@@ -219,14 +224,38 @@ Done:   plp
         lda     f:TM_SKIP               ; skipping the intro: no input
         jne     Wait
         lda     f:TM_SHOWN
-        bne     Shown
-; not shown: the logo is up, or A / Start during the intro (clouds and
-; lightning): the screen fades out, the intro runs to the logo while it is
-; black (TitleSkip_ext) and fades back in with the menu
+        jne     Shown
+; not shown: as Advance, the logo shows "PRESS ANY BUTTON"; any button brings
+; the menu and The Prelude. A / Start during the intro (clouds and lightning):
+; the screen fades out, the intro runs to the logo while it is black
+; (TitleSkip_ext) and fades back in. After the logo (it fades, the cliffs
+; scroll): A / Start fades out and restarts the title in the dark.
         lda     f:TITLE_STATE
         cmp     #TITLE_LOGO_STATE
-        bcs     Show
+        bcc     Intro
+        cmp     #TITLE_LOGO_STATE + 1
+        bcs     Late
+        lda     #1
+        sta     f:TM_PRESS
+        lda     f:TM_T                  ; a x l r
+        and     #$f0
+        bne     Show
+        lda     f:TM_T+1                ; b y select start
+        and     #$f0
+        jeq     Wait
+        bra     Show
+Late:   lda     #0
+        sta     f:TM_PRESS
         lda     f:TM_T
+        and     #<PAD_A
+        bne     :+
+        lda     f:TM_T+1
+        and     #>PAD_START
+        jeq     Wait
+:       lda     #4
+        sta     f:TM_SKIP
+        jmp     Wait
+Intro:  lda     f:TM_T
         and     #<PAD_A
         bne     StartSkip
         lda     f:TM_T+1
@@ -238,6 +267,16 @@ StartSkip:
         jmp     Wait
 Show:   lda     #1
         sta     f:TM_SHOWN
+        sta     f:TM_TOUCHED            ; the title waits
+        lda     #0
+        sta     f:TM_PRESS
+        lda     #$10                    ; The Prelude (as PlayTitleSong)
+        sta     f:$001300
+        lda     #SONG_PRELUDE
+        sta     f:$001301
+        lda     #$ff
+        sta     f:$001302
+        jsl     ExecSound_ext
         jmp     Wait
 
 ; after the logo (it fades, the cliffs and clouds scroll): A or Start fades out
@@ -467,8 +506,8 @@ Fast:   lda     #$80                    ; stay blank (state 0 turns it on)
 :       cmp     #$8000 + SKIP_SETTLE
         shorta
         bcc     Again
-        lda     #1                      ; done: the menu, then fade in
-        sta     f:TM_SHOWN
+        lda     #1                      ; done: the logo, "PRESS ANY BUTTON",
+        sta     f:TM_PRESS              ; then fade in (the title waits)
         sta     f:TM_TOUCHED
         lda     #3
         sta     f:TM_SKIP
@@ -555,7 +594,7 @@ Done:   plp
         cmp     #TM_MAGIC_VALUE
         jne     Done
         lda     f:TM_SHOWN
-        jeq     Done
+        jeq     Press
         lda     f:TM_TOUCHED            ; untouched: gone when the logo fades
         bne     :+
         lda     f:TITLE_STATE
@@ -669,6 +708,67 @@ Done:   plp
         bne     :-
 Done:   plp
         rtl
+
+; "PRESS ANY BUTTON" while the logo is up (blinking: 32 frames on, 32 off)
+Press:  lda     f:TM_PRESS
+        jeq     Done
+        ldx     #0
+:       lda     f:TitleMenuPal,x        ; palettes 6 and 7
+        sta     f:TM_PAL,x
+        inx
+        cpx     #$40
+        bne     :-
+        lda     f:TITLE_STATE
+        cmp     #TITLE_LOGO_STATE
+        bne     @Off
+        lda     f:$7e0018               ; frame counter (nmi)
+        and     #$20
+        bne     @Off
+        ldx     #0
+        lda     #0
+@Spr:   pha
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     #TM_PRESS_X
+        sta     f:TM_OAM,x
+        lda     #TM_Y + 12
+        sta     f:TM_OAM+1,x
+        pla
+        pha
+        asl
+        clc
+        adc     #TM_PRESS_TILE
+        sta     f:TM_OAM+2,x
+        lda     #TM_ATTR
+        sta     f:TM_OAM+3,x
+        inx
+        inx
+        inx
+        inx
+        pla
+        inc
+        cmp     #7
+        bne     @Spr
+        bra     @Hi
+@Off:   ldx     #0
+:       lda     #$f0
+        sta     f:TM_OAM+1,x
+        inx
+        inx
+        inx
+        inx
+        cpx     #7 * 4
+        bne     :-
+@Hi:    lda     #0
+        ldx     #0
+:       sta     f:TM_OAM_HI,x
+        inx
+        cpx     #2
+        bne     :-
+        jmp     Done
 .endproc
 
 ; first tile of each label: main list (8 bytes), Extra list

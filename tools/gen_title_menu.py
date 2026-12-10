@@ -11,7 +11,8 @@ Writes (untracked: drawn in the GBA menu font from the user's ROM):
                                              (8 pixels tall, tiles 0-7: 64 pixels;
                                              the row below stays blank so each
                                              label is four 16x16 sprites)
-                                 rows 6-7    the menu's hand cursor (16x16)
+                                 rows 6-7    the menu's hand cursor (16x16, tiles
+                                             0-1), "PRESS ANY BUTTON" (tiles 2-15)
   colours: text body 1, shadow 2; the hand keeps its own colours (12-15)
 
 Needs assets/data/vwf/menu_font.bin (tools/gba_menu_font.py).
@@ -26,7 +27,8 @@ sys.path.insert(0, HERE)
 from gba_menu_font import snes_charmap  # noqa: E402
 
 LABELS = ["New Game", "Load Game", "Extra"]
-LABELS_RIGHT = ["Bestiary", "Music Player"]   # the Extra list: tiles 8-15 of rows 0, 2
+LABELS_RIGHT = ["Bestiary", "Music Player"]
+PRESS = "PRESS ANY BUTTON"            # row 6 beside the hand (tiles $1e2-$1ef)   # the Extra list: tiles 8-15 of rows 0, 2
 TILES_PER_ROW = 16
 
 
@@ -58,6 +60,32 @@ def main():
                         pix[y0 + r][x + c] = 1 if v == 3 else 2
             x += width
         assert x <= x0 + 64, (label, x)
+    # "PRESS ANY BUTTON" (Advance's title before the menu): row 6, x 16-127, centred
+    # (tiles $1e2-$1ef, seven 16x16 sprites from x = 16)
+    def width_of(text):
+        w = 0
+        for ch in text:
+            if ch == " ":
+                w += 3
+                continue
+            code = cmap[ch]
+            w += font[(code - 0x80) * 17] or 4
+        return w
+    x = 16 + (112 - width_of(PRESS)) // 2
+    for ch in PRESS:
+        if ch == " ":
+            x += 3
+            continue
+        code = cmap[ch]
+        g = font[(code - 0x80) * 17:(code - 0x80) * 17 + 17]
+        for r in range(8):
+            p0, p1 = g[1 + 2 * r], g[2 + 2 * r]
+            for c in range(8):
+                v = ((p0 >> (7 - c)) & 1) | (((p1 >> (7 - c)) & 1) << 1)
+                if v and x + c < 128:
+                    pix[48 + r][x + c] = 1 if v == 3 else 2
+        x += g[0] or 4
+    assert x <= 128, x
     # the hand: menu_sprite tiles 0, 1 (top) and 16, 17 (bottom)
     for k, t in enumerate((0, 1, 16, 17)):
         tile = hand[t * 32:t * 32 + 32]
