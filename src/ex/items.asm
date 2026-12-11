@@ -105,8 +105,108 @@ ItemHiBitTbl:
         .a8
         lda     f:$7e021f               ; rSaveSlotToLoad (asserted in menu/save.asm)
         jsl     SaveExLoad_ext
+        jsr     CharNameCase            ; old saves: "EDGAR" -> "Edgar"
         plp
         rtl
+.endproc
+
+; [ old saves: default names in capitals -> the Advance names ]
+
+; Saves from the original SNES game (and RC1 games started before the GBA
+; names) keep the default names in capitals ("EDGAR"). A name equal to the
+; character's default name but for case becomes the Advance name ("Edgar");
+; names the player typed are kept. Characters 0-15, 6 letters each.
+
+.include "src/text/char_name.inc"
+
+.proc CharNameCase
+        php
+        phb
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        lda     #$7e
+        pha
+        plb
+        ldy     #0                      ; character block ($1600 + $25 * n)
+@Char:  lda     $1600,y                 ; actor
+        cmp     #16
+        bcs     @Next
+        rep     #$20
+        .a16
+        and     #$00ff
+        asl
+        pha
+        asl
+        clc
+        adc     1,s
+        tax                             ; x = the default name in CharName
+        pla
+        sep     #$20
+        .a8
+        phy
+        phx
+        lda     #CHAR_NAME::ITEM_SIZE
+        pha                             ; 1,s: letters left
+@Cmp:   lda     f:CharName,x
+        jsr     CharNameFold
+        pha
+        lda     $1602,y
+        jsr     CharNameFold
+        cmp     1,s
+        beq     :+
+        pla
+        bra     @Diff
+:       pla
+        inx
+        iny
+        lda     1,s
+        dec
+        sta     1,s
+        bne     @Cmp
+        pla                             ; the same but for case: the default
+        plx
+        ply
+        phy
+        lda     #CHAR_NAME::ITEM_SIZE
+        pha
+@Copy:  lda     f:CharName,x
+        sta     $1602,y
+        inx
+        iny
+        lda     1,s
+        dec
+        sta     1,s
+        bne     @Copy
+        pla
+        ply
+        bra     @Next
+@Diff:  pla
+        plx
+        ply
+@Next:  rep     #$21
+        .a16
+        tya
+        adc     #$0025
+        tay
+        sep     #$20
+        .a8
+        cpy     #$0025 * 16
+        bne     @Char
+        plb
+        plp
+        rts
+.endproc
+
+; a = menu code; lower case letters ($9a-$b3) -> capitals ($80-$99)
+.proc CharNameFold
+        cmp     #$9a
+        bcc     :+
+        cmp     #$b4
+        bcs     :+
+        sbc     #$1a - 1                ; carry clear
+:       rts
 .endproc
 
 .a16

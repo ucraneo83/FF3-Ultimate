@@ -21667,9 +21667,7 @@ _ca8ef0:
                 move UP, 2
                 end
         sfx SFX::DOOR_OPEN
-        mod_bg_tiles BG1, {41, 46}, {1, 2}
-                .byte $04
-                .byte $14
+        call InnDoor41_46                ; ff6 advance: door sound (sfx 44)
         obj_script SLOT_1
                 move UP, 8
                 move RIGHT, 4
@@ -31544,9 +31542,8 @@ _cacd3c:
         show_obj SLOT_3
         show_obj SLOT_4
 _cacd57:
-        play_song NIGHTY_NIGHT, PAUSE_CURRENT
-        wait_song
-        return
+        play_song NIGHTY_NIGHT, PAUSE_CURRENT   ; ff6 advance: no waiting for
+        return                                  ; the lullaby to end
 _cacd5b:
         hide_obj SLOT_1
         hide_obj SLOT_2
@@ -31556,7 +31553,7 @@ _cacd5b:
         load_map 4, {8, 7}, UP, {ASYNC, NO_FADE_IN}
         create_obj NPC_1
         show_obj NPC_1
-        fade_in 8
+        fade_in 15                      ; ff6 advance: fades at speed 15
         obj_script NPC_1, ASYNC
                 action NPC_SPECIAL_2
                 end
@@ -31570,7 +31567,12 @@ _cacd5b:
                 wait 2
                 dir UP
                 end
+        lock_camera                     ; ff6 advance: the camera follows
         wait_15f 15
+        obj_script CAMERA, ASYNC
+                speed SLOWER
+                move DOWN, 3
+                end
         obj_script NPC_2, ASYNC
                 speed SLOWER
                 move DOWN, 3
@@ -31608,7 +31610,7 @@ _cacd5b:
                 wait 4
                 end
         call _cacdd4, 4
-        fade_out 8
+        fade_out 15
         delete_obj NPC_1
         call _cacdd4, 2
         switch $0024=1
@@ -31696,7 +31698,7 @@ _cacdd9:
         dlg DLG_462, TEXT_ONLY
                 ; CLYDE: Great train robbers of the century_
                 ; SHADOW_?
-        fade_out 8
+        fade_out 15
         wait_15f 10
         switch $0026=1
         return
@@ -31817,7 +31819,7 @@ _cace51:
         dlg DLG_471, TEXT_ONLY
                 ; BARAM: Clyde!
                 ; How dare you!?
-        fade_out 8
+        fade_out 15
         switch $0027=1
         wait_2s
         return
@@ -31918,8 +31920,7 @@ _cacf67:
         wait_1s
         fade_out 8
         wait_fade
-        wait_1s
-        call _cacfbd
+        call _cacfbd                    ; ff6 advance: no extra second
         switch $01CC=1
         return
 _cacf96:
@@ -47635,9 +47636,7 @@ _cb449b:
                 move RIGHT, 4
                 move UP, 2
                 end
-        mod_bg_tiles BG1, {18, 51}, {1, 2}
-                .byte $06
-                .byte $16
+        call InnDoor18_51a                ; ff6 advance: door sound (sfx 44)
         obj_script SLOT_1
                 move UP, 6
                 move LEFT, 5
@@ -90671,9 +90670,7 @@ _cc5cae:
                 move RIGHT, 4
                 move UP, 2
                 end
-        mod_bg_tiles BG1, {18, 51}, {1, 2}
-                .byte $04
-                .byte $14
+        call InnDoor18_51b                ; ff6 advance: door sound (sfx 44)
         obj_script SLOT_1
                 move UP, 6
                 move LEFT, 5
@@ -92105,9 +92102,7 @@ _cc6592:
                 move LEFT, 5
                 move UP, 2
                 end
-        mod_bg_tiles BG1, {41, 46}, {1, 2}
-                .byte $04
-                .byte $14
+        call InnDoor41_46                ; ff6 advance: door sound (sfx 44)
         obj_script SLOT_1
                 move UP, 8
                 move RIGHT, 4
@@ -109945,9 +109940,7 @@ _ccd2b2:
                 move LEFT, 4
                 move UP, 2
                 end
-        mod_bg_tiles BG1, {4, 36}, {1, 2}
-                .byte $04
-                .byte $14
+        call InnDoor4_36                ; ff6 advance: door sound (sfx 44)
         obj_script SLOT_1
                 move UP, 8
                 move RIGHT, 4
@@ -113420,5 +113413,33 @@ CactuarScene:
 ; command $86 when Crusader is given (GBA event $2ea66, tools/gen_advance_events.py)
 .export CrusaderTablet
 CrusaderTablet := Ev_2ea66
+
+; ff6 advance: the inns' door opens with sfx 44 (Advance's rewrites of the
+; innkeeper events: Jidoor and four other inns); called from the fixed block
+.export InnDoor41_46, InnDoor18_51a, InnDoor18_51b, InnDoor4_36
+InnDoor41_46:
+        sfx 44
+        mod_bg_tiles BG1, {41, 46}, {1, 2}
+                .byte $04
+                .byte $14
+        return
+InnDoor18_51a:
+        sfx 44
+        mod_bg_tiles BG1, {18, 51}, {1, 2}
+                .byte $06
+                .byte $16
+        return
+InnDoor18_51b:
+        sfx 44
+        mod_bg_tiles BG1, {18, 51}, {1, 2}
+                .byte $04
+                .byte $14
+        return
+InnDoor4_36:
+        sfx 44
+        mod_bg_tiles BG1, {4, 36}, {1, 2}
+                .byte $04
+                .byte $14
+        return
 
 ; ------------------------------------------------------------------------------
