@@ -12,7 +12,7 @@
 
 LoadColosseumGfx:
 .if LANG_EN
-        jsl     VwfOff_ext              ; ff6 advance: its own vram layout
+        jsl     VwfColosseum_ext        ; ff6 advance: proportional bg3 text
 .endif
 @6a66:  jsr     ClearPortraitGfx
         jsr     LoadFontGfx2bpp

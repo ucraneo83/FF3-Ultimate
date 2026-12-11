@@ -28,6 +28,7 @@
 .global VwfDrawPos_ext: far, VwfDrawNum_ext: far, VwfTfr_ext: far
 .global VwfScreenOff_ext: far
 .global VwfReset_ext: far, VwfInvalidate_ext: far, VwfOff_ext: far
+.global VwfColosseum_ext: far
 .global VwfLong: far                    ; also read by ex/btl_vwf_ex.asm
 .endif
 

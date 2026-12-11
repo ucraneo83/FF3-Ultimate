@@ -1769,6 +1769,37 @@ Pass3:  stz     VWF_K
         rtl
 .endproc
 
+; [ colosseum challenger screen (LoadColosseumGfx, screen off) ]
+
+; its own vram layout: monster and background graphics over the bg1 slots and
+; bg3 tiles $170-$17f, but its text is all bg3 (item, monster and character
+; names, the message), and the bg3 font is at $6000 as in the other menus,
+; so the bg3 slots 288-413 are free: an empty pool, on
+
+        .a8
+.proc VwfColosseum_ext
+        php
+        phb
+        rep     #$30
+        .a16
+        .i16
+        phx
+        phy
+        pea     $7f7f
+        plb
+        plb
+        jsr     VwfClear
+        stz     VWF_LIM
+        stz     VWF_LC
+        lda     #VWF_ON_MAGIC
+        sta     VWF_ON
+        ply
+        plx
+        plb
+        plp
+        rtl
+.endproc
+
 ; [ menu closed or a screen with its own graphics: off ]
 
         .a8

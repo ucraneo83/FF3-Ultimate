@@ -100,10 +100,17 @@ Found 2026-12-11: lore names with digits ("1000Needls", "L.5 Doom") stayed short
 battle Lore list (a digit ended the piece, so the full-name lookup never saw the whole
 name); digits next to letters are now part of the name: "1000 Needles", "Lv. 5 Death".
 
-To do: go through every screen that prints a name (shop lists, Colosseum, Rage and Sketch
-results, Lore list, item-get messages, the battle "Obtained ..." messages) and record short
-names left, with a script that reads the drawn text from the tile maps against the GBA
-name list.
+Names sweep 2026-12-11 (389 shortened names: 81 items, the rest monsters, attacks,
+espers, lores):
+- Treasure chests ("Obtained ...", field dialogue letter $1a): the SNES short name
+  ("Thief'sKnife"). Fixed: ex/dlg_item_ex.asm looks the item up in the full-name table
+  (Thief's Knife, Assassin's Dagger, Paladin's Shield, Save the Queen checked).
+- Colosseum challenger screen: its text was monospaced (proportional text was off there
+  for its vram layout). Fixed: its text is all bg3, so the bg3 tile pool is used
+  (VwfColosseum_ext); item, monster and character names and the message now proportional.
+- Already full: shop lists, Colosseum item list, battle Rage, Dance and Lore lists, battle
+  messages with an item ("Got ...", "Stole ...", BtlBigItem_ext), the top attack window.
+- Not used by the game: spell chests (letter $1b), left as they are.
 
 ## Summary by priority
 

@@ -31,7 +31,7 @@ CODE_EXT_INC = 1
 .global PlayerSpeed_ext, LoadLetterGfx_ext, BtlLargeLetter_ext
 .global MapBackdrop_ext, MapBackdropColor_ext
 .global BtlVwfLetter_ext, BtlVwfFlush_ext, BtlVwfNmi_ext, BtlVwfInit_ext, BtlVwfReload_ext
-.global BtlFontTileSrc_ext, WaitTfrVRAM_far
+.global BtlFontTileSrc_ext, WaitTfrVRAM_far, DlgItemName_ext
 .global BtlVwfListLetter_ext
 .global BtlVwfLend_ext, BtlVwfUnlend_ext
 .global BtlMonCount_ext

@@ -303,26 +303,20 @@ CalcItemWidth:
         sta     hWRMPYB
         lda     $cf                     ; return if text buffer is not empty
         bpl     Done
-        lda     #ITEM_NAME::ITEM_SIZE-1
-        sta     $1a
         ldx     hRDMPYL
         jsr     DlgItemHiX
-Loop3:  txy
-        lda     f:ItemName+1,x          ; item name
-        cmp     #$ff                    ; return if no letter
+        jsl     DlgItemName_ext         ; ff6 advance: the full GBA name
+        tay                             ; (ex/dlg_item_ex.asm), y = 0
+Loop3:  tyx
+        lda     $7e9183,x               ; item name, dialogue codes
         beq     Done
-        sec
-        sbc     #$60                    ; convert to dialog text
         tax
         lda     f:FontWidth,x           ; width += letter width
         clc
         adc     $c0
         sta     $c0
-        tyx
-        inx                             ; next letter
-        dec     $1a                     ; return after 12 letters
-        bne     Loop3
-        bra     Done
+        iny                             ; next letter
+        bra     Loop3
 .endproc  ; CalcTextWidth
 
 .endif  ; LANG_EN
@@ -752,6 +746,11 @@ _83d3:  cmp     #$1a
         nop3
         ldx     hRDMPYL
         jsr     DlgItemHiX
+.if ::LANG_EN
+        jsl     DlgItemName_ext         ; ff6 advance: the full GBA name
+        stz     $cf                     ; (ex/dlg_item_ex.asm)
+        jmp     _8263
+.endif
         ldy     $00
         lda     #$7e
         pha
