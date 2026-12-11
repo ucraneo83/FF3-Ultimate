@@ -221,7 +221,7 @@ RelicSlotCursorProp:
 RelicSlotCursorPos:
 .if LANG_EN
 @8ee9:  cursor_pos {72, 52}
-        cursor_pos {72, 60}
+        cursor_pos {72, 68}                     ; ff6 advance: 2 rows apart
 .else
         cursor_pos {56, 68}
         cursor_pos {56, 80}
@@ -1233,7 +1233,7 @@ _c39451:
 
 _c3945f:
 .if LANG_EN
-@945f:  ldx_pos BG1B, {11, 8}
+@945f:  ldx_pos BG1B, {11, 9}               ; ff6 advance: 2 rows apart
 .else
         ldx_pos BG3A, {9, 12}
 .endif
@@ -1552,8 +1552,12 @@ _c39614:
 
 DrawEquipTitleEquip:
 @964f:  ldy     #near EquipTitleEquipText
+.if LANG_EN
+        jml     EquipTitlePick_ext      ; ff6 advance: "Relics" in the relic menu
+.else
         jsr     DrawPosKana
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1561,7 +1565,12 @@ DrawEquipTitleEquip:
 
 DrawEquipTitleRemove:
 @9656:  ldy     #near EquipTitleRemoveText
+.if LANG_EN
+        jml     EquipTitlePick_ext
+.else
         jsr     DrawPosKana
+.endif
+DrawEquipTitleRts:
         rts
 
 ; ------------------------------------------------------------------------------

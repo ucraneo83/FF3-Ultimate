@@ -41,5 +41,7 @@
   "0xF0": "{gauge_empty}",
   "0xF8": "{gauge_full}",
   "0xF9": "{gauge_left}",
-  "0xFA": "{gauge_right}"
+  "0xFA": "{gauge_right}",
+  "0xD0": "{btn_a}",
+  "0xD1": "{btn_b}"
 }

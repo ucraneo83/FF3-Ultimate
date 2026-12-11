@@ -966,7 +966,8 @@ MENU_LABELS = [
     ("ITEM_OPTION_RARE", 47, 4),
     # item target select: the A/B button icons as letters
     ("ITEM_OWNED", 235, 7), ("ITEM_TARGET_TITLE", 229, 9),
-    ("ITEM_TARGET_CONFIRM", ("A ", 213), 9), ("ITEM_TARGET_BACK", ("B ", 225), 9),
+    # (the round A/B buttons: small font codes $d0/$d1, tools/gba_dlg_font.py)
+    ("ITEM_TARGET_CONFIRM", ("{btn_a} ", 213), 9), ("ITEM_TARGET_BACK", ("{btn_b} ", 225), 9),
     ("ITEM_STRENGTH", 56, 8), ("ITEM_SPEED", 57, 8), ("ITEM_STAMINA", 58, 8),
     ("ITEM_MAG_PWR", 59, 8), ("ITEM_ATTACK_PWR", 79, 8), ("ITEM_DEFENSE", 80, 8),
     ("ITEM_EVADE", 81, 8), ("ITEM_MAG_DEF", 82, 8), ("ITEM_MAG_EVADE", 83, 8),
@@ -976,7 +977,7 @@ MENU_LABELS = [
     # equip, relic
     ("EQUIP_RHAND", 75, 7), ("EQUIP_LHAND", 76, 7), ("EQUIP_HEAD", 77, 7),
     ("EQUIP_BODY", 78, 7), ("EQUIP_RELIC1", 276, 7), ("EQUIP_RELIC2", 276, 7),
-    ("EQUIP_TITLE_EQUIP", 3, 5), ("EQUIP_TITLE_REMOVE", 73, 5),
+    ("EQUIP_TITLE_EQUIP", 3, 5), ("EQUIP_TITLE_REMOVE", 73, 5), ("RELIC_TITLE", 4, 5),
     ("EQUIP_OPTION_EQUIP", 3, 7), ("EQUIP_OPTION_OPTIMUM", 72, 9),
     ("EQUIP_OPTION_REMOVE", 73, 7), ("EQUIP_OPTION_EMPTY", 74, 6),
     ("RELIC_OPTION_EQUIP", 3, 7), ("RELIC_OPTION_REMOVE", 73, 7),
@@ -990,13 +991,13 @@ MENU_LABELS = [
     ("STATUS_YOUR_EXP", 84, 12), ("STATUS_LEVEL_UP_EXP", 85, 12),
     ("STATUS_TITLE", 5, 6), ("STATUS_CMDS", 209, 9),
     ("STATUS_SET_CMDS", ("Select ", 212), 12),
-    ("STATUS_NEXT", ("A ", 210), 5), ("STATUS_NEXT2", ("A ", 210), 5),
+    ("STATUS_NEXT", ("{btn_a} ", 210), 5), ("STATUS_NEXT2", ("{btn_a} ", 210), 5),
     ("STATUS_EQ_RHAND", 75, 7), ("STATUS_EQ_LHAND", 76, 7), ("STATUS_EQ_HEAD", 77, 7),
     ("STATUS_EQ_BODY", 78, 7), ("STATUS_EQ_RELIC1", 276, 7), ("STATUS_EQ_RELIC2", 276, 7),
     ("STATUS_EQ_ESPER", 211, 7),
     # save / load
     ("FILE_SAVE_TITLE", 176, 8), ("FILE_LOAD_TITLE", 177, 8), ("FILE_LABEL", 174, 4), ("FILE_LABEL_TOP", 174, 4),
-    ("FILE_CONFIRM_A", ("A ", 213), 9), ("FILE_BACK_B", ("B ", 225), 9),
+    ("FILE_CONFIRM_A", ("{btn_a} ", 213), 9), ("FILE_BACK_B", ("{btn_b} ", 225), 9),
     ("FILE_SAVE_MSG_1", ("line", 159, 0), 9), ("FILE_SAVE_MSG_2", ("line", 159, 1), 9),
     ("FILE_LOAD_MSG", 167, 9), ("FILE_YES", 32, 4), ("FILE_NO", 33, 4), ("FILE_EMPTY", 262, 8),
     # shop
@@ -1021,7 +1022,7 @@ MENU_LABELS = [
     ("CONFIG_CMD_SHORT", 103, 8), ("CONFIG_GAUGE_ON", 105, 8), ("CONFIG_GAUGE_OFF", 106, 8),
     ("CONFIG_RESET", 111, 8), ("CONFIG_MEMORY", 112, 8),
     ("CONFIG_OPTIMUM", 114, 8), ("CONFIG_EMPTY", 115, 8),
-    ("CONFIG_CONFIRM", ("A ", 213), 7), ("CONFIG_BACK", ("B ", 225), 7),
+    ("CONFIG_CONFIRM", ("{btn_a} ", 213), 7), ("CONFIG_BACK", ("{btn_b} ", 225), 7),
     # colour screen panel: the GBA's button icons as words
     ("CONFIG_PANEL_COLOR", ("L/R: ", 277), 7), ("CONFIG_PANEL_MORE", ("Right: ", 223), 7),
     ("CONFIG_PANEL_LESS", ("Left: ", 224), 7), ("CONFIG_PANEL_DEFAULT", 222, 6),
@@ -1119,7 +1120,7 @@ def write_menu_text(banks):
             text = "".join(gba(i) for i in spec)
         else:
             text = gba(spec)
-        if "{" in text or (cells and width(text) > cells * 8 - 1):
+        if "{" in re.sub(r"\{btn_[ab]\}", "", text) or (cells and width(text) > cells * 8 - 1):
             kept.append(f"{name} ({text}, {width(text)} px > {cells * 8 - 1})")
             continue
         out.append(f"{name}\t{cells}\t{text}")

@@ -281,13 +281,13 @@ StatusGbaBG3VTbl2:
         rep     #$20
         .a16
         lda     #BG3_TEXT_COLOR::DEFAULT << 8 | BUTTON_ICON_TILE
-        sta     a:.loword(BG_SCREEN::BG3A + 0 * 2 + 0 * 64)
+        sta     a:.loword(BG_SCREEN::BG3A + 1 * 2 + 0 * 64)
         inc
-        sta     a:.loword(BG_SCREEN::BG3A + 0 * 2 + 1 * 64)
+        sta     a:.loword(BG_SCREEN::BG3A + 1 * 2 + 1 * 64)
         inc
-        sta     a:.loword(BG_SCREEN::BG3A + 31 * 2 + 0 * 64)
+        sta     a:.loword(BG_SCREEN::BG3A + 30 * 2 + 0 * 64)
         inc
-        sta     a:.loword(BG_SCREEN::BG3A + 31 * 2 + 1 * 64)
+        sta     a:.loword(BG_SCREEN::BG3A + 30 * 2 + 1 * 64)
         ldx     #.loword(BG_SCREEN::BG1C + 12 * 64)
         lda     #0
 @Clear: sta     a:0,x

@@ -223,10 +223,11 @@ MENU_TEXT_INC = 1
 .define EQUIP_HEAD                      BG1B, {2, 9}, {"Head{0}"}
 .define EQUIP_BODY                      BG1B, {2, 10}, {"Body{0}"}
 .define EQUIP_RELIC1                    BG1B, {2, 7}, {"Relic{0}"}
-.define EQUIP_RELIC2                    BG1B, {2, 8}, {"Relic{0}"}
+.define EQUIP_RELIC2                    BG1B, {2, 9}, {"Relic{0}"}   ; ff6 advance: 2 rows apart
 .define EQUIP_BLANK_OPTIONS             BG1B, {2, 2}, {"                   {0}"}
 .define EQUIP_TITLE_EQUIP               BG3A, {25, 3}, {"EQUIP{0}"}
 .define EQUIP_TITLE_REMOVE              BG3A, {25, 3}, {"REMOVE{0}"}
+.define RELIC_TITLE                     BG3A, {25, 3}, {"RELIC{0}"}  ; ff6 advance: relic menu title
 .define EQUIP_OPTION_EQUIP              BG1B, {4, 2}, {"EQUIP{0}"}
 .define EQUIP_OPTION_OPTIMUM            BG1B, {12, 2}, {"OPTIMUM{0}"}
 .define EQUIP_OPTION_REMOVE             BG1B, {4, 3}, {"RMOVE{0}"}

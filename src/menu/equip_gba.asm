@@ -56,13 +56,13 @@ EquipGbaBG3VTbl:
         lda     #1                      ; bg1 and bg3 tilemaps on alternate
         sta     f:$7f0000+VWF_ALTDMA    ; frames (vblank time)
         lda     #BG3_TEXT_COLOR::DEFAULT << 8 | BUTTON_ICON_TILE
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 0 * 2 + 0 * 64)
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 0 * 64)
         inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 0 * 2 + 1 * 64)
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 1 * 64)
         inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 31 * 2 + 0 * 64)
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 0 * 64)
         inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 31 * 2 + 1 * 64)
+        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 1 * 64)
         plp
         rtl
         .a8
@@ -336,12 +336,21 @@ EquipGbaBG3VTbl:
 
         .a16
 .proc EquipDescTitle
+        sep     #$20
+        .a8
+        jsr     EquipIsRelic            ; the relic menu: "Relics"
+        rep     #$20
+        .a16
         lda     #.loword(EquipTitleEquipText)
-        sta     z:ze7
+        bcc     :+
+        lda     #.loword(RelicTitleText)
+:       sta     z:ze7
         sep     #$20
         .a8
         lda     #^EquipTitleEquipText
-        sta     z:ze9
+        bcc     :+
+        lda     #^RelicTitleText
+:       sta     z:ze9
         lda     #BG3_TEXT_COLOR::TEAL
         sta     z:zTextColor
         jsl     VwfDrawPos_ext
@@ -349,6 +358,53 @@ EquipGbaBG3VTbl:
         .a16
         rts
 .endproc
+
+; ------------------------------------------------------------------------------
+
+; [ relic menu? ]
+
+; out: carry set in the relic menu's states (the equip code is shared)
+
+        .a8
+.proc EquipIsRelic
+        lda     z:zMenuState
+        cmp     #MENU_STATE::RELIC_INIT
+        bcc     @No
+        cmp     #MENU_STATE::RELIC_REMOVE_SELECT + 1
+        bcc     @Yes
+        cmp     #MENU_STATE::RELIC_SLOT_CHAR_CHANGE
+        beq     @Yes
+        cmp     #MENU_STATE::RELIC_REMOVE_CHAR_CHANGE
+        beq     @Yes
+@No:    clc
+        rts
+@Yes:   sec
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ title window text (DrawEquipTitleEquip/Remove jump here) ]
+
+; y = the equip menu's title (bank $c3); the relic menu shows "Relics" (GBA);
+; back to an rts in bank $c3 (the caller's jsr)
+
+        .a8
+.proc EquipTitlePick_ext
+        jsr     EquipIsRelic
+        bcs     @Relic
+        sty     z:ze7
+        lda     #^EquipTitleEquipText
+        bra     @Draw
+@Relic: ldy     #.loword(RelicTitleText)
+        sty     z:ze7
+        lda     #^RelicTitleText
+@Draw:  sta     z:ze9
+        jsl     VwfDrawPos_ext
+        jml     DrawEquipTitleRts
+.endproc
+
+RelicTitleText:                         pos_text RELIC_TITLE
 
 ; ------------------------------------------------------------------------------
 
