@@ -338,7 +338,7 @@ nmi_player_mp_set:
         bra     @054e
 @0557:  clc
         adc     #$12
-.if LANG_EN
+.if LANG_EN .and (.not .defined(GBA_BTL_DIGITS))
         sta     near w7e5d23 + 4
         lda     #$02
         sta     near w7e5d23 + 5

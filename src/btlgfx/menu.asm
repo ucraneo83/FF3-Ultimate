@@ -301,7 +301,11 @@
 ; text tiles to load for bg1 graphics "0123456789MHP/NedMP  "
 BG1TextTiles:
 @3fcb:  .byte   $b4,$b5,$b6,$b7,$b8,$b9,$ba,$bb,$bc,$bd,$8c,$87,$8f,$c0,$8d,$9e
+.ifdef GBA_BTL_DIGITS
+        .byte   $9d,$01,$03,$ff,$ff     ; ff6 advance: the bold GBA M, P
+.else
         .byte   $9d,$8c,$8f,$ff,$ff
+.endif
         calc_size BG1TextTiles
 .endif
 
@@ -434,6 +438,9 @@ LoadMenuGfx:
         clr_ax
 @40cb:  lda     f:BG1TextTiles,x
         phx
+.ifdef GBA_BTL_DIGITS
+        jsl     BtlFontTileSrc_ext      ; ff6 advance: digits from the bold
+.else                                   ; GBA battle digits (ex/btl_vwf_ex.asm)
         longa
         asl4
         clc
@@ -443,6 +450,7 @@ LoadMenuGfx:
         sta     $36
         shorta0
         lda     #^SmallFontGfx
+.endif
         jsr     TfrVRAM
         plx
         longa
@@ -1869,7 +1877,11 @@ bg1_window_init:
 @49d3:  lda     near w7e5855+$2e,y
         sta     near w7e5d15,y
 .if LANG_EN
+.ifdef GBA_BTL_DIGITS
+        lda     near w7e5855+$012e,y    ; the cost on the third row
+.else
         lda     near w7e5855+$ae,y
+.endif
 .else
         lda     near w7e5855,y
 .endif
@@ -1922,12 +1934,22 @@ _c14a37:
 
 .if LANG_EN
 
+.ifdef GBA_BTL_DIGITS
+; ff6 advance: "999/999", "MP", the cost "005" (bold digits, no "Needed")
+@4a37:  .byte   $08,$08,$08,$15,$08,$08,$08
+        .byte   $19,$1a,$ff,$ff,$ff,$ff,$ff
+        .byte   $ff,$ff,$08,$08,$08,$ff,$ff
+        .byte   $02,$02,$02,$02,$02,$02,$02
+        .byte   $02,$02,$00,$00,$00,$00,$00
+        .byte   $00,$00,$02,$02,$02,$00,$00
+.else
 @4a37:  .byte   $08,$08,$08,$15,$08,$08,$08
         .byte   $08,$08,$08,$ff,$19,$1a,$ff
         .byte   $ff,$16,$17,$17,$18,$17,$18
         .byte   $02,$02,$02,$02,$02,$02,$02
         .byte   $02,$02,$02,$00,$02,$02,$00
         .byte   $00,$02,$02,$02,$02,$02,$02
+.endif
 
 .else
 
@@ -4858,7 +4880,11 @@ main_window_open:
         sty     near w7e7be4
         shorta0
         dec     near w7e7be6
+.if LANG_EN
+        bne     @5a81                   ; ff6 advance: the whole text at once
+.else                                   ; (no wipe, no text of two windows)
         bne     @5acd
+.endif
         stz     near w7e7bdd
         longa
         ldx     #near w7e55d5
@@ -4932,7 +4958,11 @@ back_window_open:
         sta     near w7e7bd9
         shorta0
         dec     near w7e7bd6
+.if LANG_EN
+        bne     @5b14                   ; ff6 advance: the whole window at once
+.else
         bne     @5b4b
+.endif
         stz     near w7e7bd1
 @5b4b:  rts
 

@@ -21,7 +21,7 @@ TfrCharText:
         sta     hMDMAEN
 
 ; mp cost
-.if LANG_EN
+.if LANG_EN .and (.not .defined(GBA_BTL_DIGITS))
         ldx     #$6af7
 .else
         ldx     #$6b37

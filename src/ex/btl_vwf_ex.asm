@@ -41,6 +41,7 @@
 ; field menus' table VwfLong, menu/vwf.asm).
 
 .global VwfLong: far
+.import SmallFontGfx
 
 .a8
 .i16
@@ -510,6 +511,131 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 
 ; ------------------------------------------------------------------------------
 
+; [ digits that start a piece ]
+
+; x = record of a digit; out: carry clear = the digits run into a letter
+; ("1000Needls": a name, BV_W = the first digit's width again), set = a
+; number on its own (HP, MP, item counts: the bold GBA digits of the 8x8
+; font); x kept
+
+.ifdef GBA_BTL_DIGITS
+        .a16
+.proc BtlVwfDigitStart
+        phx
+@Next:  txa
+        clc
+        adc     #6
+        cmp     BV_RECN
+        bcs     @Bold
+        tay
+        lda     BV_REC,x                ; the next cell, same colour
+        inc
+        inc
+        cmp     BV_REC,y
+        bne     @Bold
+        lda     BV_REC+4,x
+        eor     BV_REC+4,y
+        and     #$00ff
+        bne     @Bold
+        tyx
+        jsr     BtlVwfClass
+        cmp     #3
+        beq     @Next
+        cmp     #0
+        bne     @Bold
+        plx
+        jsr     BtlVwfClass
+        clc
+        rts
+@Bold:  plx
+        sec
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ bold GBA battle digits ]
+
+; The battle's 8x8 font (bg3, vram $5800) gets the GBA battle digits in place
+; of codes $b4-$bd: at battle start (screen off, BtlDigitsNow), after a
+; battle dialogue reloads the font (BtlVwfReload_ext), and in the bg1 copies
+; for the MP box (BtlFontTileSrc_ext). Numbers on their own are no longer
+; drawn proportionally (BtlVwfDigitStart), so they show these tiles.
+
+BTL_DIGITS_SIZE = 10 * 16               ; digits 0-9, 2bpp
+BTL_DIGITS_VRAM = $5800 + $b4 * 8       ; font codes $b4-$bd
+
+.proc BtlDigitsNow
+        php
+        phb
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        lda     #0
+        pha
+        plb
+        ldx     #BTL_DIGITS_VRAM
+        stx     $2116
+        ldx     #.loword(BtlDigitGfx)
+        stx     $4372
+        lda     #^BtlDigitGfx
+        sta     $4374
+        lda     #$01
+        sta     $4370
+        lda     #$18
+        sta     $4371
+        ldx     #BTL_DIGITS_SIZE
+        stx     $4375
+        lda     #$80
+        sta     $420b
+        plb
+        plp
+        rts
+.endproc
+
+; a = font code (a8, b = 0); out: x = its 2bpp tile (the bold digits for
+; $b4-$bd, the bold M, H, P for $01-$03), a = bank, $36 = $0010 (bg1 text
+; tiles, battle init)
+
+        .a8
+.proc BtlFontTileSrc_ext
+        cmp     #$04
+        bcs     :+
+        adc     #10-1                   ; carry clear: tiles 10-12
+        bra     @Bold
+:       cmp     #$b4
+        bcc     @Font
+        cmp     #$be
+        bcs     @Font
+        sbc     #$b4-1                  ; carry clear
+@Bold:  rep     #$21
+        .a16
+        asl4
+        adc     #.loword(BtlDigitGfx)
+        tax
+        lda     #$0010
+        sta     $36
+        sep     #$20
+        .a8
+        lda     #^BtlDigitGfx
+        rtl
+@Font:  rep     #$21
+        .a16
+        asl4
+        adc     #.loword(SmallFontGfx)
+        tax
+        lda     #$0010
+        sta     $36
+        sep     #$20
+        .a8
+        lda     #^SmallFontGfx
+        rtl
+.endproc
+.endif
+
+; ------------------------------------------------------------------------------
+
 ; [ glyph offset ]
 
 ; a = code ($80-$ff); out: a = offset in BtlVwfFont (17 bytes each)
@@ -550,7 +676,15 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         cmp     #0
         beq     @Start
         cmp     #3
+.ifdef GBA_BTL_DIGITS
+        bne     @Skip
+        jsr     BtlVwfDigitStart        ; digits before a letter: a name
+        bcs     @Skip                   ; ("1000Needls"); else a number: the
+        lda     #0                      ; bold 8x8 GBA digits, no piece
+        bra     @Start
+.else
         beq     @Start
+.endif
 @Skip:  txa
         clc
         adc     #6
@@ -581,15 +715,23 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         inc
         inc
         cmp     BV_REC,y
-        bne     @End
+        jne     @End
         lda     BV_REC+4,x
         eor     BV_REC+4,y
         and     #$00ff
-        bne     @End
+        jne     @End
         tyx
         jsr     BtlVwfClass
         ldy     BV_DIG
         bne     @InDig
+.ifdef GBA_BTL_DIGITS
+        cmp     #3                      ; a digit right after a letter: part
+        bne     :+                      ; of the name ("L.5 Doom")
+        ldy     BV_SP
+        beq     @Letter
+        jmp     @End
+:
+.endif
         cmp     #1
         bcc     @Letter
         bne     @End
@@ -1724,6 +1866,9 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 ; [ battle start: empty pool (btlgfx/menu.asm LoadMenuGfx) ]
 
 .proc BtlVwfInit_ext
+.ifdef GBA_BTL_DIGITS
+        jsr     BtlDigitsNow
+.endif
         php
         phb
         rep     #$30
@@ -1773,6 +1918,20 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 ; [ small font reloaded after a dialogue: send the whole pool again ]
 
 .proc BtlVwfReload_ext
+.ifdef GBA_BTL_DIGITS
+        php                             ; the font was just queued: the bold
+        sep     #$20                    ; digits over it once it is sent
+        rep     #$10
+        .a8
+        .i16
+        ldx     #BTL_DIGITS_SIZE
+        stx     $10
+        ldx     #.loword(BtlDigitGfx)
+        ldy     #BTL_DIGITS_VRAM
+        lda     #^BtlDigitGfx
+        jsl     WaitTfrVRAM_far
+        plp
+.endif
         php
         rep     #$20
         .a16
@@ -2083,6 +2242,13 @@ BB_OUT          = .loword(BTL_BIG_NAME)
 ; (tools/gba_menu_font.py, from the user's GBA ROM; untracked)
 BtlVwfFont:
         .incbin "assets/data/vwf/menu_font.bin"
+
+.ifdef GBA_BTL_DIGITS
+; the GBA battle digits 0-9 (bold, 8x8, SNES 2bpp), then M, H, P
+; (tools/gba_menu_font.py, from the user's GBA ROM, untracked)
+BtlDigitGfx:
+        .incbin "assets/data/vwf/btl_digits.bin"
+.endif
 
 .a8
 .i16

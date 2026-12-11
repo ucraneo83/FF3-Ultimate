@@ -15,11 +15,11 @@ Priority: **A** visible in normal play and clearly different; **B** visible but 
 
 | # | Element | Advance | Port now | Fix | Prio |
 |---|---|---|---|---|---|
-| B1 | Window wipe (command list <-> spell/item/skill lists) | Opening is instant (one frame the command list, the next the full list, GBA frames 5208->5211). Closing shows one blended frame (old list faded under the command list), then the command list. No text from one window over another | The SNES wipe: for 2-4 frames the old and new windows' text overlap ("Gravity" over LOCKE, "80 MP" in the party window, half-drawn "Dualcast"). The original SNES game does the same | Make the switch instant: hide the text layers during the wipe frames (or skip the wipe), keep the one-frame close if possible | A |
-| B2 | MP box beside the spell list: layout | "691/691" (current/max MP), then "MP" and a 3-digit cost ("MP 005") | "640/640", "40 MP", "Needed" on its own line (SNES layout) | GBA layout: current/max, then "MP" label + cost, no "Needed" | B |
-| B3 | MP box beside the spell list: font | Advance's bold compact digit font (the same digits as the party HP numbers), tight spacing | The SNES menu digits, wide and spaced out ("6 4 0 / 6 4 0"), "MP" and "Needed" in the small font | Draw the MP numbers and the cost in the GBA digit font, as the party window's HP | A |
+| B1 | Window wipe (command list <-> spell/item/skill lists) | Opening is instant (one frame the command list, the next the full list, GBA frames 5208->5211). Closing shows one blended frame (old list faded under the command list), then the command list. No text from one window over another | The SNES wipe: for 2-4 frames the old and new windows' text overlap ("Gravity" over LOCKE, "80 MP" in the party window, half-drawn "Dualcast"). The original SNES game does the same | Make the switch instant: hide the text layers during the wipe frames (or skip the wipe), keep the one-frame close if possible | A, fixed 2026-12-11: the window and its text switch in one frame (menu.asm, the two wipe steps loop); closing shows one in-between frame, as Advance's blended frame |
+| B2 | MP box beside the spell list: layout | "691/691" (current/max MP), then "MP" and a 3-digit cost ("MP 005") | "640/640", "40 MP", "Needed" on its own line (SNES layout) | GBA layout: current/max, then "MP" label + cost, no "Needed" | B, fixed 2026-12-11: "999/999", bold "MP", the cost "005" on the third row (the Japanese cost code), no "Needed" |
+| B3 | MP box beside the spell list: font | Advance's bold compact digit font (the same digits as the party HP numbers), tight spacing | The SNES menu digits, wide and spaced out ("6 4 0 / 6 4 0"), "MP" and "Needed" in the small font | Draw the MP numbers and the cost in the GBA digit font, as the party window's HP | A, fixed 2026-12-11: GBA bold digits (GBA 0x72E078, tools/gba_menu_font.py -> btl_digits.bin) in the battle font codes $b4-$bd and the bg1 MP box tiles; bold M and P too |
 
-| B4 | Party window HP digits | Large bold digits ("5129"), current HP only | Normal menu digits | Same bold digit font as B3 (one shared font, both windows) | A |
+| B4 | Party window HP digits | Large bold digits ("5129"), current HP only | Normal menu digits | Same bold digit font as B3 (one shared font, both windows) | A, fixed 2026-12-11: same bold digits; numbers on their own are no longer drawn proportionally (party HP, MP box, item counts, monster count) |
 | B5 | Party names in old saves | Mixed case ("Setzer") | Saves started on RC1 or vanilla keep "EDGAR" in capitals (names live in the save) | None in the ROM; new games use Advance names. Optional: convert all-caps default names on load | C |
 
 Checked and equal: attack-name window at the top (full width, centred), command list over
@@ -41,7 +41,7 @@ Checked and equal (no fix): esper and spell lists keep fixed slots with gaps in 
 | M3 | Relic slots spacing | Two "Relic" rows 14 GBA px apart (about 20 SNES px), names beside them | Rows 8 px apart, labels touching | Put the relic rows 2 lines apart (16 px), names on the same rows | B |
 | M4 | L / R shoulder icons (Skills, Equip, Relic, Status) | Sit on the top corners of the top windows | At the screen corners, outside the windows; R is cut by the right edge on Equip/Relic | Move the icons onto the top window's corners | B |
 | M5 | Shop: party window | All 14 characters (2 rows of 7), each showing whether they can equip the item | Only the current party (up to 5) | Show the 14-character roster as Advance (sprites fit in 2 rows) | B |
-| M6 | Shop: quantity screen description | "Cures poison." in a window between quantity and party | The window is there but empty | Print the item description there | A |
+| M6 | Shop: quantity screen description | "Cures poison." in a window between quantity and party | The window is there but empty | Print the item description there | A, already shows (checked 2026-12-11, "Mythril fighting claws." on the quantity screen) |
 | M7 | Party select: top window | Name, then class under it ("Magitek Elite") | Name with an icon beside it, no class | Name + class lines as Advance | C |
 | M8 | Party select: roster | 1 row of 7 sprites, scroll arrow | 2 rows (all 14 shown at once) | Keep (SNES has the room; same information); optional | C |
 | M9 | Teal label text (Strength, Battle Mode, LV/HP/MP...) | Light teal with a soft dark shadow | Same glyphs, but the black shadow on the lighter blue makes them look bold and blurry | Use a dark blue shadow colour for the teal labels instead of black | C |
@@ -96,6 +96,10 @@ and where it is drawn:
 | N4 | Field menus: spells, items, espers, esper bonuses (6), dances (7), commands (2), rare items (3) | Menus | Full through VwfLong (field) | - | checked earlier |
 | N5 | Map titles, character names | Field banner, menus | Not shortened lists (Advance names fit) | - | - |
 
+Found 2026-12-11: lore names with digits ("1000Needls", "L.5 Doom") stayed short in the
+battle Lore list (a digit ended the piece, so the full-name lookup never saw the whole
+name); digits next to letters are now part of the name: "1000 Needles", "Lv. 5 Death".
+
 To do: go through every screen that prints a name (shop lists, Colosseum, Rage and Sketch
 results, Lore list, item-get messages, the battle "Obtained ..." messages) and record short
 names left, with a script that reads the drawn text from the tile maps against the GBA
@@ -103,8 +107,8 @@ name list.
 
 ## Summary by priority
 
-- **A (visible in normal play):** B1 battle window wipe overlap; B3 + B4 bold battle digits
-  (MP box and party HP); M6 empty shop quantity description.
+- **A (visible in normal play):** all done 2026-12-11 (B1 instant window switch; B3 + B4
+  bold battle digits; M6 already showed the description).
 - **B:** B2 MP box layout; M1 round A/B prompts; M2 + M3 Relic screen title and spacing;
   M4 L/R icons on the windows; M5 shop shows all 14 characters; M10 title screen (your
   decision); M11 extra window before the file list; A1 + S4 new esper animations and sounds.

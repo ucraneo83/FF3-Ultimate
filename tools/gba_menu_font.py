@@ -8,6 +8,9 @@ Writes (untracked, never commit: copyrighted data):
                                   moved down one row to sit on the SNES baseline.
   assets/data/vwf/item_long.bin   full GBA names of items $100-$10E, SNES menu
                                   encoding, 24 bytes each, $00-terminated.
+  assets/data/vwf/btl_digits.bin  GBA battle digits 0-9 (bold, the party HP and
+                                  MP box numbers; 8x8 tiles at 0x72E078), SNES
+                                  2bpp, body 3, shadow 1; then M, H, P.
 
 GBA menu font ("FONT" at 0x161FF4): u16 ASCII->glyph map at +8, u32 glyph offsets
 at +0x108; a glyph record starts at FONT + offset - 4: width, bytes per row, then
@@ -30,6 +33,23 @@ ITEM_NAME_BASE = 4558          # GBA script bank: item names
 NEW_ITEMS = range(0x100, 0x10F)
 LONG_SIZE = 24
 SNES_COLOUR = {0: 0, 1: 3, 2: 1, 3: 3}
+BTL_DIGITS = 0x72E078          # GBA 4bpp tiles: 0-9, M, H, P (1 body, 2 shadow)
+BTL_DIGIT_TILES = 13
+
+
+def btl_digits(g):
+    out = bytearray()
+    for t in range(BTL_DIGIT_TILES):
+        src = g[BTL_DIGITS + t * 32:BTL_DIGITS + t * 32 + 32]
+        for y in range(8):
+            p0 = p1 = 0
+            for x in range(8):
+                b = src[y * 4 + x // 2]
+                c = SNES_COLOUR[(b >> 4) if x & 1 else (b & 15)]
+                p0 |= (c & 1) << (7 - x)
+                p1 |= (c >> 1) << (7 - x)
+            out += bytes((p0, p1))
+    return bytes(out)
 
 
 def snes_charmap():
@@ -115,6 +135,7 @@ def main():
         names += enc + bytes(LONG_SIZE - len(enc))
         print(f"  item {item:03X}: {s}")
     open(os.path.join(out, "item_long.bin"), "wb").write(names)
+    open(os.path.join(out, "btl_digits.bin"), "wb").write(btl_digits(g))
     print("menu font:", len(font) // 17, "codes; no GBA glyph for", "".join(missing) or "none")
 
 

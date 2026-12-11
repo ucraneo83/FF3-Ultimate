@@ -47,6 +47,9 @@ ASMFLAGS += -D DEBUG=$(DEBUG)
 ifneq ($(wildcard assets/gfx/portrait_gba/portrait.4bpp),)
   ASMFLAGS += -D GBA_PORTRAITS=1
 endif
+ifneq ($(wildcard assets/data/vwf/btl_digits.bin),)
+  ASMFLAGS += -D GBA_BTL_DIGITS=1
+endif
 ifneq ($(DEBUG),0)
   ROM_SUFFIX := -debug
 endif
