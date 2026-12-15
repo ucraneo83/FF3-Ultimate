@@ -92,8 +92,13 @@ END_OPS = (0xff, 0xc0)          # end of script / return
 ESPERS = {
     # scripts: id -> layer (bg1 $a0 tiles, sprite $80, bg3 $80); "picture": the
     # init routine loads the esper's picture over that layer's graphics
+    # "drop": sound commands left out (GBA script address -> its bytes). Advance
+    # mixes sounds; the SNES driver starts a new one over the last. Leviathan's
+    # bg3 script replays the entry sound ($80/$8c 00) 1.2 s into the wave ($3f,
+    # started by the bg1 script), which cut the wave short.
     "leviathan": dict(entry=433, scripts={0x28A: "bg1", 0x28B: "sprite", 0x28C: "bg3"},
-                      picture=0x28A, bg3_art=0x6FA886, bg3_pal=0x6FB886),
+                      picture=0x28A, bg3_art=0x6FA886, bg3_pal=0x6FB886,
+                      drop={0x351B: bytes([0x80, 0x8C, 0x00])}),
 }
 
 
@@ -159,9 +164,10 @@ class Script:
                 return
             a += n
 
-    def emit(self, script_ids):
+    def emit(self, script_ids, drop=None):
         starts = {gptr(i): i for i in script_ids}
         out = []
+        drop = dict(drop or {})
         for a in sorted(self.code):
             if a in starts:
                 i = starts[a]
@@ -169,6 +175,10 @@ class Script:
             if a in self.labels or a in starts:
                 out.append(f"GbaAnim_{a:04x}:")
             data, refs = self.code[a]
+            if a in drop:
+                assert data == drop.pop(a), f"drop ${a:04x}: found {data.hex()}"
+                out.append(f"        ; (Advance's ${a:04x}: " + " ".join(f"{x:02x}" for x in data) + " left out)")
+                continue
             if data[0] == 0xc5:     # Advance's $c5 has a count and clamps the index;
                 # the SNES $c5 has neither: $80/$af in ex/genju_anim_ex.asm
                 out.append(f"        .byte   $80,$af,${data[1]:02x}")
@@ -184,6 +194,7 @@ class Script:
             if pos < len(data):
                 parts.append(".byte   " + ",".join(f"${x:02x}" for x in data[pos:]))
             out += ["        " + p for p in parts]
+        assert not drop, f"drop: not found {[hex(k) for k in drop]}"
         return out
 
 
@@ -280,7 +291,7 @@ def main():
     for name, e in ESPERS.items():
         ids = sorted(e["scripts"])
         sc = build_scripts(ids)
-        inc += [f"; {name}: scripts ${ids[0]:03x}-${ids[-1]:03x}"] + sc.emit(ids) + [""]
+        inc += [f"; {name}: scripts ${ids[0]:03x}-${ids[-1]:03x}"] + sc.emit(ids, e.get("drop")) + [""]
         for i in ids:
             rec = G[G_GFX_PROP + i * 6:G_GFX_PROP + i * 6 + 6]
             if i != e.get("picture"):
