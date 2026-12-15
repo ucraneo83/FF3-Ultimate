@@ -3890,7 +3890,11 @@ MagicCmdAnim:
 @ac1e:  jsr     CheckNullTarget
         bcc     @ac31
         clr_ay
+.if LANG_EN
+        jsl     MagicAnimBase_ext       ; ff6 advance: summons 256+
+.else
         sty     $1e
+.endif
         iny2
         lda     (z76),y
         jsr     LoadAnimProp
@@ -4903,6 +4907,10 @@ AttackAnimFrames:
         .incbin "assets/data/btlgfx/attack_anim_frames.bin"
         ATTACK_ANIM_FRAMES::END := * - AttackAnimFrames
         end_fixed_block
+.ifdef GBA_SUMMONS
+AttackAnimFramesEx:                     ; ff6 advance: frames 2948+
+        .incbin "assets/data/btlgfx/summon_ex/frames.bin"
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -4911,7 +4919,14 @@ AttackAnimFrames:
 ; d4/df3c
 AttackAnimFramesPtrs:
         ptr_tbl ATTACK_ANIM_FRAMES
+.ifdef GBA_SUMMONS
+; frame 2948 starts AttackAnimFramesEx (after the padding of the fixed block;
+; frame 2947 still ends at its FF FF terminator)
+        .addr   .loword(AttackAnimFramesEx)
+        .include "assets/data/btlgfx/summon_ex/frames_ptrs.inc"
+.else
         end_ptr ATTACK_ANIM_FRAMES
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -4920,6 +4935,15 @@ AttackAnimFramesPtrs:
 ; d0/0000
 AttackAnimScript:
         .include "attack_anim_script.asm"
+
+.ifdef GBA_SUMMONS
+; ff6 advance: the summon animations of the new espers (scripts $28a+, from
+; the user's GBA ROM by tools/gba_summon_anim.py; ex/genju_anim_ex.asm)
+.pushseg
+.segment "attack_anim_script_ex"
+        .include "assets/data/btlgfx/summon_ex/scripts.inc"
+.popseg
+.endif
 
 ; ------------------------------------------------------------------------------
 

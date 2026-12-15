@@ -6,14 +6,14 @@
 .segment "monster_pal"
 
 MonsterPalEx:
-        .incbin "assets/gfx/monster_gfx_ex/advance.pal"      ; 31 palettes
+        .incbin "assets/gfx/monster_gfx_ex/advance.pal"      ; 32 palettes
 
 ; ------------------------------------------------------------------------------
 
 .segment "monster_stencil"
 
 MonsterStencilLargeEx:
-        .incbin "assets/gfx/monster_gfx_ex/advance_large.stn"      ; 4 large stencils
+        .incbin "assets/gfx/monster_gfx_ex/advance_large.stn"      ; 8 large stencils
 
 ; ------------------------------------------------------------------------------
 
@@ -30,6 +30,14 @@ MonsterGfxEx_gigantuar:
         .incbin "assets/gfx/monster_gfx_ex/gigantuar.4bpp"      ; 132 tiles
 MonsterGfxEx_leviathan:
         .incbin "assets/gfx/monster_gfx_ex/leviathan.4bpp"      ; 132 tiles
+MonsterGfxEx_leviathan_pic:
+        .incbin "assets/gfx/monster_gfx_ex/leviathan_pic.4bpp"      ; 89 tiles
+MonsterGfxEx_diabolos_pic:
+        .incbin "assets/gfx/monster_gfx_ex/diabolos_pic.4bpp"      ; 138 tiles
+MonsterGfxEx_cactuar_pic:
+        .incbin "assets/gfx/monster_gfx_ex/cactuar_pic.4bpp"      ; 78 tiles
+MonsterGfxEx_gilgamesh_pic:
+        .incbin "assets/gfx/monster_gfx_ex/gilgamesh_pic.4bpp"      ; 81 tiles
 MonsterGfxExEnd:
 
 .assert MonsterGfxExEnd - MonsterGfxEx <= $8000, error, "MonsterGfxEx too large"
@@ -87,5 +95,9 @@ MonsterGfxExEnd:
         monster_gfx_prop_ex $2cc3, 8, ((MonsterPalEx - MonsterPal) >> 4) + 56, $46    ; $1a4 GLUTTURN_2: sprite of monster $055, new palette
         monster_gfx_prop_ex $2cc3, 8, ((MonsterPalEx - MonsterPal) >> 4) + 58, $46    ; $1a5 GLUTTURN_3: sprite of monster $055, new palette
         monster_gfx_prop_ex $2cc3, 8, ((MonsterPalEx - MonsterPal) >> 4) + 60, $46    ; $1a6 GLUTTURN_4: sprite of monster $055, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_leviathan_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 52, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 4    ; $1c7 LEVIATHAN_PIC: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_diabolos_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 62, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 5    ; $1c8 DIABOLOS_PIC: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_cactuar_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 50, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 6    ; $1c9 CACTUAR_PIC: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_gilgamesh_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 48, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 7    ; $1ca GILGAMESH_PIC: new sprite, new palette
 
 .delmac monster_gfx_prop_ex

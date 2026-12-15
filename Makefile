@@ -50,6 +50,10 @@ endif
 ifneq ($(wildcard assets/data/vwf/btl_digits.bin),)
   ASMFLAGS += -D GBA_BTL_DIGITS=1
 endif
+# FF6 Advance summon animations (tools/gba_summon_anim.py, from the user's GBA ROM)
+ifneq ($(wildcard assets/data/btlgfx/summon_ex/scripts.inc),)
+  ASMFLAGS += -D GBA_SUMMONS=1
+endif
 ifneq ($(DEBUG),0)
   ROM_SUFFIX := -debug
 endif

@@ -67,6 +67,10 @@ GenjuExAnim:
 ; dispatch or cleave move the caster's sprite around and can hang the game)
 GenjuExAnimEnd:
 
+; Advance's own summon animations (animation 256 + n; 0: the borrowed one)
+GenjuExOwnAnim:
+        .byte   150, 0, 0, 0, 0, 0, 0    ; leviathan (406)
+
 .assert (GenjuExPropEnd - GenjuExProp) = (GenjuExAnimEnd - GenjuExAnim) * 14, error, "GenjuExProp / GenjuExAnim mismatch"
 
 ; ------------------------------------------------------------------------------
@@ -184,6 +188,9 @@ GenjuExAnimEnd:
         lda     GENJU_EX_ZB5
         cmp     #BATTLE_CMD::SUMMON
         bne     done
+        lda     f:GENJU_EX_GFX_ATTACK+1 ; every summon: no mark (the 4th byte is
+        and     #$7f                    ; whatever the last action left there)
+        sta     f:GENJU_EX_GFX_ATTACK+1
         lda     GENJU_EX_ZB6
         sec
         sbc     #ATTACK::FIRST_NINJA
@@ -198,6 +205,14 @@ GenjuExAnimEnd:
         .a8
         lda     f:GenjuExAnim,x
         sta     f:GENJU_EX_GFX_ATTACK
+.ifdef GBA_SUMMONS
+        lda     f:GenjuExOwnAnim,x      ; Advance's own animation (256+)?
+        beq     done
+        sta     f:GENJU_EX_GFX_ATTACK
+        lda     f:GENJU_EX_GFX_ATTACK+1 ; mark: MagicAnimBase_ext
+        ora     #$80
+        sta     f:GENJU_EX_GFX_ATTACK+1
+.endif
 done:   plx
         plp
         rtl

@@ -2744,14 +2744,46 @@ bg_main_magic_anim3:
         array_label ANIM_CMD, $00
 magic_code00:
 @c878:  lda     [zAnimScriptPtr]       ; next byte
+.if LANG_EN
+        cmp     #$8d                    ; ff6 advance: Advance's new sub-commands
+        bcs     AnimCmd00Ex
+.endif
         longa
         asl
         tax
         shorta0
         ldy     #1
         jsr     (near AnimCmd_00_Tbl,x)
+AnimCmd00Ret:
         ldx     near wAnimThreadPtr
         rts
+.if LANG_EN
+AnimCmd00Ex:
+        jml     AnimCmd00Ex_ext         ; ex/genju_anim_ex.asm
+
+; far calls for it
+LoadAnimGfxProp_far:
+        jsr     LoadAnimGfxProp
+        rtl
+LoadSpriteAnimGfx_far:
+        jsr     LoadSpriteAnimGfx
+        rtl
+LoadBG1AnimGfx_far:
+        jsr     LoadBG1AnimGfx
+        rtl
+LoadBG3AnimGfx_far:
+        jsr     LoadBG3AnimGfx
+        rtl
+LoadBG3AnimFrames_far:
+        jsr     LoadBG3AnimFrames
+        rtl
+_c19e80_far:
+        jsr     _c19e80
+        rtl
+LoadSpriteAnimPal_far:
+        jsr     LoadSpriteAnimPal
+        rtl
+.endif
 
 ; ------------------------------------------------------------------------------
 

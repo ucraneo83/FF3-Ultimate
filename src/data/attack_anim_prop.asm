@@ -4568,6 +4568,16 @@ AttackAnimProp:
         delay 0
         end_attack_anim_prop
 
+.ifdef GBA_SUMMONS
+; 406: ff6 advance Leviathan (Advance's entry 433; summons 256+, attack byte 150)
+        .word   $028b, $028a, $028c     ; sprite, bg1, bg3 scripts (summon_ex)
+        .byte   $78, $0a, $77           ; palettes
+        .byte   $27                     ; sound
+        .byte   $7f                     ; init type (ex/genju_anim_ex.asm)
+        .word   $ffff
+        .byte   $10
+.endif
+
 ; ------------------------------------------------------------------------------
 
 .include "attack_anim_prop.mac"

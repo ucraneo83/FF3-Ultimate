@@ -6696,6 +6696,11 @@ AttackGfxProp:
         end_attack_gfx_prop
 .endif
 
+.ifdef GBA_SUMMONS
+; ff6 advance: scripts $28a+ (summon_ex)
+        .incbin "assets/data/btlgfx/summon_ex/gfx_prop.bin"
+.endif
+
 ; ------------------------------------------------------------------------------
 
 .include "attack_gfx_prop.mac"

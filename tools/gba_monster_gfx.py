@@ -6,7 +6,11 @@ GBA layout (FF6 Advance USA):
             u16 palette field (bit 0 = 16x16 stencil, bit 1 = 8 colours,
             bits 4-15 = palette byte offset), u16 stencil offset from 0x6EAA90
   Entries 0-383 = SNES monsters, 384-415 = espers/special (as on SNES),
-  416-419 = new espers, 420+ = new monsters ($180 + k -> entry 420 + k).
+  415-418 = pictures of the new espers (Leviathan, Diabolos, Cactuar,
+  Gilgamesh: the index their summon init routines load), 420+ = new monsters
+  ($180 + k -> entry 420 + k).
+  Port: new monsters at entries 416+ (as $180 + k), then the four esper
+  pictures at 455-458 (summon animations, ex/genju_anim_ex.asm).
   Tiles are 4bpp linear; large stencils are 16 little-endian halfwords
   (bytes swapped vs SNES); palettes are brightened per channel.
 
@@ -33,6 +37,9 @@ GBA_NEW = 420
 ASSET_DIR = "assets/gfx/monster_gfx_ex"
 INC = "src/gfx/monster_gfx_advance.inc"
 EX_BASE = 0x7000          # gfx ids >= this are tile indices into MonsterGfxEx
+ESPER_PICS = [("LEVIATHAN_PIC", 415), ("DIABOLOS_PIC", 416), ("CACTUAR_PIC", 417),
+              ("GILGAMESH_PIC", 418)]
+ESPER_PIC_FIRST = 0x1A0 + 39    # port monster gfx entries 455-458 (after the new monsters)
 
 # ---------------------------------------------------------------- names
 names = {}
@@ -116,9 +123,12 @@ def gba_to_snes_tile(t):
 os.makedirs(ASSET_DIR, exist_ok=True)
 new_pals, new_large, new_small, new_gfx = [], [], [], {}     # new_gfx: gba gfx offset -> (label, file, tiles)
 rows, report = [], []
-for k in range(N_NEW):
-    mon, name = FIRST + k, names[FIRST + k]
-    gg, gp, gs = gba_entry(GBA_NEW + k)
+# the new monsters, then the pictures of the four new espers (GBA entries
+# 415-418, loaded by their summon animations: port entries ESPER_PIC_FIRST+)
+JOBS = [(FIRST + k, names[FIRST + k], GBA_NEW + k) for k in range(N_NEW)] + \
+       [(ESPER_PIC_FIRST + j, n, gi) for j, (n, gi) in enumerate(ESPER_PICS)]
+for mon, name, gidx in JOBS:
+    gg, gp, gs = gba_entry(gidx)
     big = gp & 1
     stn = gba_stencil(gp, gs)
     ntiles = sum(bin(b).count("1") for b in stn)

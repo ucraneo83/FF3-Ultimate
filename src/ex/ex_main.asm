@@ -50,4 +50,5 @@
         .include "achieve_ex.asm"
         .include "title_menu_ex.asm"
         .include "btl_vwf_ex.asm"
+        .include "genju_anim_ex.asm"
         .include "dlg_item_ex.asm"

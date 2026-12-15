@@ -32,6 +32,11 @@ CODE_EXT_INC = 1
 .global MapBackdrop_ext, MapBackdropColor_ext
 .global BtlVwfLetter_ext, BtlVwfFlush_ext, BtlVwfNmi_ext, BtlVwfInit_ext, BtlVwfReload_ext
 .global BtlFontTileSrc_ext, WaitTfrVRAM_far, DlgItemName_ext
+.global AnimCmd00Ex_ext, AnimCmd00Ret, MagicAnimBase_ext, AnimTypeLeviathan_ext
+.global LoadAnimGfxProp_far, LoadSpriteAnimGfx_far, LoadBG1AnimGfx_far, LoadBG3AnimGfx_far
+.global LoadBG3AnimFrames_far, _c19e80_far, LoadSpriteAnimPal_far
+.global CopyThread_far, SetNumThreads_far, LoadSummonPalBG1_far, LoadSummonGfxBG1_far
+.global SetColorMathHDMA_far
 .global BtlVwfListLetter_ext
 .global BtlVwfLend_ext, BtlVwfUnlend_ext
 .global BtlMonCount_ext

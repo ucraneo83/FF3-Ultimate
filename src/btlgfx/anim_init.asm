@@ -2333,6 +2333,24 @@ SetNumThreads:
 
 ; ------------------------------------------------------------------------------
 
+; [ battle animation init $7f: Leviathan (ff6 advance, ex/genju_anim_ex.asm) ]
+
+        array_label ANIM_TYPE, $7f
+        jsl     AnimTypeLeviathan_ext
+        rts
+
+CopyThread_far:
+        jsr     CopyThread
+        rtl
+SetNumThreads_far:
+        jsr     SetNumThreads
+        rtl
+LoadSummonPalBG1_far:
+        jsr     LoadSummonPalBG1
+        rtl
+
+; ------------------------------------------------------------------------------
+
 ; [ battle animation init $1b: ice, fire 2, bolt 2, ice 3, etc. ]
 
 ; safe, rflect, shell, fire skean, wind slash, sand storm, flash, aqua rake, revenge, l? pearl

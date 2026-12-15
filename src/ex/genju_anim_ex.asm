@@ -1,0 +1,303 @@
+; +----------------------------------------------------------------------------+
+; |                                                                            |
+; |                         FINAL FANTASY VI ADVANCE                           |
+; |                                                                            |
+; +----------------------------------------------------------------------------+
+; | file: ex/genju_anim_ex.asm                                                 |
+; |                                                                            |
+; | description: summon animations of the Advance espers                       |
+; +----------------------------------------------------------------------------+
+
+; FF6 Advance's battle animation engine is the SNES one (recompiled 65816),
+; with new script commands for its new espers. Their scripts, frames and
+; tiles are copied from the user's GBA ROM at build time
+; (tools/gba_summon_anim.py -> assets/data/btlgfx/summon_ex, GBA_SUMMONS); this
+; is the code Advance added, rewritten in 65816 from its handlers (RAM there is
+; the SNES layout moved down by $2c-$2f; notes: build/p8/esper_anim_notes.md):
+;   $80/$8d  layer priorities (b1: 2 bits each for bg1, bg2, bg3, bg4); with
+;            bg3 behind bg1, Advance blends bg3 over bg2 and the sprites but
+;            under bg1 (Leviathan over the sea). Mode 1 can't put bg3 between
+;            bg1 and bg2, so the colour math of the last $d4 (bg3 on the main
+;            screen + subscreen layers) is turned around: bg3 alone on the
+;            subscreen, added to those layers, bg1 untouched
+;   $80/$8e  thread vector value = Rand AND b1
+;   $80/$90  reload a layer's graphics from the playing animation (b1: 1 bg1,
+;            3 bg3, else the sprite layer)
+;   $80/$92  battlefield tilemap size: b1 bit 6: bg3, bit 7: bg1 (Advance writes
+;            its own map address | b1; the port keeps its address, b1 bits 0-1)
+;   $80/$af  the port's own: Advance's $c5 (b1: last index, then b1 + 1
+;            addresses; jump by the hit counter, held at the last entry). The
+;            SNES $c5 has no count and runs off the table with many threads
+;   init type $7f  Leviathan: its picture on bg1, the wave tiles on bg3
+; The summon command reaches animations 256+ through a mark in the graphics
+; command (GenjuExAnim_ext sets or clears bit 7 of its 4th byte for every
+; summon): MagicAnimBase_ext. Other commands that play magic animations
+; (Dance, Rage, Lore, Slot, Magitek) use that byte themselves.
+
+.segment "ex_code"
+
+.a8
+.i16
+
+GA_SCRIPT_PTR   = $5b                   ; battle dp: [zAnimScriptPtr]
+GA_RAND_INDEX   = $72
+GA_CMD_PTR      = $76                   ; graphics command ((z76),y)
+GA_THREAD_PTR   = $7af6                 ; bank $7e (db): wAnimThreadPtr
+GA_VEC          = $74d8                 ; wAnimThread::w7e74d8 (+ thread ptr)
+GA_PROP_SPRITE  = $6273                 ; animation properties being played
+GA_PROP_BG1     = $6275
+GA_PROP_BG3     = $6277
+GA_PROP_SPR_PAL = $6279
+GA_GFX_INDEX    = $7aea                 ; w7e7aea (LoadAnimGfxProp)
+GA_GFX_SIZE     = $7aee                 ; w7e7aee
+GA_SPRITE_SIZE  = $7b35
+GA_BG1_SIZE     = $7b31
+GA_BG3_SIZE     = $7b33
+GA_BG1_MAP      = $8971                 ; battlefield bg1 tilemap ($2107)
+GA_BG3_MAP      = $897b                 ; battlefield bg3 tilemap ($2109)
+GA_HIT_INDEX    = $60ae                 ; w7e60ae: swdtech hit index ($c5)
+GA_MAINSCREEN   = $898d                 ; battlefield main screen ($212c)
+GA_SUBSCREEN    = $898e                 ; battlefield subscreen ($212d)
+GA_MATH_HDMA    = $8993                 ; colour math hdma data ($212f-$2132)
+GA_PAL          = $7e7e00               ; palettes, and their copy
+GA_PAL_COPY     = $7e7c00
+
+GA_LEVIATHAN_PIC = $01c7                ; monster graphics 455 (gba_monster_gfx.py)
+
+.import RNGTbl
+
+; ------------------------------------------------------------------------------
+
+; [ battle animation command $80/$8d+ (AnimCmd00Ex in btlgfx/anim_cmd.asm) ]
+
+; a = sub-command; back to AnimCmd00Ret (ldx wAnimThreadPtr, rts)
+
+.proc AnimCmd00Ex_ext
+.ifdef GBA_SUMMONS
+        cmp     #$8d
+        jeq     Prio
+        cmp     #$8e
+        beq     Vec
+        cmp     #$90
+        beq     Reload
+        cmp     #$92
+        jeq     Tilemap
+        cmp     #$af
+        jeq     JumpN
+.endif
+        jml     AnimCmd00Ret            ; not used by the ported scripts
+
+.ifdef GBA_SUMMONS
+; $80/$8e: vector value = random AND b1
+Vec:    ldx     GA_THREAD_PTR
+        phx
+        lda     GA_RAND_INDEX
+        tax
+        inc     GA_RAND_INDEX
+        lda     f:RNGTbl,x
+        plx
+        ldy     #1
+        and     [GA_SCRIPT_PTR],y
+        sta     GA_VEC,x
+        stz     GA_VEC+1,x
+        jmp     Next
+
+; $80/$90: reload a layer's graphics
+Reload: ldy     #1
+        lda     [GA_SCRIPT_PTR],y
+        cmp     #1
+        beq     @BG1
+        cmp     #3
+        beq     @BG3
+        ldx     GA_PROP_SPRITE
+        cpx     #$ffff
+        jeq     Next
+        jsl     LoadAnimGfxProp_far
+        ldx     GA_GFX_SIZE
+        stx     GA_SPRITE_SIZE
+        ldx     GA_GFX_INDEX
+        jsl     LoadSpriteAnimGfx_far
+        lda     #0
+        xba
+        lda     GA_PROP_SPR_PAL
+        jsl     LoadSpriteAnimPal_far
+        jmp     Next
+@BG1:   ldx     GA_PROP_BG1
+        cpx     #$ffff
+        jeq     Next
+        jsl     LoadAnimGfxProp_far
+        ldx     GA_GFX_SIZE
+        stx     GA_BG1_SIZE
+        ldx     GA_GFX_INDEX
+        jsl     LoadBG1AnimGfx_far
+        jmp     Next
+@BG3:   ldx     GA_PROP_BG3
+        cpx     #$ffff
+        jeq     Next
+        jsl     LoadAnimGfxProp_far
+        ldx     GA_GFX_SIZE
+        stx     GA_BG3_SIZE
+        ldx     GA_GFX_INDEX
+        jsl     LoadBG3AnimGfx_far
+        jsl     LoadBG3AnimFrames_far
+        jsl     _c19e80_far
+        jmp     Next
+
+; $80/$92: battlefield tilemap size
+Tilemap:
+        ldy     #1
+        lda     [GA_SCRIPT_PTR],y
+        bit     #$40
+        beq     :+
+        and     #$03
+        sta     $10
+        lda     GA_BG3_MAP
+        and     #$fc
+        ora     $10
+        sta     GA_BG3_MAP
+        jmp     Next
+:       bit     #$80
+        jeq     Next
+        and     #$03
+        sta     $10
+        lda     GA_BG1_MAP
+        and     #$fc
+        ora     $10
+        sta     GA_BG1_MAP
+
+; $80/$af: jump by the hit counter (Advance's $c5)
+JumpN:  ldy     #1
+        lda     [GA_SCRIPT_PTR],y       ; last index
+        cmp     GA_HIT_INDEX
+        bcc     :+                      ; counter past the table: last entry
+        lda     GA_HIT_INDEX
+:       inc     GA_HIT_INDEX
+        rep     #$20
+        .a16
+        and     #$00ff
+        asl
+        inc2                            ; table at +2
+        tay
+        lda     [GA_SCRIPT_PTR],y
+        dec                             ; the script loop steps over one byte
+        sta     GA_SCRIPT_PTR
+        lda     #0                      ; the engine keeps the high byte of A clear
+        sep     #$20
+        .a8
+        jml     AnimCmd00Ret
+
+; $80/$8d: layer priorities
+Prio:   ldy     #1
+        lda     [GA_SCRIPT_PTR],y
+        lsr2
+        and     #$03
+        sta     $12                     ; bg3 priority
+        lda     [GA_SCRIPT_PTR],y
+        lsr6                            ; bg1 priority
+        cmp     $12
+        jcc     Next                    ; bg1 in front: nothing to do
+        lda     GA_MATH_HDMA+2          ; colour math layers ($2131)
+        bit     #$04
+        jeq     Next                    ; bg3 not blended
+        and     #$c0                    ; keep add/sub and half
+        sta     $11
+        lda     GA_SUBSCREEN
+        and     #$1f
+        ora     $11
+        sta     $11                     ; math on the old subscreen layers
+        lda     GA_MATH_HDMA+1
+        sta     $10                     ; $2130 as it was
+        lda     GA_MAINSCREEN           ; bg3 off the main screen
+        and     #<~$04
+        sta     GA_MAINSCREEN
+        lda     #$04                    ; bg3 alone on the subscreen
+        jsl     SetColorMathHDMA_far
+        jmp     Next
+
+; skip the argument
+Next:   ldy     GA_SCRIPT_PTR
+        iny
+        sty     GA_SCRIPT_PTR
+        jml     AnimCmd00Ret
+.endif
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ summon animation: base of the animation properties (MagicCmdAnim) ]
+
+; y = 0; sets $1e (0, or 256 animations on when the command is marked)
+
+.proc MagicAnimBase_ext
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        ldy     #1                      ; only the summon command carries the
+        lda     (GA_CMD_PTR),y          ; mark: Dance and Rage come through here
+        cmp     #BATTLE_CMD::SUMMON     ; with their own 4th byte (Dance: $ff)
+        bne     @Base
+        ldy     #3
+        lda     (GA_CMD_PTR),y
+        bpl     @Base
+        and     #$7f
+        sta     (GA_CMD_PTR),y
+        ldy     #256 * 14
+        bra     :+
+@Base:  ldy     #0
+:       sty     $1e
+        ldy     #0
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ battle animation init type $7f: Leviathan (Advance's type $85) ]
+
+.proc AnimTypeLeviathan_ext
+.ifdef GBA_SUMMONS
+        lda     #3
+        sta     $26
+        lda     #7
+        jsl     CopyThread_far
+        lda     #8
+        jsl     SetNumThreads_far
+        ldx     #GA_LEVIATHAN_PIC       ; the picture (bg1) and its palette
+        jsl     LoadSummonGfxBG1_far
+        jsl     LoadSummonPalBG1_far
+        ldx     #$0800                  ; the wave: bg3 animation tiles (vram
+        stx     $10                     ; $5000, 128 2bpp tiles)
+        ldx     #.loword(LeviathanBG3Gfx)
+        ldy     #$5000
+        lda     #^LeviathanBG3Gfx
+        jsl     WaitTfrVRAM_far
+        ldx     #32                     ; the last 16 bg3 tilemap entries ($57f0)
+        stx     $10                     ; are not in the bg3 transfer and stay
+        ldx     #.loword(BG3MapBlank)   ; $0000: tile 0 is now the wave crest
+        ldy     #$57f0
+        lda     #^BG3MapBlank
+        jsl     WaitTfrVRAM_far
+        ldx     #0                      ; their colours: palette 1 (bg3 palette 4)
+:       lda     f:LeviathanBG3Pal,x
+        sta     f:GA_PAL+$20,x
+        sta     f:GA_PAL_COPY+$20,x
+        inx
+        cpx     #32
+        bne     :-
+.endif
+        rtl
+.endproc
+
+.ifdef GBA_SUMMONS
+.segment "summon_ex_gfx"
+BG3MapBlank:
+        .repeat 16
+        .word   $01ee
+        .endrep
+LeviathanBG3Gfx:
+        .incbin "assets/data/btlgfx/summon_ex/bg3_leviathan.2bpp"
+LeviathanBG3Pal:
+        .incbin "assets/data/btlgfx/summon_ex/bg3_leviathan.pal"
+.endif
