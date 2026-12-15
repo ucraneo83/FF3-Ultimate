@@ -15,13 +15,6 @@
 ; d2/0000
 AttackTiles3bpp:
         .incbin "assets/gfx/attack_3bpp.scr"
-.ifdef GBA_SUMMONS
-        .incbin "assets/data/btlgfx/summon_ex/tileset.bin"   ; ff6 advance: sets 384+
-.pushseg
-.segment "attack_gfx_3bpp_ex"
-        .incbin "assets/data/btlgfx/summon_ex/tiles_3bpp.bin"  ; tiles $1500+ (d4/f800)
-.popseg
-.endif
 
 ; ------------------------------------------------------------------------------
 

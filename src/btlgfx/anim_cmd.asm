@@ -2761,27 +2761,8 @@ AnimCmd00Ret:
 AnimCmd00Ex:
         jml     AnimCmd00Ex_ext         ; ex/genju_anim_ex.asm
 
-; far calls for it
-LoadAnimGfxProp_far:
-        jsr     LoadAnimGfxProp
-        rtl
-LoadSpriteAnimGfx_far:
-        jsr     LoadSpriteAnimGfx
-        rtl
-LoadBG1AnimGfx_far:
-        jsr     LoadBG1AnimGfx
-        rtl
-LoadBG3AnimGfx_far:
-        jsr     LoadBG3AnimGfx
-        rtl
-LoadBG3AnimFrames_far:
-        jsr     LoadBG3AnimFrames
-        rtl
-_c19e80_far:
-        jsr     _c19e80
-        rtl
-LoadSpriteAnimPal_far:
-        jsr     LoadSpriteAnimPal
+; return point for far calls into this bank (c1call in common/code_ext.inc)
+BtlGfxRtlC1:
         rtl
 .endif
 

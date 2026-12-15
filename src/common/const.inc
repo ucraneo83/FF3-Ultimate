@@ -2725,7 +2725,7 @@ CHAR_PROP_FIXED_EQUIP                   = %00010000
 .endenum
 
 .enum ANIM_TYPE
-        COUNT = 128                     ; ff6 advance: $7f Leviathan
+        COUNT = 128                     ; ff6 advance: $7f the Advance espers
 .endenum
 
 .enum BATTLE_CMD_ANIM

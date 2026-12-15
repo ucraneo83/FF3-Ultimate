@@ -4920,9 +4920,8 @@ AttackAnimFramesEx:                     ; ff6 advance: frames 2948+
 AttackAnimFramesPtrs:
         ptr_tbl ATTACK_ANIM_FRAMES
 .ifdef GBA_SUMMONS
-; frame 2948 starts AttackAnimFramesEx (after the padding of the fixed block;
-; frame 2947 still ends at its FF FF terminator)
-        .addr   .loword(AttackAnimFramesEx)
+; frames 2948+ in AttackAnimFramesEx, after the padding of the fixed block
+; (frame 2947 still ends at its FF FF terminator)
         .include "assets/data/btlgfx/summon_ex/frames_ptrs.inc"
 .else
         end_ptr ATTACK_ANIM_FRAMES

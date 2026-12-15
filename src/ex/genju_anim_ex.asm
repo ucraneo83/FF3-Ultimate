@@ -28,7 +28,8 @@
 ;   $80/$af  the port's own: Advance's $c5 (b1: last index, then b1 + 1
 ;            addresses; jump by the hit counter, held at the last entry). The
 ;            SNES $c5 has no count and runs off the table with many threads
-;   init type $7f  Leviathan: its picture on bg1, the wave tiles on bg3
+;   init type $7f  the Advance espers, by bg1 script (Leviathan: its picture on
+;                  bg1, the wave tiles on bg3)
 ; The summon command reaches animations 256+ through a mark in the graphics
 ; command (GenjuExAnim_ext sets or clears bit 7 of its 4th byte for every
 ; summon): MagicAnimBase_ext. Other commands that play magic animations
@@ -106,41 +107,41 @@ Vec:    ldx     GA_THREAD_PTR
 Reload: ldy     #1
         lda     [GA_SCRIPT_PTR],y
         cmp     #1
-        beq     @BG1
+        beq     ReloadBG1
         cmp     #3
-        beq     @BG3
+        beq     ReloadBG3
         ldx     GA_PROP_SPRITE
         cpx     #$ffff
         jeq     Next
-        jsl     LoadAnimGfxProp_far
+        c1call  LoadAnimGfxProp
         ldx     GA_GFX_SIZE
         stx     GA_SPRITE_SIZE
         ldx     GA_GFX_INDEX
-        jsl     LoadSpriteAnimGfx_far
+        c1call  LoadSpriteAnimGfx
         lda     #0
         xba
         lda     GA_PROP_SPR_PAL
-        jsl     LoadSpriteAnimPal_far
+        c1call  LoadSpriteAnimPal
         jmp     Next
-@BG1:   ldx     GA_PROP_BG1
+ReloadBG1:   ldx     GA_PROP_BG1
         cpx     #$ffff
         jeq     Next
-        jsl     LoadAnimGfxProp_far
+        c1call  LoadAnimGfxProp
         ldx     GA_GFX_SIZE
         stx     GA_BG1_SIZE
         ldx     GA_GFX_INDEX
-        jsl     LoadBG1AnimGfx_far
+        c1call  LoadBG1AnimGfx
         jmp     Next
-@BG3:   ldx     GA_PROP_BG3
+ReloadBG3:   ldx     GA_PROP_BG3
         cpx     #$ffff
         jeq     Next
-        jsl     LoadAnimGfxProp_far
+        c1call  LoadAnimGfxProp
         ldx     GA_GFX_SIZE
         stx     GA_BG3_SIZE
         ldx     GA_GFX_INDEX
-        jsl     LoadBG3AnimGfx_far
-        jsl     LoadBG3AnimFrames_far
-        jsl     _c19e80_far
+        c1call  LoadBG3AnimGfx
+        c1call  LoadBG3AnimFrames
+        c1call  _c19e80
         jmp     Next
 
 ; $80/$92: battlefield tilemap size
@@ -254,19 +255,33 @@ Next:   ldy     GA_SCRIPT_PTR
 
 ; ------------------------------------------------------------------------------
 
-; [ battle animation init type $7f: Leviathan (Advance's type $85) ]
+; [ battle animation init type $7f: the Advance espers ]
 
-.proc AnimTypeLeviathan_ext
+; Advance gives each esper an init type of its own ($80-$85); the port's
+; table ends at $7f, so $7f picks the esper by the bg1 script being played
+
+.proc AnimTypeEx_ext
+.ifdef GBA_SUMMONS
+        ldx     GA_PROP_BG1
+        cpx     #$028a
+        beq     AnimTypeLeviathan
+.endif
+        rtl
+.endproc
+
+; [ Leviathan (Advance's init type $85) ]
+
+.proc AnimTypeLeviathan
 .ifdef GBA_SUMMONS
         lda     #3
         sta     $26
         lda     #7
-        jsl     CopyThread_far
+        c2call  CopyThread
         lda     #8
-        jsl     SetNumThreads_far
+        c2call  SetNumThreads
         ldx     #GA_LEVIATHAN_PIC       ; the picture (bg1) and its palette
         jsl     LoadSummonGfxBG1_far
-        jsl     LoadSummonPalBG1_far
+        c2call  LoadSummonPalBG1
         ldx     #$0800                  ; the wave: bg3 animation tiles (vram
         stx     $10                     ; $5000, 128 2bpp tiles)
         ldx     #.loword(LeviathanBG3Gfx)

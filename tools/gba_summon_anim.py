@@ -9,19 +9,17 @@ the SNES build:
                   relocated (address operands become labels); the scripts get
                   the ids Advance gives them ($28A+, unused on the SNES)
   gfx_prop.bin    frame records (6 bytes) of those script ids, appended to
-                  AttackGfxProp; tilesets Advance rebuilt are replaced by the
-                  port's own copies (tileset.bin)
-  frames.bin      Advance's new frame layouts (2948+), appended to
-                  AttackAnimFrames; frames_ptrs.inc their pointers
-  tileset.bin     3bpp tilesets for layers whose Advance tileset differs from
-                  the SNES one (SNES tile numbers, new tiles from $1500)
-  tiles_3bpp.bin  tiles Advance added (SNES 3bpp), tile numbers $1500+
+                  AttackGfxProp; their tilesets must equal vanilla (checked:
+                  Advance's are vanilla once its tile numbering is applied)
+  frames.bin      Advance's new frame layouts (2948 up to the last one used),
+                  AttackAnimFramesEx; frames_ptrs.inc their pointers + the end
   bg3_<n>.2bpp    bg3 animation tiles loaded by the esper's init routine: Advance
                   loads 128 GBA 4bpp tiles over its bg3 animation tiles; the
                   SNES bg3 is 2bpp, so colours above 3 are mapped to the
                   nearest of colours 1-3 (the wave crest; the sea is exact)
   bg3_<n>.pal     its 16 colours (palette 1: bg3 palette 4 = colours 0-3)
 
+The GBA tables are checked against the vanilla data first (check_tables).
 Not in git (data from the GBA ROM). docs: build/p8/esper_anim_notes.md.
 
 Usage: python3 -I tools/gba_summon_anim.py <vanilla snes.sfc> <ff6 advance.gba>
@@ -38,19 +36,23 @@ OUT = "assets/data/btlgfx/summon_ex"
 G_SCRIPT_BASE = 0x620000        # scripts: 16-bit addresses inside this block
 G_SCRIPT_PTRS = 0x6207B2          # (verified: 396 of 648 vanilla scripts identical)
 G_GFX_PROP = 0x63E81B
-G_FRAMES_EX = 0x670000          # new frame layouts 2948+: pointers at 0x67EED2
+G_FRAMES_EX = 0x670000          # new frame layouts 2948+ (header at 0x67E000)
+G_FRAMES_EX_DATA = 0x67E008
 G_FRAMES_EX_PTRS = 0x67EED2
 G_TILESETS_3BPP = 0x750000
+G_TILESETS_2BPP = 0x64C244
 G_TILES = 0x650858              # 4bpp linear copies of the 3bpp attack tiles (GBA numbering)
 
 # SNES (vanilla) offsets
+V_SCRIPTS = 0x100000            # d0/0000
+V_SCRIPT_PTRS = 0x11EAD8        # d1/ead8
+V_GFX_PROP = 0x14D000           # d4/d000
 V_TILESETS_3BPP = 0x120000
+V_TILESETS_2BPP = 0x12C000
 V_TILES_3BPP = 0x130000
 V_TILES_3BPP_COUNT = 0x1CA00 // 24
 
 FIRST_FRAME_EX = 2948
-NEW_TILE_FIRST = 0x1500         # D3/0000 + $1500 * 24 = D4/F800 (attack_gfx_3bpp_ex)
-NEW_TILESET_FIRST = 384         # after the SNES tilesets (D2/6000)
 
 # script command lengths ($80 sub-commands by second byte); others by table
 LEN_MAIN = {
@@ -209,19 +211,6 @@ def snes_tile_px(k):
                  | (((t[16 + y] >> (7 - x)) & 1) << 2) for y in range(8) for x in range(8))
 
 
-def px_to_snes3(px):
-    out = bytearray(24)
-    for y in range(8):
-        for x in range(8):
-            c = px[y * 8 + x]
-            assert c < 8, "a new tile with more than 8 colours"
-            b = 7 - x
-            out[y * 2] |= (c & 1) << b
-            out[y * 2 + 1] |= ((c >> 1) & 1) << b
-            out[16 + y] |= ((c >> 2) & 1) << b
-    return bytes(out)
-
-
 def linear_to_snes2(data, pal):
     """GBA 4bpp tiles -> SNES 2bpp; colours 4-15 -> the closest of 1-3."""
     rgb = [((c & 31), (c >> 5) & 31, (c >> 10) & 31) for c in struct.unpack("<16H", pal)]
@@ -243,95 +232,90 @@ def linear_to_snes2(data, pal):
     return bytes(out)
 
 
-def linear_to_snes4(data):
-    out = bytearray()
-    for i in range(0, len(data), 32):
-        t = data[i:i + 32]
-        o = bytearray(32)
-        for y in range(8):
-            for x in range(8):
-                c = (t[y * 4 + x // 2] >> (4 * (x & 1))) & 15
-                b = 7 - x
-                o[y * 2] |= (c & 1) << b
-                o[y * 2 + 1] |= ((c >> 1) & 1) << b
-                o[16 + y * 2] |= ((c >> 2) & 1) << b
-                o[16 + y * 2 + 1] |= ((c >> 3) & 1) << b
-        out += o
-    return bytes(out)
+def check_tables():
+    """Fail unless the GBA tables are where this tool reads them (compared with
+    the vanilla SNES data Advance kept)."""
+    v_ptrs = [u16(V, V_SCRIPT_PTRS + i * 2) for i in range(648)]
+    same = sum(V[V_SCRIPTS + v_ptrs[i]:][:10] == G[G_SCRIPT_BASE + gptr(i):][:10] for i in range(648))
+    if same < 300:
+        raise SystemExit(f"script pointer table: only {same} of 648 vanilla scripts match")
+    same = sum(G[G_GFX_PROP + i * 6:][:6] == V[V_GFX_PROP + i * 6:][:6] for i in range(650))
+    if same != 650:
+        raise SystemExit(f"frame records: {same} of 650 match vanilla")
+    snes_tiles = {}
+    for k in range(V_TILES_3BPP_COUNT):
+        snes_tiles.setdefault(snes_tile_px(k), k)
+    for t in range(0, 384, 7):
+        gw = struct.unpack_from("<32H", G, G_TILESETS_3BPP + t * 64)
+        vw = struct.unpack_from("<32H", V, V_TILESETS_3BPP + t * 64)
+        if any(gba_tile_px(g & 0x3FFF) != snes_tile_px(v & 0x3FFF) for g, v in zip(gw, vw)):
+            raise SystemExit(f"tile store or 3bpp tileset {t}: GBA tiles differ from vanilla")
+    start, ptrs = struct.unpack_from("<II", G, G_FRAMES_EX + 0xE000)
+    if (start, ptrs) != (G_FRAMES_EX_DATA - G_FRAMES_EX, G_FRAMES_EX_PTRS - G_FRAMES_EX):
+        raise SystemExit("new frame layouts: header does not match")
+    return snes_tiles
+
+
+def check_tileset(rec, layer, snes_tiles):
+    """The port loads vanilla tilesets: Advance's must show the same tiles."""
+    tset = rec[1] | ((rec[0] & 0x40) << 2)
+    if rec[0] & 0x80:               # 2bpp
+        if G[G_TILESETS_2BPP + tset * 64:][:64] != V[V_TILESETS_2BPP + tset * 64:][:64]:
+            return f"2bpp tileset {tset}"
+        return None
+    n = 0xA0 if layer == "bg1" else 0x80
+    gw = struct.unpack_from(f"<{n}H", G, G_TILESETS_3BPP + tset * 64)
+    vw = struct.unpack_from(f"<{n}H", V, V_TILESETS_3BPP + tset * 64)
+    for g, v in zip(gw, vw):
+        if snes_tiles.get(gba_tile_px(g & 0x3FFF)) != snes_tiles.get(snes_tile_px(v & 0x3FFF)) \
+                or (g & 0xC000) != (v & 0xC000):
+            return f"3bpp tileset {tset}"
+    return None
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    snes_tiles = {}
-    for k in range(V_TILES_3BPP_COUNT):
-        snes_tiles.setdefault(snes_tile_px(k), k)
-    new_tiles, tilesets, inc, gfx_prop = [], [], [], bytearray()
-    frames, frame_ptrs = b"", []
+    snes_tiles = check_tables()
+    inc, gfx_prop, last_frame = [], bytearray(), FIRST_FRAME_EX
     for name, e in ESPERS.items():
         ids = sorted(e["scripts"])
         sc = build_scripts(ids)
         inc += [f"; {name}: scripts ${ids[0]:03x}-${ids[-1]:03x}"] + sc.emit(ids) + [""]
         for i in ids:
-            rec = bytearray(G[G_GFX_PROP + i * 6:G_GFX_PROP + i * 6 + 6])
-            bpp2 = rec[0] & 0x80
-            tset = rec[1] | ((rec[0] & 0x40) << 2)
-            if not bpp2 and i != e.get("picture"):
-                # Advance rebuilt the 3bpp tilesets: same tiles, other lists. The
-                # layer loads $a0 (bg1) or $80 (sprite) words from the set on
-                n = 0xA0 if e["scripts"][i] == "bg1" else 0x80
-                gw = struct.unpack_from(f"<{n}H", G, G_TILESETS_3BPP + tset * 64)
-                vw = struct.unpack_from(f"<{n}H", V, V_TILESETS_3BPP + tset * 64)
-                words = []
-                for w in gw:
-                    px = gba_tile_px(w & 0x3FFF)
-                    if px in snes_tiles:
-                        k = snes_tiles[px]
-                    else:
-                        if px not in new_tiles:
-                            new_tiles.append(px)
-                        k = NEW_TILE_FIRST + new_tiles.index(px)
-                    words.append(k | (w & 0xC000))
-                if tuple(words) != vw:
-                    # a tileset of the port's own (sets 384+), padded to 64 bytes
-                    nset = NEW_TILESET_FIRST + len(tilesets) // 32
-                    tilesets += words + [0] * (-len(words) % 32)
-                    rec[1] = nset & 0xFF
-                    rec[0] = (rec[0] & ~0x40) | ((nset >> 2) & 0x40)
-            gfx_prop += rec
-        # new frame layouts used by these scripts
-        used = set()
-        for i in ids:
             rec = G[G_GFX_PROP + i * 6:G_GFX_PROP + i * 6 + 6]
+            if i != e.get("picture"):
+                bad = check_tileset(rec, e["scripts"][i], snes_tiles)
+                if bad:
+                    raise SystemExit(f"{name} ${i:03x}: Advance's {bad} differs from vanilla "
+                                     "(new tiles or tilesets are not supported)")
             fo = rec[2] | rec[3] << 8
-            for f in range(fo, fo + (rec[0] & 0x3F)):
-                if f >= FIRST_FRAME_EX:
-                    used.add(f)
-        if used:
-            last = max(used)
-            assert min(used) == FIRST_FRAME_EX + len(frame_ptrs), "frames must follow on"
-            gp = [u16(G, G_FRAMES_EX_PTRS + (f - FIRST_FRAME_EX) * 2) for f in range(min(used), last + 2)]
-            base = gp[0]
-            end = gp[-1]
-            frames += G[G_FRAMES_EX + base:G_FRAMES_EX + end]
-            frame_ptrs += [p - base for p in gp[1:]]
+            last_frame = max(last_frame, fo + (rec[0] & 0x3F) - 1)
+            gfx_prop += rec
         # init routine: bg3 animation tiles and their palette
         if "bg3_art" in e:
             pal = G[e["bg3_pal"]:e["bg3_pal"] + 32]
             open(f"{OUT}/bg3_{name}.2bpp", "wb").write(linear_to_snes2(G[e["bg3_art"]:e["bg3_art"] + 0x1000], pal))
             open(f"{OUT}/bg3_{name}.pal", "wb").write(pal)
+    # Advance's new frame layouts 2948..last_frame as one block: its pointers
+    # repeat and go backwards, so keep the block whole (the loader stops at the
+    # next pointer or FF FF, as on Advance)
+    nf = last_frame - FIRST_FRAME_EX + 1
+    gp = [u16(G, G_FRAMES_EX_PTRS + k * 2) for k in range(nf + 1)]
+    base = G_FRAMES_EX_DATA - G_FRAMES_EX
+    end = min([p for p in gp if p > max(gp[:nf])] + [G_FRAMES_EX_PTRS - G_FRAMES_EX])
+    gp[nf] = end
+    assert min(gp) == base and max(gp) == end, "frame pointers outside the block"
+    frames = G[G_FRAMES_EX + base:G_FRAMES_EX + end]
     open(f"{OUT}/scripts.inc", "w").write(
         "; generated by tools/gba_summon_anim.py from the user's GBA ROM (not in git)\n\n"
         + "\n".join(inc) + "\n")
     open(f"{OUT}/gfx_prop.bin", "wb").write(bytes(gfx_prop))
     open(f"{OUT}/frames.bin", "wb").write(frames)
     open(f"{OUT}/frames_ptrs.inc", "w").write(
-        "; generated by tools/gba_summon_anim.py: frame layouts 2949+ (2948 =\n"
-        "; AttackAnimFramesEx, the start of frames.bin, in btlgfx/gfx_cmd.asm)\n"
-        + "".join(f"        .addr   .loword(AttackAnimFramesEx + ${p:04x})\n" for p in frame_ptrs))
-    open(f"{OUT}/tileset.bin", "wb").write(b"".join(struct.pack("<H", w) for w in tilesets))
-    open(f"{OUT}/tiles_3bpp.bin", "wb").write(b"".join(px_to_snes3(p) for p in new_tiles))
-    print(f"{OUT}: {len(gfx_prop) // 6} frame records, {len(frame_ptrs)} new frames "
-          f"({len(frames)} bytes), {len(tilesets) // 32} tilesets, {len(new_tiles)} new tiles")
+        f"; generated by tools/gba_summon_anim.py: frame layouts 2948-{last_frame}, then the end\n"
+        + "".join(f"        .addr   .loword(AttackAnimFramesEx + ${p - base:04x})\n" for p in gp))
+    print(f"{OUT}: {len(gfx_prop) // 6} frame records, frames 2948-{last_frame} "
+          f"({len(frames)} bytes); GBA tables checked")
 
 
 if __name__ == "__main__":

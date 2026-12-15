@@ -2333,20 +2333,14 @@ SetNumThreads:
 
 ; ------------------------------------------------------------------------------
 
-; [ battle animation init $7f: Leviathan (ff6 advance, ex/genju_anim_ex.asm) ]
+; [ battle animation init $7f: the Advance espers (ff6 advance, ex/genju_anim_ex.asm) ]
 
         array_label ANIM_TYPE, $7f
-        jsl     AnimTypeLeviathan_ext
+        jsl     AnimTypeEx_ext
         rts
 
-CopyThread_far:
-        jsr     CopyThread
-        rtl
-SetNumThreads_far:
-        jsr     SetNumThreads
-        rtl
-LoadSummonPalBG1_far:
-        jsr     LoadSummonPalBG1
+; return point for far calls into this bank (c2call in common/code_ext.inc)
+BtlGfxRtlC2:
         rtl
 
 ; ------------------------------------------------------------------------------

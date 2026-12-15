@@ -1941,6 +1941,7 @@ check_command_mon:
 ; [ update menu state $05: command select ]
 
         array_label MENU_INPUT, MENU_INPUT::CMD_SELECT
+MenuCmdSelect:                          ; (label for test scripts)
 @7a92:  stz     near w7e2f41                   ; start battle time
         stz     near w7e88e3
         lda     near wCloseMenu

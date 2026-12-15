@@ -32,11 +32,36 @@ CODE_EXT_INC = 1
 .global MapBackdrop_ext, MapBackdropColor_ext
 .global BtlVwfLetter_ext, BtlVwfFlush_ext, BtlVwfNmi_ext, BtlVwfInit_ext, BtlVwfReload_ext
 .global BtlFontTileSrc_ext, WaitTfrVRAM_far, DlgItemName_ext
-.global AnimCmd00Ex_ext, AnimCmd00Ret, MagicAnimBase_ext, AnimTypeLeviathan_ext
-.global LoadAnimGfxProp_far, LoadSpriteAnimGfx_far, LoadBG1AnimGfx_far, LoadBG3AnimGfx_far
-.global LoadBG3AnimFrames_far, _c19e80_far, LoadSpriteAnimPal_far
-.global CopyThread_far, SetNumThreads_far, LoadSummonPalBG1_far, LoadSummonGfxBG1_far
-.global SetColorMathHDMA_far
+.global AnimCmd00Ex_ext, AnimCmd00Ret, MagicAnimBase_ext, AnimTypeEx_ext
+.global LoadSummonGfxBG1_far, SetColorMathHDMA_far
+
+; ff6 advance: calling near (rts) battle graphics routines from other banks.
+; c1call / c2call push the caller's return (for an rtl) and the address of an
+; rtl in the routine's bank (for its rts), then jump there. Same register
+; sizes and data bank as a jsr from that bank. Their return label ends the
+; scope of cheap local labels (@name): use plain labels across a call.
+.global BtlGfxRtlC1, BtlGfxRtlC2
+.global LoadAnimGfxProp, LoadSpriteAnimGfx, LoadBG1AnimGfx, LoadBG3AnimGfx
+.global LoadBG3AnimFrames, _c19e80, LoadSpriteAnimPal                  ; bank c1
+.global CopyThread, SetNumThreads, LoadSummonPalBG1                    ; bank c2
+
+.macro c1call routine
+        .local Ret
+        phk
+        per     Ret - 1
+        pea     .loword(BtlGfxRtlC1 - 1)
+        jml     routine
+Ret:
+.endmacro
+
+.macro c2call routine
+        .local Ret
+        phk
+        per     Ret - 1
+        pea     .loword(BtlGfxRtlC2 - 1)
+        jml     routine
+Ret:
+.endmacro
 .global BtlVwfListLetter_ext
 .global BtlVwfLend_ext, BtlVwfUnlend_ext
 .global BtlMonCount_ext
