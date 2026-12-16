@@ -25,6 +25,7 @@
 ;            3 bg3, else the sprite layer)
 ;   $80/$92  battlefield tilemap size: b1 bit 6: bg3, bit 7: bg1 (Advance writes
 ;            its own map address | b1; the port keeps its address, b1 bits 0-1)
+;   $80/$93  the picture becomes Gilgamesh's companion (Advance's init type $83)
 ;   $80/$af  the port's own: Advance's $c5 (b1: last index, then b1 + 1
 ;            addresses; jump by the hit counter, held at the last entry). The
 ;            SNES $c5 has no count and runs off the table with many threads
@@ -65,6 +66,8 @@ GA_PAL_COPY     = $7e7c00
 
 GA_LEVIATHAN_PIC = $01c7                ; monster graphics 455 (gba_monster_gfx.py)
 GA_CACTUAR_PIC  = $01c9                 ; 457 (the big Cactuar, Advance's 417)
+GA_GILGAMESH_PIC = $01ca                ; 458 (Advance's 418)
+GA_ENKIDU_PIC   = $01cb                 ; 459 (Advance's 419, Gilgamesh's companion)
 
 .import RNGTbl
 
@@ -84,6 +87,8 @@ GA_CACTUAR_PIC  = $01c9                 ; 457 (the big Cactuar, Advance's 417)
         beq     Reload
         cmp     #$92
         jeq     Tilemap
+        cmp     #$93
+        jeq     Picture2
         cmp     #$af
         jeq     JumpN
 .endif
@@ -166,6 +171,14 @@ Tilemap:
         and     #$fc
         ora     $10
         sta     GA_BG1_MAP
+
+; $80/$93: change the picture to Gilgamesh's companion (Advance runs its
+; init type $83 here: picture 419 and its palette); no argument
+Picture2:
+        ldx     #GA_ENKIDU_PIC
+        jsl     LoadSummonGfxBG1_far
+        c2call  LoadSummonPalBG1
+        jml     AnimCmd00Ret
 
 ; $80/$af: jump by the hit counter (Advance's $c5)
 JumpN:  ldy     #1
@@ -270,6 +283,10 @@ Next:   ldy     GA_SCRIPT_PTR
         jeq     AnimTypeCactuar
         cpx     #$028f
         jeq     AnimTypeCactuarBig
+        cpx     #$0295
+        jeq     AnimTypeGilgamesh
+        cpx     #$0299
+        jeq     AnimTypeGilgamesh
 .endif
         rtl
 .endproc
@@ -294,6 +311,30 @@ Next:   ldy     GA_SCRIPT_PTR
         ldx     #.loword(CactuarBigObjGfx)
         lda     #^CactuarBigObjGfx
         ldy     #.loword(CactuarBigObjPal)
+        jmp     LoadObjArt
+.else
+        rtl
+.endif
+.endproc
+
+; [ Gilgamesh (Advance's init type $82) ]
+
+; his picture, and the swords as sprite tiles $80-$ff (palette 11)
+
+.proc AnimTypeGilgamesh
+.ifdef GBA_SUMMONS
+        lda     #8
+        sta     $26
+        lda     #5
+        c2call  CopyThread
+        lda     #6
+        c2call  SetNumThreads
+        ldx     #GA_GILGAMESH_PIC
+        jsl     LoadSummonGfxBG1_far
+        c2call  LoadSummonPalBG1
+        ldx     #.loword(GilgameshObjGfx)
+        lda     #^GilgameshObjGfx
+        ldy     #.loword(GilgameshObjPal)
         jmp     LoadObjArt
 .else
         rtl
@@ -388,8 +429,12 @@ Next:   ldy     GA_SCRIPT_PTR
 .segment "summon_ex_gfx"                ; aligned to $1000: the 4 KB art first so
 CactuarBigObjGfx:                       ; that no single transfer crosses a bank
         .incbin "assets/data/btlgfx/summon_ex/obj_cactuar_big.4bpp"
+GilgameshObjGfx:                        ; (4 KB each: each in its own 4 KB block)
+        .incbin "assets/data/btlgfx/summon_ex/obj_gilgamesh.4bpp"
 CactuarBigObjPal:
         .incbin "assets/data/btlgfx/summon_ex/obj_cactuar_big.pal"
+GilgameshObjPal:
+        .incbin "assets/data/btlgfx/summon_ex/obj_gilgamesh.pal"
 BG3MapBlank:
         .repeat 16
         .word   $01ee

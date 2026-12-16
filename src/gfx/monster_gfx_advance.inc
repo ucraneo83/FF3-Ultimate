@@ -6,14 +6,14 @@
 .segment "monster_pal"
 
 MonsterPalEx:
-        .incbin "assets/gfx/monster_gfx_ex/advance.pal"      ; 32 palettes
+        .incbin "assets/gfx/monster_gfx_ex/advance.pal"      ; 33 palettes
 
 ; ------------------------------------------------------------------------------
 
 .segment "monster_stencil"
 
 MonsterStencilLargeEx:
-        .incbin "assets/gfx/monster_gfx_ex/advance_large.stn"      ; 8 large stencils
+        .incbin "assets/gfx/monster_gfx_ex/advance_large.stn"      ; 9 large stencils
 
 ; ------------------------------------------------------------------------------
 
@@ -38,9 +38,12 @@ MonsterGfxEx_cactuar_pic:
         .incbin "assets/gfx/monster_gfx_ex/cactuar_pic.4bpp"      ; 78 tiles
 MonsterGfxEx_gilgamesh_pic:
         .incbin "assets/gfx/monster_gfx_ex/gilgamesh_pic.4bpp"      ; 81 tiles
+MonsterGfxEx_enkidu_pic:
+        .incbin "assets/gfx/monster_gfx_ex/enkidu_pic.4bpp"      ; 56 tiles
 MonsterGfxExEnd:
 
-.assert MonsterGfxExEnd - MonsterGfxEx <= $8000, error, "MonsterGfxEx too large"
+; ids $7000 + tile index (12 bits): the block must stay in one bank (cfg: own bank)
+.assert MonsterGfxExEnd - MonsterGfxEx <= $10000, error, "MonsterGfxEx too large"
 
 ; ------------------------------------------------------------------------------
 
@@ -99,5 +102,6 @@ MonsterGfxExEnd:
         monster_gfx_prop_ex $7000 + ((MonsterGfxEx_diabolos_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 62, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 5    ; $1c8 DIABOLOS_PIC: new sprite, new palette
         monster_gfx_prop_ex $7000 + ((MonsterGfxEx_cactuar_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 50, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 6    ; $1c9 CACTUAR_PIC: new sprite, new palette
         monster_gfx_prop_ex $7000 + ((MonsterGfxEx_gilgamesh_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 48, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 7    ; $1ca GILGAMESH_PIC: new sprite, new palette
+        monster_gfx_prop_ex $7000 + ((MonsterGfxEx_enkidu_pic - MonsterGfxEx) >> 5), 16, ((MonsterPalEx - MonsterPal) >> 4) + 64, ((MonsterStencilLargeEx - MonsterStencilLarge) >> 5) + 8    ; $1cb ENKIDU_PIC: new sprite, new palette
 
 .delmac monster_gfx_prop_ex

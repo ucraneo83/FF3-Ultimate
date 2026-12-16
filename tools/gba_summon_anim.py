@@ -71,7 +71,7 @@ LEN_MAIN = {
     0xd2: 3, 0xd3: 1, 0xd4: 4, 0xd5: 2, 0xd6: 3, 0xd7: 2, 0xd8: 4, 0xd9: 2,
     0xda: 3, 0xdb: 2, 0xdc: 1, 0xdd: 5, 0xde: 1, 0xdf: 1, 0xe0: 5, 0xe1: 2,
     0xe2: 3, 0xe3: 3, 0xe4: 1, 0xe5: 4, 0xe6: 4, 0xe7: 1, 0xe8: 3, 0xe9: 3,
-    0xea: 2, 0xeb: None, 0xec: 2, 0xed: 3, 0xee: 2, 0xef: 3, 0xf0: 11, 0xf1: 2,
+    0xea: 2, 0xeb: 17, 0xec: 2, 0xed: 3, 0xee: 2, 0xef: 3, 0xf0: 11, 0xf1: 2,
     0xf2: 1, 0xf3: 11, 0xf4: 2, 0xf6: 1, 0xf7: 2, 0xf8: 5, 0xf9: 4, 0xfa: 3,
     0xfb: 2, 0xfc: 2, 0xfd: 2, 0xfe: 2, 0xff: 1,
 }
@@ -87,7 +87,8 @@ LEN_80.update({
     0x90: 3, 0x92: 3,
 })
 # address operands (offsets in the command)
-ADDR = {0xbf: [1], 0xfa: [1], 0xf8: [1, 3], 0xf0: [1, 3, 5, 7, 9], 0xf3: [1, 3, 5, 7, 9]}
+ADDR = {0xbf: [1], 0xfa: [1], 0xf8: [1, 3], 0xf0: [1, 3, 5, 7, 9], 0xf3: [1, 3, 5, 7, 9],
+        0xeb: [1, 3, 5, 7, 9, 11, 13, 15]}   # $eb: jump by thread index
 END_OPS = (0xff, 0xc0)          # end of script / return
 
 # the espers: Advance animation entry (attack id + 150) -> scripts, init type
@@ -106,6 +107,12 @@ ESPERS = {
     # 10,000 Needles: the big Cactuar (picture 417), needle art as sprite tiles $80+
     "cactuar_big": dict(entry=440, scripts={0x28F: "bg1", 0x290: "sprite"}, picture=0x28F,
                         obj_art=0x6F9866, obj_pal=0x6FA866),
+    # Gilgamesh: four attacks (entries 436-439) on two bg1 scripts; the swords as
+    # sprite tiles; $299 (439) changes the picture to the companion ($80/$93)
+    "gilgamesh": dict(entries=[436, 437, 438, 439],
+                      scripts={0x295: "bg1", 0x296: "sprite", 0x297: "sprite", 0x298: "sprite",
+                               0x299: "bg1", 0x29A: "sprite"},
+                      picture=[0x295, 0x299], obj_art=0x6FB8A6, obj_pal=0x6FC8A6),
 }
 FIRST_SCRIPT_EX = 0x28A         # the SNES table has ids up to $293 (650-659 unused)
 SNES_SCRIPT_COUNT = 0x294
@@ -125,6 +132,7 @@ class Script:
     def __init__(self):
         self.code = {}          # gba address -> (bytes, [(operand offset, target)])
         self.labels = set()
+        self.rel = []           # relative branches: (address, target)
 
     def walk(self, start, todo, header=False):
         a = start
@@ -143,7 +151,10 @@ class Script:
                 n = 1
             elif op == 0x80:
                 sub = b[1]
-                if sub == 0x32:     # jump table: words until the lowest target
+                if sub == 0x2D:     # jump by battle type: 3 addresses
+                    refs = [(2, u16(b, 2)), (4, u16(b, 4)), (6, u16(b, 6))]
+                    n = 8
+                elif sub == 0x32:   # jump table: words until the lowest target
                     k, lo = 0, 0x10000
                     while True:
                         t = u16(b, 2 + 2 * k)
@@ -170,6 +181,12 @@ class Script:
             for _, t in refs:
                 self.labels.add(t)
                 todo.append(t)
+            # relative branches (forward, by the last operand byte): target =
+            # address + length + offset; walk it too
+            if op == 0xdb or (op == 0x80 and b[1] in (0x72, 0x74, 0x7D)):
+                t = a + n + b[n - 1]
+                self.rel.append((a, t))
+                todo.append(t)
             if op in END_OPS or op == 0xfa:
                 return
             a += n
@@ -184,6 +201,7 @@ class Script:
             name[i] = f"GbaAnim_{gptr(i):04x}" if i in script_ids else "GbaAnimNone"
         out = []
         drop = dict(drop or {})
+        dropped = set(drop)
         for a in sorted(self.code):
             if a in starts:
                 i = starts[a]
@@ -213,6 +231,12 @@ class Script:
                 parts.append(".byte   " + ",".join(f"${x:02x}" for x in data[pos:]))
             out += ["        " + p for p in parts]
         assert not drop, f"drop: not found {[hex(k) for k in drop]}"
+        # a relative branch only stays right if nothing between it and its target
+        # changes size ($c5 becomes one byte longer, dropped commands vanish)
+        for a, t in self.rel:
+            for c in self.code:
+                if a < c < t and (self.code[c][0][0] == 0xc5 or c in dropped):
+                    raise SystemExit(f"relative branch at ${a:04x} spans a resized command at ${c:04x}")
         out.append("; ids not ported (yet)")
         for i in range(FIRST_SCRIPT_EX, SNES_SCRIPT_COUNT):
             if i not in script_ids:
@@ -337,7 +361,7 @@ def main():
         used += sorted(e["scripts"])
         drop.update(e.get("drop", {}))
         if "picture" in e:
-            picture.add(e["picture"])
+            picture.update(e["picture"] if isinstance(e["picture"], list) else [e["picture"]])
         # init routine: sprite tiles $80-$ff (vram $2800) and palette 11. Sprite
         # tile $ee-$ef/$fe-$ff is the blank bg1 tile $2ee: those must stay blank
         if "obj_art" in e:
@@ -354,7 +378,8 @@ def main():
             open(f"{OUT}/bg3_{name}.pal", "wb").write(pal)
     # the entries go from 433 to the last ported one; the ones in between that
     # are not ported yet still get script ids (an empty script) and records
-    last_entry = max(e["entry"] for e in ESPERS.values())
+    entries_of = lambda e: e.get("entries", [e.get("entry")])
+    last_entry = max(max(entries_of(e)) for e in ESPERS.values())
     last_id = max(used)
     for k in range(FIRST_ENTRY_EX, last_entry + 1):
         for w in struct.unpack_from("<3H", G, G_ANIM_PROP + k * 15):
@@ -382,7 +407,7 @@ def main():
         r = bytearray(G[G_ANIM_PROP + k * 15:G_ANIM_PROP + k * 15 + 14])
         if r[10] >= 0x80:
             r[10] = 0x7F
-        who = [n for n, e in ESPERS.items() if e["entry"] == k]
+        who = [n for n, e in ESPERS.items() if k in entries_of(e)]
         props.append(f"        .byte   " + ",".join(f"${x:02x}" for x in r)
                      + f"   ; {k - FIRST_ENTRY_EX + 406}: Advance's {k}" + (f" ({who[0]})" if who else " (not ported)"))
     open(f"{OUT}/anim_prop.inc", "w").write(

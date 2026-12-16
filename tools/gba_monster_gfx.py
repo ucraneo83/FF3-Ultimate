@@ -6,11 +6,12 @@ GBA layout (FF6 Advance USA):
             u16 palette field (bit 0 = 16x16 stencil, bit 1 = 8 colours,
             bits 4-15 = palette byte offset), u16 stencil offset from 0x6EAA90
   Entries 0-383 = SNES monsters, 384-415 = espers/special (as on SNES),
-  415-418 = pictures of the new espers (Leviathan, Diabolos, Cactuar,
-  Gilgamesh: the index their summon init routines load), 420+ = new monsters
+  415-419 = pictures of the new espers (Leviathan, Diabolos, Cactuar,
+  Gilgamesh, Gilgamesh's companion: the index their summon init routines
+  load), 420+ = new monsters
   ($180 + k -> entry 420 + k).
   Port: new monsters at entries 416+ (as $180 + k), then the four esper
-  pictures at 455-458 (summon animations, ex/genju_anim_ex.asm).
+  pictures at 455-459 (summon animations, ex/genju_anim_ex.asm).
   Tiles are 4bpp linear; large stencils are 16 little-endian halfwords
   (bytes swapped vs SNES); palettes are brightened per channel.
 
@@ -38,8 +39,8 @@ ASSET_DIR = "assets/gfx/monster_gfx_ex"
 INC = "src/gfx/monster_gfx_advance.inc"
 EX_BASE = 0x7000          # gfx ids >= this are tile indices into MonsterGfxEx
 ESPER_PICS = [("LEVIATHAN_PIC", 415), ("DIABOLOS_PIC", 416), ("CACTUAR_PIC", 417),
-              ("GILGAMESH_PIC", 418)]
-ESPER_PIC_FIRST = 0x1A0 + 39    # port monster gfx entries 455-458 (after the new monsters)
+              ("GILGAMESH_PIC", 418), ("ENKIDU_PIC", 419)]   # 419: Gilgamesh's companion
+ESPER_PIC_FIRST = 0x1A0 + 39    # port monster gfx entries 455-459 (after the new monsters)
 
 # ---------------------------------------------------------------- names
 names = {}
@@ -225,7 +226,8 @@ for gg, (label, nt) in new_gfx.items():
 out += [
     "MonsterGfxExEnd:",
     "",
-    ".assert MonsterGfxExEnd - MonsterGfxEx <= $8000, error, \"MonsterGfxEx too large\"",
+    "; ids $7000 + tile index (12 bits): the block must stay in one bank (cfg: own bank)",
+    ".assert MonsterGfxExEnd - MonsterGfxEx <= $10000, error, \"MonsterGfxEx too large\"",
     "",
     "; ------------------------------------------------------------------------------",
     "",

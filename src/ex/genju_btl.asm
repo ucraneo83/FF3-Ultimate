@@ -78,7 +78,8 @@ GenjuExAnimEnd:
 
 ; Advance's own summon animations (animation 256 + n; 0: the borrowed one)
 GenjuExOwnAnim:
-        .byte   150, 151, 0, 0, 0, 0, 0  ; leviathan (406), cactuar (407)
+        .byte   150, 151, 0          ; leviathan (406), cactuar (407), diabolos
+        .byte   153, 154, 155, 156   ; gilgamesh's four attacks (409-412)
         .byte   157                      ; cactuar 10,000 needles (413)
 
 .assert (GenjuExPropEnd - GenjuExProp) = (GenjuExAnimEnd - GenjuExAnim) * 14, error, "GenjuExProp / GenjuExAnim mismatch"
