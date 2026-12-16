@@ -18,12 +18,12 @@ byte for byte. The "not found" ones are explained in section 3.
 | Long entrances, map properties $0DE-$0E6, new maps | new content | ported | done |
 | Map properties: Vector $0F2 and its inn, shops and pub $0F5-$0F9 | **Warp is no longer allowed there** (flag bit) | ported 2026-12-16 (patch list; tested: $0521 has no Warp bit on $0F2) | done |
 | Short entrances $1B5 and $1B9 (maps $045/$046 to $07E/$07D) | one doorway moved one tile left: the door on $046 (18,39) -> (17,39) and the arrival from $045 (18,38) -> (17,38); the tiles are the same in both games | ported 2026-12-16 (not walked in a test: entrances stay inactive in the harness's injected map loads) | done |
-| Map properties: Doma Castle $0D2 | palette animation removed | SNES | check what it is; if it is a flashing effect, keep SNES (your flash decision) |
-| Map properties: Ebot's Rock $195 | background layer 3 graphics, animation and colour math changed | SNES | check both in game, then decide |
+| Map properties: Doma Castle $0D2 | palette animation removed | SNES | keep SNES: $0D2 is only loaded by the ending (events in GameEnding), part of Advance's rewritten ending; the two Doma Castle maps of the story ($078, $11D) keep the animation in Advance too |
+| Map properties: Ebot's Rock $195 | background layer 3 graphics, animation and colour math changed | SNES | keep SNES: Advance swaps the SNES colour-math effect for an animated layer (display adaptation) |
 | Map properties: Scenario Selection $009 | scroll limit 2 rows smaller | SNES | keep SNES (fits Advance's shorter screen) |
 | Monster vertical alignment: Behemoth (undead) $7F, Great Behemoth $E0, Borras $F2 | a new 6th alignment value | SNES | keep SNES (shorter screen; same as formation positions) |
 | Formation monster positions (201 formations) | moved a few pixels | SNES | keep SNES (your decision) |
-| Character victory "spin" animation (battle event) | script changed | SNES | check in a battle, then decide |
+| Character victory "spin" animation (battle event) | the last frame of the spin is the standing pose instead of a blank frame, and the script ends there | SNES | keep SNES: seen on Advance (a won battle), the victory pose loop afterwards is the same; Advance's ending of the script would stop that loop on the SNES engine |
 | Magic $36-$38 | Flood, Gravija, Valor | ported (own table, ids shared with the summons) | done |
 | MP per level | Japanese table | ported | done |
 
@@ -55,7 +55,7 @@ byte for byte. The "not found" ones are explained in section 3.
 | Battle animation entries and scripts | 3 | 15-byte records on Advance; compared separately (summon port, sort of 2026-12-15) |
 | Map tilesets, map startup events, map title pointers | 3 | Advance's own layout; new maps and startup events are ported |
 | Level-up MP | 1 | the Japanese table (ported) |
-| Small tables found with shorter probes | 9 | identical (world battle rates, Bushido/Blitz levels, victory poses) or one byte (dance backgrounds: to check) |
+| Small tables found with shorter probes | 9 | identical (world battle rates, Bushido/Blitz levels, victory poses) or one byte in the unused 10th dance background entry (no effect) |
 
 Checked identical on the way: chests (the old note "the chest table differs" was wrong),
 shops, colosseum, battle commands, natural magic, level-up EXP and HP, metamorph, rages,
@@ -64,6 +64,5 @@ steals and drops, control, sketch, weapon animations, esper data.
 ## 4. Proposed next steps
 
 1. Done 2026-12-16: no Warp in Vector, the doorway.
-2. Look at the four "check" items in game, side by side with Advance: Doma Castle palette
-   animation, Ebot's Rock layer, the victory spin, and the one dance background byte.
+2. Done 2026-12-16: the four "check" items are all keep SNES (see section 1).
 3. Then the ending cast names (your decision of today).
