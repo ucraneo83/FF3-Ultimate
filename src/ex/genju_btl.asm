@@ -8,8 +8,9 @@
 ;   - LoadMagicProp loads the attack data from GenjuExProp instead of MagicProp
 ;     (GenjuExLoadProp_ext), choosing a variant in zb7 (GenjuExChoose_ext;
 ;     Gilgamesh picks one of four sword attacks at random)
-;   - the animation command gets a borrowed SNES attack animation
-;     (GenjuExAnim_ext), since the new summon animations don't exist yet
+;   - the animation command gets Advance's own summon animation (256+, when
+;     the build has the GBA data: GBA_SUMMONS, ex/genju_anim_ex.asm) or a
+;     borrowed SNES attack animation (GenjuExAnim_ext)
 ;   - the attack name is the esper's summon name (GenjuAttackName 27-30)
 ; The attack data comes from the GBA magic table (entries 283-289).
 ; ------------------------------------------------------------------------------

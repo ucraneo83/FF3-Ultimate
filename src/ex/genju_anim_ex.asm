@@ -37,10 +37,15 @@
 ;            SNES $c5 has no count and runs off the table with many threads
 ;   init type $7f  the Advance espers, by bg1 script (Leviathan: its picture on
 ;                  bg1, the wave tiles on bg3)
-; The summon command reaches animations 256+ through a mark in the graphics
-; command (GenjuExAnim_ext sets or clears bit 7 of its 4th byte for every
-; summon): MagicAnimBase_ext. Other commands that play magic animations
-; (Dance, Rage, Lore, Slot, Magitek) use that byte themselves.
+;   init type $7f  also Flood (vanilla $5c + its rain as 2bpp bg3 tiles) and
+;                  Gravija (Advance's $2d: vanilla $2d + bg1/bg3 paused)
+; Summon, Magic and X-Magic reach animations 256+ through a mark in the
+; graphics command (GenjuExAnim_ext sets or clears bit 7 of its 4th byte for
+; every one of them): MagicAnimBase_ext. A summon keeps its animation number
+; (- 256) in the attack byte; an Advance spell keeps a vanilla spell there (for
+; the caster's glow) and its number (0-2) in the 4th byte. Other commands that
+; play magic animations (Dance, Rage, Lore, Slot, Magitek) use that byte
+; themselves and are never marked.
 
 .segment "ex_code"
 
@@ -685,6 +690,11 @@ Next:   ldy     GA_SCRIPT_PTR
 .proc LoadBG3ArtN
         phy
         pha
+        lda     $14                     ; (kept on the stack: the transfers below
+        bne     :+                      ; wait for frames)
+        lda     #8
+:       pha
+        lda     2,s                     ; the bank again
         ldy     #$0800
         sty     $10
         ldy     #$5000
@@ -696,14 +706,13 @@ Next:   ldy     GA_SCRIPT_PTR
         lda     #^BG3MapBlank
         jsl     WaitTfrVRAM_far
         pla
+        sta     $14                     ; palette bytes
+        stz     $15
+        pla
         sta     $12
         ply
         sty     $10
-        lda     $14
-        bne     :+
-        lda     #8
-        sta     $14
-:       ldy     #0
+        ldy     #0
 :       lda     [$10],y
         tyx
         sta     f:GA_PAL+$20,x
@@ -745,4 +754,7 @@ BG3MapBlank:
         .endrep
 LeviathanBG3Pal:
         .incbin "assets/data/btlgfx/summon_ex/bg3_leviathan.pal"
+SummonExGfxEnd:
+; the loaders read an art block and its palette with one bank byte
+.assert ^CactuarBigObjGfx = ^(SummonExGfxEnd - 1), lderror, "summon_ex_gfx crosses a bank"
 .endif

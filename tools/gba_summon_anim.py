@@ -409,9 +409,15 @@ def check_tables():
         vw = struct.unpack_from("<32H", V, V_TILESETS_3BPP + t * 64)
         if any(gba_tile_px(g & 0x3FFF) != snes_tile_px(v & 0x3FFF) for g, v in zip(gw, vw)):
             raise SystemExit(f"tile store or 3bpp tileset {t}: GBA tiles differ from vanilla")
+    # Advance changed 22 of the 406 vanilla entries (the three spells' 54-56 and 19
+    # others: bg1 script $3b dropped, init types, two sounds; not ported here)
     same = sum(G[G_ANIM_PROP + i * 15:][:14] == V[V_ANIM_PROP + i * 14:][:14] for i in range(406))
-    if same < 300:
-        raise SystemExit(f"animation entries: only {same} of 406 match vanilla")
+    if same != 384:
+        raise SystemExit(f"animation entries: {same} of 406 match vanilla (expected 384)")
+    # the spells' init types: Advance kept $5c and $10 and changed $2d (it pauses bg1
+    # and bg3; Merton, its vanilla user, moved to the identical $23)
+    if G[G_ANIM_PROP + 23 * 15 + 10] != 0x23 or [G[G_ANIM_PROP + e * 15 + 10] for e in (54, 55, 56)] != [0x5C, 0x2D, 0x10]:
+        raise SystemExit("animation entries 23, 54-56: init types are not the expected ones")
     start, ptrs = struct.unpack_from("<II", G, G_FRAMES_EX + 0xE000)
     if (start, ptrs) != (G_FRAMES_EX_DATA - G_FRAMES_EX, G_FRAMES_EX_PTRS - G_FRAMES_EX):
         raise SystemExit("new frame layouts: header does not match")
