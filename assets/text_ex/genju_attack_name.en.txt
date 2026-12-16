@@ -11,3 +11,26 @@ Dark Msngr
 #text:GILGAMESH
 ???
 
+#text:ATTACK_LEVIATHAN
+Wave Spell
+
+#text:ATTACK_CACTUAR
+1000Needle
+
+#text:ATTACK_DIABOLOS
+Dark Msngr
+
+#text:ATTACK_GILGAMESH_1
+Holy Sword
+
+#text:ATTACK_GILGAMESH_2
+1 Damage
+
+#text:ATTACK_GILGAMESH_3
+Sword 99
+
+#text:ATTACK_GILGAMESH_4
+Sword 200
+
+#text:ATTACK_CACTUAR_2
+10000Ndls

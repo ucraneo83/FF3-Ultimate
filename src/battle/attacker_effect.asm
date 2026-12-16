@@ -516,6 +516,18 @@ _40d6:  sta     near w7e3401
         sta     $11b0
         rts
 
+; [ attacker special effect $59: cactuar's 10,000 needles (ff6 advance) ]
+
+        array_label ATTACKER_EFFECT, ATTACK_SPECIAL_EFFECT::NEEDLES_10000
+        .a8
+        lda     #$60        ; ignore defense, no damage split
+        tsb     $11a2
+        stz     near w7e3414       ; disable damage modification
+        longa
+        lda     #9999       ; set damage to 9999
+        sta     $11b0
+        rts
+
 ; ------------------------------------------------------------------------------
 
 ; [ attacker special effect $2a: flare star ]

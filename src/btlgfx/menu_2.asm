@@ -60,6 +60,18 @@ _c2bb46:
         sta     $24
         jsl     Mult8_far
         ldx     $26
+.if LANG_EN
+        jsl     BtlBigGenjuAtk_ext      ; ff6 advance: the full GBA name, x = 0
+        clr_ay
+@bb59:  lda     f:BTL_BIG_NAME,x
+        cmp     #$ff
+        beq     @bb6b
+        sta     near w7e57d5,y
+        inx
+        iny
+        cpy     #24
+        bne     @bb59
+.else
         clr_ay
 @bb59:  lda     f:GenjuAttackName,x
         cmp     #$ff
@@ -69,6 +81,7 @@ _c2bb46:
         iny
         cpy     #GENJU_ATTACK_NAME::ITEM_SIZE
         bne     @bb59
+.endif
 @bb6b:  clr_a
         sta     near w7e57d5,y
         rtl

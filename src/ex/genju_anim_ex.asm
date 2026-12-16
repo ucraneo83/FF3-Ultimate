@@ -64,6 +64,7 @@ GA_PAL          = $7e7e00               ; palettes, and their copy
 GA_PAL_COPY     = $7e7c00
 
 GA_LEVIATHAN_PIC = $01c7                ; monster graphics 455 (gba_monster_gfx.py)
+GA_CACTUAR_PIC  = $01c9                 ; 457 (the big Cactuar, Advance's 417)
 
 .import RNGTbl
 
@@ -264,12 +265,69 @@ Next:   ldy     GA_SCRIPT_PTR
 .ifdef GBA_SUMMONS
         ldx     GA_PROP_BG1
         cpx     #$028a
-        beq     AnimTypeLeviathan
+        jeq     AnimTypeLeviathan
         cpx     #$028d
-        beq     AnimTypeCactuar
+        jeq     AnimTypeCactuar
+        cpx     #$028f
+        jeq     AnimTypeCactuarBig
 .endif
         rtl
 .endproc
+
+; [ Cactuar, 10,000 Needles (Advance's init type $81) ]
+
+; the big Cactuar's picture, and the needles as sprite tiles $80-$ff (vram
+; $2800, 16 colours in palette 11), as Advance copies them over the sprite
+; animation tiles
+
+.proc AnimTypeCactuarBig
+.ifdef GBA_SUMMONS
+        lda     #3
+        sta     $26
+        lda     #7
+        c2call  CopyThread
+        lda     #8
+        c2call  SetNumThreads
+        ldx     #GA_CACTUAR_PIC
+        jsl     LoadSummonGfxBG1_far
+        c2call  LoadSummonPalBG1
+        ldx     #.loword(CactuarBigObjGfx)
+        lda     #^CactuarBigObjGfx
+        ldy     #.loword(CactuarBigObjPal)
+        jmp     LoadObjArt
+.else
+        rtl
+.endif
+.endproc
+
+.ifdef GBA_SUMMONS
+; [ esper art as sprite tiles $80-$ff and its palette as palette 11 ]
+
+; x = art (4 KB, SNES 4bpp), a = its bank, y = palette (16 colours, same bank);
+; ends with rtl (for the init routines)
+
+.proc LoadObjArt
+        phy
+        pha
+        ldy     #$1000
+        sty     $10
+        ldy     #$2800
+        jsl     WaitTfrVRAM_far
+        pla
+        sta     $12                     ; palette: [$10] (bank, address)
+        ply
+        sty     $10
+        ldy     #0
+:       lda     [$10],y
+        tyx
+        sta     f:GA_PAL+$160,x         ; palette 11 (sprite palette 3)
+        sta     f:GA_PAL_COPY+$160,x
+        iny
+        cpy     #32
+        bne     :-
+        rtl
+.endproc
+.endif
 
 ; [ Cactuar, 1000 Needles (Advance's init type $80) ]
 
@@ -327,7 +385,11 @@ Next:   ldy     GA_SCRIPT_PTR
 .endproc
 
 .ifdef GBA_SUMMONS
-.segment "summon_ex_gfx"
+.segment "summon_ex_gfx"                ; aligned to $1000: the 4 KB art first so
+CactuarBigObjGfx:                       ; that no single transfer crosses a bank
+        .incbin "assets/data/btlgfx/summon_ex/obj_cactuar_big.4bpp"
+CactuarBigObjPal:
+        .incbin "assets/data/btlgfx/summon_ex/obj_cactuar_big.pal"
 BG3MapBlank:
         .repeat 16
         .word   $01ee

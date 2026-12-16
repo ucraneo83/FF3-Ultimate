@@ -2021,6 +2021,7 @@ BV_MON_COUNT    = $7e2015               ; monsters left per name (word each)
 
         .include "src/text/attack_name.inc"
         .include "src/text/genju_name.inc"
+        .include "src/text/genju_attack_name.inc"
         .include "src/text/magic_name.inc"
         .include "src/text/item_name.inc"
         .include "src/text/monster_special_name.inc"
@@ -2066,6 +2067,11 @@ BB_OUT          = .loword(BTL_BIG_NAME)
 .proc BtlBigGenju_ext
         .i16
         bb_entry GenjuName, GENJU_NAME::ITEM_SIZE, 0
+.endproc
+
+.proc BtlBigGenjuAtk_ext
+        .i16
+        bb_entry GenjuAttackName, GENJU_ATTACK_NAME::ITEM_SIZE, 0
 .endproc
 
 .proc BtlBigMagic_ext

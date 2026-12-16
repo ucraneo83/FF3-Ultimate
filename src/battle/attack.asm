@@ -763,6 +763,9 @@ ShowAttackName_02:
 @368e:  sec
         lda     zb6         ; spell/attack index - 54
         sbc     #ATTACK::FIRST_GENJU
+.if LANG_EN
+        jsl     GenjuExNameIdx_ext      ; advance espers: the name of the variant
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

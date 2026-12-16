@@ -32,7 +32,8 @@ CODE_EXT_INC = 1
 .global MapBackdrop_ext, MapBackdropColor_ext
 .global BtlVwfLetter_ext, BtlVwfFlush_ext, BtlVwfNmi_ext, BtlVwfInit_ext, BtlVwfReload_ext
 .global BtlFontTileSrc_ext, WaitTfrVRAM_far, DlgItemName_ext
-.global AnimCmd00Ex_ext, AnimCmd00Ret, MagicAnimBase_ext, AnimTypeEx_ext
+.global AnimCmd00Ex_ext, AnimCmd00Ret, MagicAnimBase_ext, AnimTypeEx_ext, GenjuExNameIdx_ext
+.global BtlBigGenjuAtk_ext
 .global LoadSummonGfxBG1_far, SetColorMathHDMA_far
 
 ; ff6 advance: calling near (rts) battle graphics routines from other banks.

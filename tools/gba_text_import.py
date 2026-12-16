@@ -97,7 +97,10 @@ LISTS["magic_desc"].update(new_base=2655, count=99)
 # which the SNES descriptions don't; Gilgamesh's attack is "???" in the GBA menus, so its
 # name stays the text_ex one (keep)
 LISTS["genju_attack_desc"].update(new_base=2658, count=99, strip_name=True)
-LISTS["genju_attack_name"].update(new_base=5392, count=99, keep={30})
+LISTS["genju_attack_name"].update(new_base=5392, count=99, keep={30},
+                                  # 31-38: the name of each Advance esper attack (the
+                                  # battle window; 27-30 are the menus' names)
+                                  gba_index={31 + v: 5392 + v for v in range(8)})
 # names: whole lists by default (GBA names everywhere)
 NAMES = ["item_name", "magic_name", "monster_name", "monster_special_name", "genju_name",
          "genju_attack_name", "attack_name", "bushido_name", "dance_name", "battle_cmd_name",
@@ -872,7 +875,9 @@ def import_list(g, banks, name, write=True):
             new = fixed_name(g, cfg["offset"], cfg["size"], cfg["index"](k)) or old
             out.extend([label, new, ""])
             continue
-        if "new_base" in cfg and k >= len(entries) - n_new:
+        if k in cfg.get("gba_index", {}):
+            gi = cfg["gba_index"][k]
+        elif "new_base" in cfg and k >= len(entries) - n_new:
             gi = cfg["new_base"] + k - (len(entries) - n_new)
         else:
             gi = cfg["base"] + cfg.get("index", lambda k: k)(k)

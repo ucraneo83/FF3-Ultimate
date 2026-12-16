@@ -103,6 +103,9 @@ ESPERS = {
                       drop={0x351B: bytes([0x80, 0x8C, 0x00])}),
     # Cactuar's 1000 Needles: the picture is the vanilla Cactrot sprite (init type)
     "cactuar": dict(entry=434, scripts={0x28D: "bg1", 0x28E: "sprite"}, picture=0x28D),
+    # 10,000 Needles: the big Cactuar (picture 417), needle art as sprite tiles $80+
+    "cactuar_big": dict(entry=440, scripts={0x28F: "bg1", 0x290: "sprite"}, picture=0x28F,
+                        obj_art=0x6F9866, obj_pal=0x6FA866),
 }
 FIRST_SCRIPT_EX = 0x28A         # the SNES table has ids up to $293 (650-659 unused)
 SNES_SCRIPT_COUNT = 0x294
@@ -171,11 +174,11 @@ class Script:
                 return
             a += n
 
-    def emit(self, script_ids, drop=None):
+    def emit(self, script_ids, drop=None, last_id=0):
         """script_ids: the ported scripts; every id from FIRST_SCRIPT_EX to the
         last one gets a label (unused ones the empty GbaAnimNone)."""
         starts = {gptr(i): i for i in script_ids}
-        last = max(max(script_ids), SNES_SCRIPT_COUNT - 1)
+        last = max(max(script_ids), SNES_SCRIPT_COUNT - 1, last_id)
         name = {}
         for i in range(FIRST_SCRIPT_EX, last + 1):
             name[i] = f"GbaAnim_{gptr(i):04x}" if i in script_ids else "GbaAnimNone"
@@ -264,6 +267,23 @@ def linear_to_snes2(data, pal):
     return bytes(out)
 
 
+def linear_to_snes4(data):
+    out = bytearray()
+    for i in range(0, len(data), 32):
+        t = data[i:i + 32]
+        o = bytearray(32)
+        for y in range(8):
+            for x in range(8):
+                c = (t[y * 4 + x // 2] >> (4 * (x & 1))) & 15
+                b = 7 - x
+                o[y * 2] |= (c & 1) << b
+                o[y * 2 + 1] |= ((c >> 1) & 1) << b
+                o[16 + y * 2] |= ((c >> 2) & 1) << b
+                o[16 + y * 2 + 1] |= ((c >> 3) & 1) << b
+        out += o
+    return bytes(out)
+
+
 def check_tables():
     """Fail unless the GBA tables are where this tool reads them (compared with
     the vanilla SNES data Advance kept)."""
@@ -318,16 +338,33 @@ def main():
         drop.update(e.get("drop", {}))
         if "picture" in e:
             picture.add(e["picture"])
+        # init routine: sprite tiles $80-$ff (vram $2800) and palette 11. Sprite
+        # tile $ee-$ef/$fe-$ff is the blank bg1 tile $2ee: those must stay blank
+        if "obj_art" in e:
+            art = G[e["obj_art"]:e["obj_art"] + 0x1000]
+            for t in (0x6E, 0x6F, 0x7E, 0x7F):
+                if any(art[t * 32:t * 32 + 32]):
+                    raise SystemExit(f"{name}: art tile ${t:02x} is not blank (it is bg1's blank tile)")
+            open(f"{OUT}/obj_{name}.4bpp", "wb").write(linear_to_snes4(art))
+            open(f"{OUT}/obj_{name}.pal", "wb").write(G[e["obj_pal"]:e["obj_pal"] + 32])
         # init routine: bg3 animation tiles and their palette
         if "bg3_art" in e:
             pal = G[e["bg3_pal"]:e["bg3_pal"] + 32]
             open(f"{OUT}/bg3_{name}.2bpp", "wb").write(linear_to_snes2(G[e["bg3_art"]:e["bg3_art"] + 0x1000], pal))
             open(f"{OUT}/bg3_{name}.pal", "wb").write(pal)
+    # the entries go from 433 to the last ported one; the ones in between that
+    # are not ported yet still get script ids (an empty script) and records
+    last_entry = max(e["entry"] for e in ESPERS.values())
+    last_id = max(used)
+    for k in range(FIRST_ENTRY_EX, last_entry + 1):
+        for w in struct.unpack_from("<3H", G, G_ANIM_PROP + k * 15):
+            if w != 0xFFFF:
+                last_id = max(last_id, w & 0x7FFF)
     sc = build_scripts(sorted(used))
-    inc, extra_ptrs = sc.emit(set(used), drop)
+    inc, extra_ptrs = sc.emit(set(used), drop, last_id)
     # frame records for every id from FIRST_SCRIPT_EX on (Advance's own records)
     gfx_prop, last_frame = bytearray(), FIRST_FRAME_EX
-    for i in range(FIRST_SCRIPT_EX, max(used) + 1):
+    for i in range(FIRST_SCRIPT_EX, last_id + 1):
         rec = G[G_GFX_PROP + i * 6:G_GFX_PROP + i * 6 + 6]
         if i in layer:
             if i not in picture:
@@ -340,7 +377,6 @@ def main():
         gfx_prop += rec
     # animation entries 433..last ported one, as the port's 406+ (init types
     # $80-$85 become $7f: ex/genju_anim_ex.asm picks the esper by its bg1 script)
-    last_entry = max(e["entry"] for e in ESPERS.values())
     props = []
     for k in range(FIRST_ENTRY_EX, last_entry + 1):
         r = bytearray(G[G_ANIM_PROP + k * 15:G_ANIM_PROP + k * 15 + 14])

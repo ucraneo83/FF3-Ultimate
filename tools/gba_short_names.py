@@ -146,6 +146,7 @@ GENJU_NAME["Cait Sith"] = "CaitSith"
 GENJU_ATTACK_NAME = {
     "1000 Needles": "1000Needls",
     "Dark Messenger": "DarkMsngr",
+    "10,000 Needles?": "10000Ndls?",
     "Judgment Bolt": "JudgmtBolt",
     "Diamond Dust": "DiamondDst",
     "Lunatic Voice": "LunaVoice",

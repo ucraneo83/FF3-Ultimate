@@ -2115,7 +2115,7 @@ CHAR_PROP_FIXED_EQUIP                   = %00010000
         DEBILITATOR                                                     ;= 86
         AIR_ANCHOR                                                      ;= 87
         ATTACK_SPECIAL_EFFECT_88                                        ;= 88
-        ATTACK_SPECIAL_EFFECT_89                                        ;= 89 (gba: unknown)
+        NEEDLES_10000                                                   ;= 89 (gba: 9999 damage)
         EXCALIPOOR                                                      ;= 90 (gba: 1 damage)
         VALOR                                                           ;= 91 (gba: next physical hit x3)
 

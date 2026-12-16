@@ -17,6 +17,7 @@
 GENJU_EX_NUM = GENJU_EX::COUNT - ATTACK::NUM_GENJU     ; 4
 GENJU_EX_ZB5 = $b5      ; battle direct page: command for the graphics script
 GENJU_EX_ZB6 = $b6      ;                     attack for the graphics script
+.include "src/text/genju_attack_name.inc"
 GENJU_EX_ZB7 = $b7      ;                     parameter 4 (used for the variant)
 GENJU_EX_GFX_ATTACK = $7e3a2a   ; w7e3a2a: attack byte of the graphics command
 
@@ -35,7 +36,7 @@ GenjuExPick:
         .byte   GenjuExPickDia - GenjuExPickList, GenjuExPickGil - GenjuExPickList
 GenjuExPickList:
 GenjuExPickLev: .byte   0, 0                    ; leviathan: tidal wave
-GenjuExPickCac: .byte   0, 1                    ; cactuar: 1000 needles
+GenjuExPickCac: .byte   $ab, 1, 0, 7            ; cactuar: 1000 needles 171, 10,000 needles 85
 GenjuExPickDia: .byte   0, 2                    ; diabolos: dark messenger
 GenjuExPickGil: .byte   $49, 3, $92, 6, $db, 5, 0, 4   ; gilgamesh: 73/73/73/37 in 256
 
@@ -57,6 +58,8 @@ GenjuExProp:
         .byte   $6e, $00, $a0, $02, $20, 99, 99, $00, $00, $ff, $00, $00, $00, $00
 ; 6: gilgamesh, power 200, ignores defense
         .byte   $6e, $00, $a0, $02, $20, 99, 200, $00, $00, $ff, $00, $00, $00, $00
+; 7: cactuar, 10,000 needles (9999 damage; gba magic 290)
+        .byte   $6e, $00, $80, $02, $20, 50, 1, $00, $00, ATTACK_SPECIAL_EFFECT::NEEDLES_10000, $00, $00, $00, $00
 GenjuExPropEnd:
 
 ; borrowed animation (attack id) of each variant
@@ -68,6 +71,7 @@ GenjuExAnim:
         .byte   ATTACK::ODIN            ;            1 damage
         .byte   ATTACK::ODIN            ;            power 99
         .byte   ATTACK::RAIDEN          ;            power 200
+        .byte   ATTACK::BLOW_FISH       ; cactuar: 10,000 needles
 ; (only magic/summon animations work here: swdtech animations such as
 ; dispatch or cleave move the caster's sprite around and can hang the game)
 GenjuExAnimEnd:
@@ -75,6 +79,7 @@ GenjuExAnimEnd:
 ; Advance's own summon animations (animation 256 + n; 0: the borrowed one)
 GenjuExOwnAnim:
         .byte   150, 151, 0, 0, 0, 0, 0  ; leviathan (406), cactuar (407)
+        .byte   157                      ; cactuar 10,000 needles (413)
 
 .assert (GenjuExPropEnd - GenjuExProp) = (GenjuExAnimEnd - GenjuExAnim) * 14, error, "GenjuExProp / GenjuExAnim mismatch"
 
@@ -113,6 +118,22 @@ GenjuExOwnAnim:
 
 ;  A: random number (8-bit); zb6: attack id $51-$54
 ; sets zb7 = variant (index into GenjuExProp / GenjuExAnim)
+
+; [ attack name: the name of an advance esper's attack variant ]
+
+;  A: esper attack name index (8-bit); zb7 = variant. Returns A.
+
+.proc GenjuExNameIdx_ext
+        .a8
+        cmp     #GENJU_EX::LEVIATHAN
+        bcc     :+
+        lda     GENJU_EX_ZB7
+        clc
+        adc     #GENJU_ATTACK_NAME::ATTACK_LEVIATHAN
+:       rtl
+.endproc
+
+; ------------------------------------------------------------------------------
 
 .proc GenjuExChoose_ext
         .a8
