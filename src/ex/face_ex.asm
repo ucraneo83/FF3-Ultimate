@@ -22,8 +22,8 @@
 ; ($1a0, vram $7a00) unless someone on the screen rides magitek armor, then the
 ; chocobo rows ($140, vram $7400). The window's close puts the vehicle tiles
 ; back (VehicleGfx). Sprite palette 7 unless a sprite on the screen uses it
-; (vehicles always do), else the highest one no visible sprite uses (saved and
-; restored), priority 3. The dialogue window's scanlines show
+; (vehicles always do), else the highest one no visible sprite uses (objects
+; and the sprites on the screen; saved and restored), priority 3. The dialogue window's scanlines show
 ; only bg1 (the window) and bg3 (the text): while a portrait is up they show
 ; sprites too (main screen hdma data at $7e8183).
 ;
@@ -47,10 +47,13 @@ FACE_VBASE      = FACE_BASE + $32           ; word: vram of the 6x6 block
 FACE_TBASE      = FACE_BASE + $34           ; its first tile (low byte, tiles $1xx)
 FACE_RESTORE    = FACE_BASE + $35           ; nmi: put the vehicle tiles back
 FACE_ATTRV      = FACE_BASE + $36           ; the sprites' attribute (its palette)
-FACE_USED       = FACE_BASE + $37           ; scratch: palettes in use (bit n)
+FACE_USED       = FACE_BASE + $37           ; scratch
 FACE_POFS       = FACE_BASE + $38           ; word: its palette * 32
 FACE_BANK       = FACE_BASE + $3a           ; the portrait's graphics bank
 FACE_IDX        = FACE_BASE + $3c           ; word: index in its table (nmi)
+FACE_WEIGHT     = FACE_BASE + $40           ; 8 bytes: how much each palette is used
+FACE_LOAD       = FACE_BASE + $48           ; character + 1 being sent to vram (0 none)
+FACE_STEP       = FACE_BASE + $49           ; its step: 0 and 1 tiles, 2 the blank ones
 FACE_EXTRA      = 19                        ; PortraitGfxEx: 19 Terra (esper),
 .ifdef GBA_PORTRAITS                        ; 20 Kefka, 21 Gestahl, 22 Cid
 FACE_COUNT      = 23
@@ -90,6 +93,8 @@ SPRITE_PALS     = $7e7500                   ; sprite palette buffer, sent every 
         sta     f:FACE_PALSAVED
         sta     f:FACE_TMON
         sta     f:FACE_RESTORE
+        sta     f:FACE_LOAD
+        sta     f:FACE_STEP
         lda     #FACE_MAGIC_VALUE
         sta     f:FACE_MAGIC
 :       rts
@@ -112,6 +117,7 @@ SPRITE_PALS     = $7e7500                   ; sprite palette buffer, sent every 
         jcs     Done
         sta     f:FACE_CHAR
         lda     f:FACE_UP               ; first portrait of the window: its block
+        ora     f:FACE_LOAD             ; (not while one is being sent)
         bne     :+
         jsr     FacePickBlock
 :       lda     #1
@@ -192,9 +198,16 @@ FACE_OBJECTS    = 48                        ; objects scanned ($29 bytes apart)
 .proc FacePickBlock
         php
         shorta
+; a weight per palette: 16 for each visible object (and its vehicle, palette
+; 7), 1 for each sprite on the screen (OAM slots 6-127: the object list misses
+; some, such as the chocobos of event scenes and effects). The portrait takes
+; the lightest one, the highest on ties: a free one (0) if there is one
+        ldx     #0
         lda     #0
-        sta     f:FACE_USED
-; palettes in use by visible sprites; vehicles use palette 7
+:       sta     f:FACE_WEIGHT,x
+        inx
+        cpx     #8
+        bne     :-
         ldx     #0
         ldy     #FACE_OBJECTS
 Pals:   lda     f:$7e0867,x             ; visible
@@ -202,7 +215,7 @@ Pals:   lda     f:$7e0867,x             ; visible
         lda     f:$7e0880,x             ; palette * 2
         and     #$0e
         lsr
-        jsr     MarkPal
+        jsr     Heavy
         lda     f:$7e0868,x
         and     #$e0
         cmp     #$80                    ; special graphics: no vehicle
@@ -210,7 +223,7 @@ Pals:   lda     f:$7e0867,x             ; visible
         and     #$60
         beq     NextPal
         lda     #7
-        jsr     MarkPal
+        jsr     Heavy
 NextPal:
         longa
         txa
@@ -220,15 +233,49 @@ NextPal:
         shorta
         dey
         bne     Pals
-        lda     #7                      ; 7 if free, else the highest free one
-Try:    pha
-        jsr     PalBit
-        and     f:FACE_USED
-        beq     Found
+        ldx     #6 * 4
+Oam:    lda     f:$7e0301,x             ; y ($e0 and up: off the screen)
+        cmp     #$e0
+        bcs     :+
+        lda     f:$7e0303,x             ; attribute: palette in bits 1-3
+        lsr
+        and     #$07
+        phx
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:FACE_WEIGHT,x
+        inc
+        beq     @Full                   ; (255 at most)
+        sta     f:FACE_WEIGHT,x
+@Full:  plx
+:       inx
+        inx
+        inx
+        inx
+        cpx     #128 * 4
+        bne     Oam
+        lda     #7                      ; the lightest, from 7 down
+        sta     f:FACE_USED             ; (scratch: the best so far)
+        ldx     #6
+Try:    lda     f:FACE_WEIGHT,x
+        phx
+        pha
+        lda     f:FACE_USED
+        longa
+        and     #$00ff
+        tax
+        shorta
         pla
-        dec
+        cmp     f:FACE_WEIGHT,x
+        plx
+        bcs     :+
+        txa
+        sta     f:FACE_USED
+:       dex
         bpl     Try
-        lda     #7                      ; none free: 7 anyway
+        lda     f:FACE_USED
         pha
 Found:  pla
         asl
@@ -272,23 +319,20 @@ Set:    sta     f:FACE_TBASE
         plp
         rts
 
-; a = palette 0-7: set its bit in FACE_USED
-MarkPal:
-        jsr     PalBit
-        ora     f:FACE_USED
-        sta     f:FACE_USED
-        rts
-; a = palette 0-7 -> a = 1 << palette (x kept)
-PalBit: phx
+; a = palette 0-7: an object uses it (+16, 255 at most; x kept)
+Heavy:  phx
         longa
         and     #$0007
         tax
         shorta
-        lda     f:PalBits,x
+        lda     f:FACE_WEIGHT,x
+        clc
+        adc     #16
+        bcc     :+
+        lda     #$ff
+:       sta     f:FACE_WEIGHT,x
         plx
         rts
-PalBits:
-        .byte   $01,$02,$04,$08,$10,$20,$40,$80
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -408,13 +452,16 @@ Closed: lda     f:FACE_ON
         lda     #$e0                    ; full width again
         sta     f:$0000c8
 :       lda     f:FACE_UP               ; portrait tiles in the vehicle rows:
-        beq     :+                      ; the next nmi puts them back
+        ora     f:FACE_LOAD             ; the next nmis put them back
+        beq     :+
         lda     #1
         sta     f:FACE_RESTORE
 :       lda     #0
         sta     f:FACE_ON
         sta     f:FACE_PEND
         sta     f:FACE_UP
+        sta     f:FACE_LOAD
+        sta     f:FACE_STEP
         sta     f:FACE_TMON
         lda     f:FACE_PALSAVED
         beq     Done
@@ -610,14 +657,21 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
 
 ; ------------------------------------------------------------------------------
 
-; [ nmi, after the sprite transfer (field/reset.asm): the portrait's tiles ]
+; [ nmi, after the field's map and text transfers (field/reset.asm): the portrait's tiles ]
 
-; a 6x6 block of tiles at FACE_VRAM: the 5x5 portrait (InitPortrait's
-; layout), the sixth row and column blank
+; a 6x6 block of tiles at FACE_VRAM: the 5x5 portrait (InitPortrait's layout),
+; the sixth row and column blank. Spread over three frames (13 tiles, 12 tiles,
+; the 11 blank ones: about 400 bytes each) so that the field's map and text
+; transfers still fit in vblank (on a scrolling map, the late ones were lost:
+; garbage tiles for a moment); FACE_UP once all is there
 .proc FaceNmi_ext
         php
+        phb
         shorta
         longi
+        lda     #$00                    ; the registers below by absolute address
+        pha                             ; (the text transfers before leave db $7e)
+        plb
         lda     f:FACE_MAGIC
         cmp     #FACE_MAGIC_VALUE
         jne     Done
@@ -630,38 +684,83 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
         lda     f:FACE_CHAR
         inc
         cmp     f:FACE_UP
-        jeq     Done
-        sta     f:FACE_UP
-        stz     hMDMAEN
+        jeq     Done                    ; in vram
+        cmp     f:FACE_LOAD
+        beq     :+                      ; going on with this one
+        sta     f:FACE_LOAD             ; (another one: from the start)
+        lda     #0
+        sta     f:FACE_STEP
+        jsr     FaceSource
+:       stz     hMDMAEN
         lda     #$80
         sta     hVMAINC
-; clear the block: 6 rows of 6 tiles (fixed source, a zero word)
-        lda     #$09
-        sta     hDMA0::CTRL
         lda     #<hVMDATAL
         sta     hDMA0::HREG
+        lda     f:FACE_STEP
+        bne     @Step1
+        ldx     #0                      ; tiles 0-12
+        ldy     #13
+        jsr     FaceTiles
+        bra     @Next
+@Step1: cmp     #1
+        bne     @Blank
+        ldx     #13                     ; tiles 13-24
+        ldy     #12
+        jsr     FaceTiles
+@Next:  lda     f:FACE_STEP
+        inc
+        sta     f:FACE_STEP
+        bra     Done
+; the sixth row (6 tiles) and column (5 tiles): blank (fixed source, a zero)
+@Blank: lda     #$09
+        sta     hDMA0::CTRL
+        longa
+        lda     f:FACE_VBASE
+        clc
+        adc     #5 * $100               ; row 5
+        sta     hVMADDL
+        lda     #6 * 32
+        jsr     FaceZeroDMA
         ldy     #0
-@Clear: longa
+:       longa
         tya
-        xba                             ; row * $100 words (16 tiles)
+        xba                             ; row * $100 words
         clc
         adc     f:FACE_VBASE
+        adc     #5 * 16                 ; column 5
         sta     hVMADDL
+        lda     #32
+        jsr     FaceZeroDMA
+        iny
+        cpy     #5
+        bne     :-
+        shorta                          ; (FaceZeroDMA returns with a 8-bit)
+        lda     f:FACE_LOAD             ; all there
+        sta     f:FACE_UP
+        lda     #0
+        sta     f:FACE_LOAD
+        sta     f:FACE_STEP
+Done:   plb
+        plp
+        rtl
+.endproc
+
+; a (16-bit) = bytes of zeros to vram (address and dma mode set); a8 after
+.proc FaceZeroDMA
+        .a16
+        sta     hDMA0::SIZE
         lda     #.loword(FaceZero)
         sta     hDMA0::ADDR
-        lda     #6 * 32
-        sta     hDMA0::SIZE
         shorta
         lda     #^FaceZero
         sta     hDMA0::ADDR_B
         lda     #BIT_0
         sta     hMDMAEN
-        iny
-        cpy     #6
-        bne     @Clear
-; the 25 portrait tiles, one at a time (PortraitGfx + character * $320)
-        lda     #$01
-        sta     hDMA0::CTRL
+        rts
+.endproc
+
+; FACE_SRC, FACE_BANK: the portrait's first byte (PortraitGfx(Ex) + index * $320)
+.proc FaceSource
         longa
         lda     f:FACE_CHAR
         and     #$00ff
@@ -709,7 +808,13 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
         adc     f:FACE_SRC
         sta     f:FACE_SRC
         shorta
-        ldx     #0
+        rts
+.endproc
+
+; x = first of the 25 tiles, y = how many: one dma each (32 bytes)
+.proc FaceTiles
+        lda     #$01
+        sta     hDMA0::CTRL
 @Tile:  longa
         lda     f:FaceGfxTiles,x        ; source tile * 32
         and     #$00ff
@@ -738,10 +843,9 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
         lda     #BIT_0
         sta     hMDMAEN
         inx
-        cpx     #25
+        dey
         bne     @Tile
-Done:   plp
-        rtl
+        rts
 .endproc
 
 FaceZero:       .word   0
@@ -758,7 +862,7 @@ PortraitPalEx:
 ; [ nmi: the vehicle tiles under the portrait's block back from VehicleGfx ]
 
 ; 6 rows of 6 tiles (192 bytes) at FACE_VBASE + row * $100 words, from
-; VehicleGfx + (vram - $7200) * 2
+; VehicleGfx + (vram - $7200) * 2: rows 0-2 (FACE_RESTORE 1), then 3-5 (2)
 .proc FaceRestoreVehicle
         .a8
         .i16
@@ -770,6 +874,10 @@ PortraitPalEx:
         lda     #<hVMDATAL
         sta     hDMA0::HREG
         ldy     #0
+        lda     f:FACE_RESTORE
+        cmp     #2
+        bne     Row
+        ldy     #3
 Row:    longa
         tya
         xba                             ; row * $100 words
@@ -790,9 +898,14 @@ Row:    longa
         lda     #BIT_0
         sta     hMDMAEN
         iny
+        cpy     #3
+        beq     :+
         cpy     #6
         bne     Row
-        lda     #0
+        lda     #0                      ; all back
+        sta     f:FACE_RESTORE
+        rts
+:       lda     #2                      ; rows 3-5 next frame
         sta     f:FACE_RESTORE
         rts
 .endproc

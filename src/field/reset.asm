@@ -213,9 +213,6 @@ NoMapLoad:
         jsr     UpdateBrightness
         jsr     TfrPal
         jsr     TfrSprites
-.if ::LANG_EN
-        jsl     FaceNmi_ext             ; ff6 advance: dialogue portrait tiles
-.endif
         jsr     TfrMapTiles
         .if ::DEBUG
         ldx     #$45e0                  ; transfer debug tiles to vram
@@ -271,6 +268,10 @@ DoneScroll:
         jsr     TfrDlgCursorGfx
         jsr     TfrDlgTextGfx
         jsr     ClearDlgTextRegion
+.if ::LANG_EN
+        jsl     FaceNmi_ext             ; ff6 advance: dialogue portrait tiles, after
+.endif                                  ; the map's (a few a frame; dma channel 0
+                                        ; before it becomes hdma channel 0 below)
         lda     #$e0                    ; clear fixed color add/sub register
         sta     hCOLDATA
         stz     hMDMAEN                 ; disable dma
