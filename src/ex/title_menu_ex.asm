@@ -600,7 +600,7 @@ Done:   plp
         lda     f:TITLE_STATE
         cmp     #TITLE_LOGO_STATE + 1
         jcs     Done
-:
+:       jsr     BlackBackground
 ; palettes 6 (white text, dark shadow) and 7 (gray text); the hand: 12-15
 ; (the menu's cursor colours, menu_pal/pal_0017)
         ldx     #0
@@ -769,6 +769,34 @@ Press:  lda     f:TM_PRESS
         cpx     #2
         bne     :-
         jmp     Done
+.endproc
+
+; [ with the menu up: the background black and still ]
+
+; The logo is bg1 in palette 0, its flames palette 1. The backdrop (colour 0),
+; palette 1 colour 1 (the flame band's dark fill) and bg palettes 2-7 (the
+; clouds and lightning, which their tasks keep animating) go black every frame,
+; after the tasks (the palette buffer is sent in nmi). Sprite palettes (the
+; copyright text, the menu) stay.
+
+TM_CG           = $7e3000                   ; cutscene palette buffer (cgram copy)
+
+.proc BlackBackground
+        lda     f:TITLE_STATE
+        cmp     #TITLE_LOGO_STATE
+        bne     Done
+        longa
+        lda     #0
+        sta     f:TM_CG                     ; backdrop
+        sta     f:TM_CG+$22                 ; the flame band's dark fill (bg2)
+        ldx     #$0040                      ; bg palettes 2-7
+:       sta     f:TM_CG,x
+        inx
+        inx
+        cpx     #$0100
+        bne     :-
+        shorta
+Done:   rts
 .endproc
 
 ; first tile of each label: main list (8 bytes), Extra list
