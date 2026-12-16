@@ -4951,6 +4951,9 @@ AttackAnimScript:
 ; d1/ead8
 AttackAnimScriptPtrs:
         ptr_tbl ATTACK_ANIM_SCRIPT
+.ifdef GBA_SUMMONS
+        .include "assets/data/btlgfx/summon_ex/script_ptrs.inc"   ; ids $294+
+.endif
 
 .popseg
 

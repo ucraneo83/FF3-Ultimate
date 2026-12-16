@@ -36,6 +36,7 @@ OUT = "assets/data/btlgfx/summon_ex"
 G_SCRIPT_BASE = 0x620000        # scripts: 16-bit addresses inside this block
 G_SCRIPT_PTRS = 0x6207B2          # (verified: 396 of 648 vanilla scripts identical)
 G_GFX_PROP = 0x63E81B
+G_ANIM_PROP = 0x98A20           # animation entries, 15 bytes (14 as on the SNES + 1)
 G_FRAMES_EX = 0x670000          # new frame layouts 2948+ (header at 0x67E000)
 G_FRAMES_EX_DATA = 0x67E008
 G_FRAMES_EX_PTRS = 0x67EED2
@@ -47,6 +48,7 @@ G_TILES = 0x650858              # 4bpp linear copies of the 3bpp attack tiles (G
 V_SCRIPTS = 0x100000            # d0/0000
 V_SCRIPT_PTRS = 0x11EAD8        # d1/ead8
 V_GFX_PROP = 0x14D000           # d4/d000
+V_ANIM_PROP = 0x107FB2          # d0/7fb2
 V_TILESETS_3BPP = 0x120000
 V_TILESETS_2BPP = 0x12C000
 V_TILES_3BPP = 0x130000
@@ -99,7 +101,12 @@ ESPERS = {
     "leviathan": dict(entry=433, scripts={0x28A: "bg1", 0x28B: "sprite", 0x28C: "bg3"},
                       picture=0x28A, bg3_art=0x6FA886, bg3_pal=0x6FB886,
                       drop={0x351B: bytes([0x80, 0x8C, 0x00])}),
+    # Cactuar's 1000 Needles: the picture is the vanilla Cactrot sprite (init type)
+    "cactuar": dict(entry=434, scripts={0x28D: "bg1", 0x28E: "sprite"}, picture=0x28D),
 }
+FIRST_SCRIPT_EX = 0x28A         # the SNES table has ids up to $293 (650-659 unused)
+SNES_SCRIPT_COUNT = 0x294
+FIRST_ENTRY_EX = 433            # Advance's entry 433 = the port's animation 406
 
 
 def u16(b, o):
@@ -165,13 +172,21 @@ class Script:
             a += n
 
     def emit(self, script_ids, drop=None):
+        """script_ids: the ported scripts; every id from FIRST_SCRIPT_EX to the
+        last one gets a label (unused ones the empty GbaAnimNone)."""
         starts = {gptr(i): i for i in script_ids}
+        last = max(max(script_ids), SNES_SCRIPT_COUNT - 1)
+        name = {}
+        for i in range(FIRST_SCRIPT_EX, last + 1):
+            name[i] = f"GbaAnim_{gptr(i):04x}" if i in script_ids else "GbaAnimNone"
         out = []
         drop = dict(drop or {})
         for a in sorted(self.code):
             if a in starts:
                 i = starts[a]
-                out.append(f"        array_label ATTACK_ANIM_SCRIPT, ATTACK_ANIM_SCRIPT::ATTACK_ANIM_SCRIPT_{i - 0x28A + 650}")
+                if i < SNES_SCRIPT_COUNT:
+                    out.append(f"        array_label ATTACK_ANIM_SCRIPT, ATTACK_ANIM_SCRIPT::ATTACK_ANIM_SCRIPT_{i - 0x28A + 650}")
+                out.append(f"; script ${i:03x}")
             if a in self.labels or a in starts:
                 out.append(f"GbaAnim_{a:04x}:")
             data, refs = self.code[a]
@@ -195,7 +210,13 @@ class Script:
                 parts.append(".byte   " + ",".join(f"${x:02x}" for x in data[pos:]))
             out += ["        " + p for p in parts]
         assert not drop, f"drop: not found {[hex(k) for k in drop]}"
-        return out
+        out.append("; ids not ported (yet)")
+        for i in range(FIRST_SCRIPT_EX, SNES_SCRIPT_COUNT):
+            if i not in script_ids:
+                out.append(f"        array_label ATTACK_ANIM_SCRIPT, ATTACK_ANIM_SCRIPT::ATTACK_ANIM_SCRIPT_{i - 0x28A + 650}")
+        out += ["GbaAnimNone:", "        .byte   $00,$20,$ff"]
+        extra = [name[i] for i in range(SNES_SCRIPT_COUNT, last + 1)]
+        return out, extra
 
 
 def build_scripts(script_ids):
@@ -261,6 +282,9 @@ def check_tables():
         vw = struct.unpack_from("<32H", V, V_TILESETS_3BPP + t * 64)
         if any(gba_tile_px(g & 0x3FFF) != snes_tile_px(v & 0x3FFF) for g, v in zip(gw, vw)):
             raise SystemExit(f"tile store or 3bpp tileset {t}: GBA tiles differ from vanilla")
+    same = sum(G[G_ANIM_PROP + i * 15:][:14] == V[V_ANIM_PROP + i * 14:][:14] for i in range(406))
+    if same < 300:
+        raise SystemExit(f"animation entries: only {same} of 406 match vanilla")
     start, ptrs = struct.unpack_from("<II", G, G_FRAMES_EX + 0xE000)
     if (start, ptrs) != (G_FRAMES_EX_DATA - G_FRAMES_EX, G_FRAMES_EX_PTRS - G_FRAMES_EX):
         raise SystemExit("new frame layouts: header does not match")
@@ -287,26 +311,49 @@ def check_tileset(rec, layer, snes_tiles):
 def main():
     os.makedirs(OUT, exist_ok=True)
     snes_tiles = check_tables()
-    inc, gfx_prop, last_frame = [], bytearray(), FIRST_FRAME_EX
+    layer, used, drop, picture = {}, [], {}, set()
     for name, e in ESPERS.items():
-        ids = sorted(e["scripts"])
-        sc = build_scripts(ids)
-        inc += [f"; {name}: scripts ${ids[0]:03x}-${ids[-1]:03x}"] + sc.emit(ids, e.get("drop")) + [""]
-        for i in ids:
-            rec = G[G_GFX_PROP + i * 6:G_GFX_PROP + i * 6 + 6]
-            if i != e.get("picture"):
-                bad = check_tileset(rec, e["scripts"][i], snes_tiles)
-                if bad:
-                    raise SystemExit(f"{name} ${i:03x}: Advance's {bad} differs from vanilla "
-                                     "(new tiles or tilesets are not supported)")
-            fo = rec[2] | rec[3] << 8
-            last_frame = max(last_frame, fo + (rec[0] & 0x3F) - 1)
-            gfx_prop += rec
+        layer.update(e["scripts"])
+        used += sorted(e["scripts"])
+        drop.update(e.get("drop", {}))
+        if "picture" in e:
+            picture.add(e["picture"])
         # init routine: bg3 animation tiles and their palette
         if "bg3_art" in e:
             pal = G[e["bg3_pal"]:e["bg3_pal"] + 32]
             open(f"{OUT}/bg3_{name}.2bpp", "wb").write(linear_to_snes2(G[e["bg3_art"]:e["bg3_art"] + 0x1000], pal))
             open(f"{OUT}/bg3_{name}.pal", "wb").write(pal)
+    sc = build_scripts(sorted(used))
+    inc, extra_ptrs = sc.emit(set(used), drop)
+    # frame records for every id from FIRST_SCRIPT_EX on (Advance's own records)
+    gfx_prop, last_frame = bytearray(), FIRST_FRAME_EX
+    for i in range(FIRST_SCRIPT_EX, max(used) + 1):
+        rec = G[G_GFX_PROP + i * 6:G_GFX_PROP + i * 6 + 6]
+        if i in layer:
+            if i not in picture:
+                bad = check_tileset(rec, layer[i], snes_tiles)
+                if bad:
+                    raise SystemExit(f"script ${i:03x}: Advance's {bad} differs from vanilla "
+                                     "(new tiles or tilesets are not supported)")
+            fo = rec[2] | rec[3] << 8
+            last_frame = max(last_frame, fo + (rec[0] & 0x3F) - 1)
+        gfx_prop += rec
+    # animation entries 433..last ported one, as the port's 406+ (init types
+    # $80-$85 become $7f: ex/genju_anim_ex.asm picks the esper by its bg1 script)
+    last_entry = max(e["entry"] for e in ESPERS.values())
+    props = []
+    for k in range(FIRST_ENTRY_EX, last_entry + 1):
+        r = bytearray(G[G_ANIM_PROP + k * 15:G_ANIM_PROP + k * 15 + 14])
+        if r[10] >= 0x80:
+            r[10] = 0x7F
+        who = [n for n, e in ESPERS.items() if e["entry"] == k]
+        props.append(f"        .byte   " + ",".join(f"${x:02x}" for x in r)
+                     + f"   ; {k - FIRST_ENTRY_EX + 406}: Advance's {k}" + (f" ({who[0]})" if who else " (not ported)"))
+    open(f"{OUT}/anim_prop.inc", "w").write(
+        "; generated by tools/gba_summon_anim.py: animations 406+ (Advance's 433+)\n" + "\n".join(props) + "\n")
+    open(f"{OUT}/script_ptrs.inc", "w").write(
+        "; generated by tools/gba_summon_anim.py: script ids $294+\n"
+        + "".join(f"        .addr   .loword({n})\n" for n in extra_ptrs))
     # Advance's new frame layouts 2948..last_frame as one block: its pointers
     # repeat and go backwards, so keep the block whole (the loader stops at the
     # next pointer or FF FF, as on Advance)
@@ -325,8 +372,8 @@ def main():
     open(f"{OUT}/frames_ptrs.inc", "w").write(
         f"; generated by tools/gba_summon_anim.py: frame layouts 2948-{last_frame}, then the end\n"
         + "".join(f"        .addr   .loword(AttackAnimFramesEx + ${p - base:04x})\n" for p in gp))
-    print(f"{OUT}: {len(gfx_prop) // 6} frame records, frames 2948-{last_frame} "
-          f"({len(frames)} bytes); GBA tables checked")
+    print(f"{OUT}: {len(ESPERS)} espers, {len(props)} entries, {len(gfx_prop) // 6} frame records, "
+          f"frames 2948-{last_frame} ({len(frames)} bytes); GBA tables checked")
 
 
 if __name__ == "__main__":

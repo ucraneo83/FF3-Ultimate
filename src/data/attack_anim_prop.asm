@@ -4569,13 +4569,8 @@ AttackAnimProp:
         end_attack_anim_prop
 
 .ifdef GBA_SUMMONS
-; 406: ff6 advance Leviathan (Advance's entry 433; summons 256+, attack byte 150)
-        .word   $028b, $028a, $028c     ; sprite, bg1, bg3 scripts (summon_ex)
-        .byte   $78, $0a, $77           ; palettes
-        .byte   $27                     ; sound
-        .byte   $7f                     ; init type (ex/genju_anim_ex.asm)
-        .word   $ffff
-        .byte   $10
+; 406+: Advance's own summon animations (its entries 433+, tools/gba_summon_anim.py)
+        .include "assets/data/btlgfx/summon_ex/anim_prop.inc"
 .endif
 
 ; ------------------------------------------------------------------------------

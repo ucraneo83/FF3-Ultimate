@@ -28,11 +28,16 @@ GenjuExMP:
 GenjuExTarget:
         .byte   $6e, $6e, $6e, $6e      ; one side, init half, multi, enemy
 
-; first variant and variant mask (variants - 1, a power of two minus one)
-GenjuExVariantFirst:
-        .byte   0, 1, 2, 3
-GenjuExVariantMask:
-        .byte   0, 0, 0, 3
+; variant of each esper's attack, picked with a random byte r as on Advance
+; (GBA 0x90a3a): pairs "r below" (0 = any r), variant
+GenjuExPick:
+        .byte   GenjuExPickLev - GenjuExPickList, GenjuExPickCac - GenjuExPickList
+        .byte   GenjuExPickDia - GenjuExPickList, GenjuExPickGil - GenjuExPickList
+GenjuExPickList:
+GenjuExPickLev: .byte   0, 0                    ; leviathan: tidal wave
+GenjuExPickCac: .byte   0, 1                    ; cactuar: 1000 needles
+GenjuExPickDia: .byte   0, 2                    ; diabolos: dark messenger
+GenjuExPickGil: .byte   $49, 3, $92, 6, $db, 5, 0, 4   ; gilgamesh: 73/73/73/37 in 256
 
 ; attack data of each variant (14 bytes, same layout as MagicProp)
 ;   targetting, element, flags (3), mp, power, misc, hit rate,
@@ -69,7 +74,7 @@ GenjuExAnimEnd:
 
 ; Advance's own summon animations (animation 256 + n; 0: the borrowed one)
 GenjuExOwnAnim:
-        .byte   150, 0, 0, 0, 0, 0, 0    ; leviathan (406)
+        .byte   150, 151, 0, 0, 0, 0, 0  ; leviathan (406), cactuar (407)
 
 .assert (GenjuExPropEnd - GenjuExProp) = (GenjuExAnimEnd - GenjuExAnim) * 14, error, "GenjuExProp / GenjuExAnim mismatch"
 
@@ -125,11 +130,23 @@ GenjuExOwnAnim:
         tax
         sep     #$20
         .a8
-        pla
-        and     f:GenjuExVariantMask,x
-        clc
-        adc     f:GenjuExVariantFirst,x
+        lda     f:GenjuExPick,x
+        rep     #$20
+        .a16
+        and     #$00ff
+        tax
+        sep     #$20
+        .a8
+@Loop:  lda     f:GenjuExPickList,x     ; r below this (0 = any)?
+        beq     @Take
+        cmp     1,s                     ; the random byte
+        beq     @Next
+        bcs     @Take
+@Next:  inx2
+        bra     @Loop
+@Take:  lda     f:GenjuExPickList+1,x
         sta     GENJU_EX_ZB7
+        pla
         plx
         plp
         rtl

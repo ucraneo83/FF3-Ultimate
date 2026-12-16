@@ -265,6 +265,27 @@ Next:   ldy     GA_SCRIPT_PTR
         ldx     GA_PROP_BG1
         cpx     #$028a
         beq     AnimTypeLeviathan
+        cpx     #$028d
+        beq     AnimTypeCactuar
+.endif
+        rtl
+.endproc
+
+; [ Cactuar, 1000 Needles (Advance's init type $80) ]
+
+; the picture is the vanilla Cactrot sprite (monster graphics $4c)
+
+.proc AnimTypeCactuar
+.ifdef GBA_SUMMONS
+        lda     #6
+        sta     $26
+        lda     #6
+        c2call  CopyThread
+        lda     #7
+        c2call  SetNumThreads
+        ldx     #$004c
+        jsl     LoadSummonGfxBG1_far
+        c2call  LoadSummonPalBG1
 .endif
         rtl
 .endproc
