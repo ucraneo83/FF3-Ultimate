@@ -1,46 +1,46 @@
 
 #text:APOCALYPSE
-{sword}Apocalypse
+{sword}?
 
 #text:ZWILL_CROSSBLADE
-{dagger}Zwill Blade
+{dagger}?
 
 #text:ZANMATO
-{katana}Zanmato
+{katana}?
 
 #text:OBOROZUKI
-{dagger}Oborozuki
+{dagger}?
 
 #text:LONGINUS
-{spear}Longinus
+{spear}?
 
 #text:GODHAND
-{claw}Godhand
+{claw}?
 
 #text:SAVE_THE_QUEEN
-{sword}SaveTheQueen
+{sword}?
 
 #text:STARDUST_ROD
-{staff}Stardust Rod
+{staff}?
 
 #text:ANGEL_BRUSH
-{brush}Angel Brush
+{brush}?
 
 #text:FINAL_TRUMP
-{card}Final Trump
+{card}?
 
 #text:GUNGNIR
-{spear}Gungnir
+{spear}?
 
 #text:DUELING_MASK
-{helm}Dueling Mask
+{helm}?
 
 #text:SCORPION_TAIL
-{special}ScorpionTail
+{special}?
 
 #text:BONE_WRIST
-{relic}Bone Wrist
+{relic}?
 
 #text:EXCALIPOOR
-{sword}Excalipoor
+{sword}?
 

@@ -35,6 +35,7 @@ fi
 mkdir -p build/p0
 python3 -I tools/gba_text.py "$GBA" 0 3261 > build/p0/gba_dlg_all.txt
 
+step python3 -I tools/gba_new_data.py $SNES "$GBA"     # item/monster tables, AI, patch list
 step python3 -I tools/gba_monster_gfx.py $SNES "$GBA"
 step python3 -I tools/gen_advance_maps.py "$GBA"        # also runs gen_advance_events
 step python3 -I tools/gba_menu_font.py "$GBA"           # menu_font.bin: read by the next three tools

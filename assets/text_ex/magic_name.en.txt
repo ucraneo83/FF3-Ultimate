@@ -1,9 +1,9 @@
 
 #text:FLOOD
-{black}Flood
+{black}?
 
 #text:GRAVIJA
-{black}Gravja
+{black}?
 
 #text:VALOR
-{effect}Valor
+{effect}?

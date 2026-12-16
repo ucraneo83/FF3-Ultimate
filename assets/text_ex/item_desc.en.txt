@@ -1,47 +1,47 @@
 #fix:Eat when hungry=Eat when hungry{0}
 
 #text:APOCALYPSE
-{0}
+?{0}
 
 #text:ZWILL_CROSSBLADE
-{0}
+?{0}
 
 #text:ZANMATO
-{0}
+?{0}
 
 #text:OBOROZUKI
-{0}
+?{0}
 
 #text:LONGINUS
-{0}
+?{0}
 
 #text:GODHAND
-{0}
+?{0}
 
 #text:SAVE_THE_QUEEN
-{0}
+?{0}
 
 #text:STARDUST_ROD
-{0}
+?{0}
 
 #text:ANGEL_BRUSH
-{0}
+?{0}
 
 #text:FINAL_TRUMP
-{0}
+?{0}
 
 #text:GUNGNIR
-{0}
+?{0}
 
 #text:DUELING_MASK
-{0}
+?{0}
 
 #text:SCORPION_TAIL
-{0}
+?{0}
 
 #text:BONE_WRIST
-{0}
+?{0}
 
 #text:EXCALIPOOR
-{0}
+?{0}
 

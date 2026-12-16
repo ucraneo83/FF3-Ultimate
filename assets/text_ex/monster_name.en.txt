@@ -1,118 +1,118 @@
 
 #text:ARMODULLAHAN
-Armodullhn
+?
 
 #text:ABADDON
-Abaddon
+?
 
 #text:PLAGUE
-Plague
+?
 
 #text:ZURVAN
-Zurvan
+?
 
 #text:CRYSTAL_DRAGON
-CrystlDrgn
+?
 
 #text:SHIELD_DRAGON
-ShieldDrgn
+?
 
 #text:HEXADRAGON
-Hexadragon
+?
 
 #text:DINOZOMBIE
-Dinozombie
+?
 
 #text:DRAGON_AEVIS
-DrgnAevis
+?
 
 #text:GREAT_DRAGON
-GreatDrgn
+?
 
 #text:MAGIC_DRAGON
-MagicDrgn
+?
 
 #text:DEATH_RIDER
-DeathRider
+?
 
 #text:VILIA
-Vilia
+?
 
 #text:FLAN_PRINCESS
-FlanPrncss
+?
 
 #text:GARGANTUA
-Gargantua
+?
 
 #text:MALBORO_MENACE
-MalboroMen
+?
 
 #text:DARK_BEHEMOTH
-DarkBehmth
+?
 
 #text:ABYSS_WORM
-Abyss Worm
+?
 
 #text:MAXIMERA
-Maximera
+?
 
 #text:EARTH_EATER
-EarthEater
+?
 
 #text:NESLUG_1
-Neslug
+?
 
 #text:NESLUG_2
-Neslug
+?
 
 #text:OMEGA_WEAPON
-OmegaWeapn
+?
 
 #text:RED_DRAGON_2
-Red Dragon
+?
 
 #text:BLUE_DRAGON_2
-Blue Drgn
+?
 
 #text:GOLD_DRAGON_2
-Gold Drgn
+?
 
 #text:SKULL_DRAGON_2
-Skull Drgn
+?
 
 #text:STORM_DRAGON_2
-Storm Drgn
+?
 
 #text:EARTH_DRAGON_2
-EarthDragn
+?
 
 #text:HOLY_DRAGON_2
-Holy Drgn
+?
 
 #text:ICE_DRAGON_2
-Ice Dragon
+?
 
 #text:KAISER_DRAGON
-KaiserDrgn
+?
 
 #text:GILGAMESH
-Gilgamesh
+?
 
 #text:GIGANTUAR
-Gigantuar
+?
 
 #text:LEVIATHAN
-Leviathan
+?
 
 #text:GLUTTURN_1
-Glutturn
+?
 
 #text:GLUTTURN_2
-Glutturn
+?
 
 #text:GLUTTURN_3
-Glutturn
+?
 
 #text:GLUTTURN_4
-Glutturn
+?
 

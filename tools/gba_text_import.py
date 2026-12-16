@@ -45,10 +45,11 @@ LISTS = {
     # SNES field size kept: longer GBA names use the short forms in gba_short_names
     "monster_name": dict(base=5670, kind="name", short=gba_short_names.MONSTER_NAME),
     "magic_name": dict(base=5101, kind="name", short=gba_short_names.MAGIC_NAME),
-    # the GBA list starts at Siren; Ramuh/Ifrit/Shiva keep their (same) SNES names,
-    # the 4 GBA-only espers come from assets/text_ex
+    # the GBA list starts at Siren; Ramuh/Ifrit/Shiva keep their (same) SNES names
     "genju_name": dict(base=5155, kind="name", keep={0, 1, 2}, count=27,
-                       short=gba_short_names.GENJU_NAME),
+                       short=gba_short_names.GENJU_NAME,
+                       # the 4 GBA-only espers: Advance's table of 8-byte names (A=$20)
+                       fixed_ids={k: (0x79C570, 8, k) for k in range(27, 31)}),
     "genju_attack_name": dict(base=5357, kind="name", count=27,
                               short=gba_short_names.GENJU_ATTACK_NAME),
     "item_name": dict(base=4558, kind="name", short=gba_short_names.ITEM_NAME),
@@ -830,6 +831,11 @@ def import_list(g, banks, name, write=True):
     item_size = int(next((h.split(":")[1] for h in header if h.startswith("#item_size")), 0))
     too_long = []
     for k, (label, old) in enumerate(entries):
+        if k in cfg.get("fixed_ids", {}):
+            new = fixed_name(g, *cfg["fixed_ids"][k])
+            assert new, (name, k)
+            out.extend([label, cfg.get("short", {}).get(new, new), ""])
+            continue
         if (k < first_new and k not in cfg.get("new_ids", ())) or k in cfg.get("keep", ())                 or k >= cfg.get("count", len(entries)):
             out.extend([label, old, ""])  # no GBA string for this entry: keep it
             continue

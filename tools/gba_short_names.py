@@ -141,6 +141,9 @@ GENJU_NAME = {
 }
 
 GENJU_NAME["Cait Sith"] = "CaitSith"
+# Advance's own 8-byte esper names cut these two: our short forms instead
+GENJU_NAME["Leviatha"] = "Leviathn"
+GENJU_NAME["Gilgames"] = "Gilgamsh"
 
 # esper summon attacks: 10 characters
 GENJU_ATTACK_NAME = {

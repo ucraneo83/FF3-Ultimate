@@ -8992,7 +8992,7 @@ MonsterSpecialAnim:
 
 ; ------------------------------------------------------------------------------
 
-.include "monster_prop_advance.inc"
+.include "assets/data/advance/monster_prop_advance.inc"   ; tools/gba_new_data.py
 
 .include "monster_prop.mac"
 

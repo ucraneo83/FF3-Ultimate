@@ -3130,7 +3130,7 @@ ItemProp:
 
 ; ------------------------------------------------------------------------------
 
-.include "item_prop_advance.inc"
+.include "assets/data/advance/item_prop_advance.inc"   ; tools/gba_new_data.py
 
 ; ------------------------------------------------------------------------------
 

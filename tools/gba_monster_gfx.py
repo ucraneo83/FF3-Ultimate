@@ -17,7 +17,7 @@ GBA layout (FF6 Advance USA):
 
 Writes:
   assets/gfx/monster_gfx_ex/*.4bpp / advance.pal / advance_large.stn (not in git)
-  src/gfx/monster_gfx_advance.inc (references only, no ripped data)
+  assets/data/advance/monster_gfx_advance.inc (references only, no ripped data)
 
 Usage: python3 tools/gba_monster_gfx.py <vanilla snes.sfc> <ff6 advance.gba>
 """
@@ -36,7 +36,7 @@ GPAL = GT + struct.unpack_from("<H", g, 0x6E7002)[0]
 N_OLD, N_NEW, FIRST = 384, 39, 0x180
 GBA_NEW = 420
 ASSET_DIR = "assets/gfx/monster_gfx_ex"
-INC = "src/gfx/monster_gfx_advance.inc"
+INC = "assets/data/advance/monster_gfx_advance.inc"
 EX_BASE = 0x7000          # gfx ids >= this are tile indices into MonsterGfxEx
 ESPER_PICS = [("LEVIATHAN_PIC", 415), ("DIABOLOS_PIC", 416), ("CACTUAR_PIC", 417),
               ("GILGAMESH_PIC", 418), ("ENKIDU_PIC", 419)]   # 419: Gilgamesh's companion

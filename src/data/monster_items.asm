@@ -2324,46 +2324,8 @@ MonsterItems:
         monster_steal      EMPTY, EMPTY
         monster_drop       EMPTY, EMPTY
 
-; ff6 advance monsters (steal rare/common, drop rare/common, from the GBA)
-        .byte   $d1,$ff,$ea,$ff    ; $180 ARMODULLAHAN
-        .byte   $ec,$ff,$dd,$ff    ; $181 ABADDON
-        .byte   $ff,$ff,$ff,$ff    ; $182 PLAGUE
-        .byte   $ea,$ff,$ff,$ff    ; $183 ZURVAN
-        .byte   $ee,$ff,$ed,$ff    ; $184 CRYSTAL_DRAGON
-        .byte   $ff,$ff,$94,$ff    ; $185 SHIELD_DRAGON
-        .byte   $ea,$f5,$ff,$ff    ; $186 HEXADRAGON
-        .byte   $ec,$f1,$ff,$ff    ; $187 DINOZOMBIE
-        .byte   $d9,$ff,$ff,$ff    ; $188 DRAGON_AEVIS
-        .byte   $ee,$f0,$d9,$ff    ; $189 GREAT_DRAGON
-        .byte   $ed,$ff,$ff,$ff    ; $18a MAGIC_DRAGON
-        .byte   $ff,$ff,$93,$ff    ; $18b DEATH_RIDER
-        .byte   $ed,$ff,$ff,$ff    ; $18c VILIA
-        .byte   $ef,$fa,$ff,$ff    ; $18d FLAN_PRINCESS
-        .byte   $ff,$ff,$e4,$ff    ; $18e GARGANTUA
-        .byte   $e9,$e8,$e8,$ff    ; $18f MALBORO_MENACE
-        .byte   $a1,$f0,$f0,$f0    ; $190 DARK_BEHEMOTH
-        .byte   $ee,$ff,$f0,$ff    ; $191 ABYSS_WORM
-        .byte   $ec,$ff,$ff,$ff    ; $192 MAXIMERA
-        .byte   $fd,$fd,$ff,$ff    ; $193 EARTH_EATER
-        .byte   $ff,$ff,$ff,$ff    ; $194 NESLUG_1
-        .byte   $ff,$ff,$ff,$ff    ; $195 NESLUG_2
-        .byte   $ef,$ff,$31,$ff    ; $196 OMEGA_WEAPON
-        .byte   $ed,$ff,$ff,$ff    ; $197 RED_DRAGON_2
-        .byte   $ea,$ff,$ff,$ff    ; $198 BLUE_DRAGON_2
-        .byte   $ed,$ff,$ff,$ff    ; $199 GOLD_DRAGON_2
-        .byte   $f1,$ff,$ff,$ff    ; $19a SKULL_DRAGON_2
-        .byte   $ec,$ff,$ff,$ff    ; $19b STORM_DRAGON_2
-        .byte   $ea,$ff,$ff,$ff    ; $19c EARTH_DRAGON_2
-        .byte   $ee,$ff,$ff,$ff    ; $19d HOLY_DRAGON_2
-        .byte   $ff,$ff,$ff,$ff    ; $19e ICE_DRAGON_2
-        .byte   $ce,$ff,$ff,$ff    ; $19f KAISER_DRAGON
-        .byte   $64,$d1,$9a,$81    ; $1a0 GILGAMESH
-        .byte   $ff,$ff,$ff,$ff    ; $1a1 GIGANTUAR
-        .byte   $ff,$ff,$ff,$ff    ; $1a2 LEVIATHAN
-        .byte   $d8,$ff,$ff,$ff    ; $1a3 GLUTTURN_1
-        .byte   $ce,$ff,$ff,$ff    ; $1a4 GLUTTURN_2
-        .byte   $68,$ff,$ff,$ff    ; $1a5 GLUTTURN_3
-        .byte   $d3,$ff,$ff,$ff    ; $1a6 GLUTTURN_4
+; ff6 advance monsters (from your GBA ROM, tools/gba_new_data.py)
+.include "assets/data/advance/monster_items_advance.inc"
 
 ; ------------------------------------------------------------------------------
 
