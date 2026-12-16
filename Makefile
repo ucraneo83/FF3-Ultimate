@@ -74,7 +74,7 @@ OBJ_FILES := $(foreach M,$(MODULES),$(OBJ_DIR)/$(M).o)
 # ROM filename
 ROM_PATH := $(ROM_DIR)/ff6-$(LANG)$(ROM_SUFFIX).sfc
 
-.PHONY: all rip clean distclean mml spc wav rng event monster_gfx text dte lz
+.PHONY: all rip clean distclean mml spc wav rng event monster_gfx text dte lz check
 
 # disable default suffix rules
 .SUFFIXES:
@@ -105,6 +105,16 @@ $(ROM_PATH): cfg/ff6-$(LANG).cfg mml localized lz text monster_gfx spc $(OBJ_FIL
 all:
 	$(MAKE) LANG=en
 	$(MAKE) LANG=jp
+
+# -----------------------------------------------------------------------------
+# scripted checks in the emulator (test/checks.txt, tools/run_checks.py):
+# builds both ROMs, then PASS/FAIL per check. Needs the Mesen2 harness (MESENH).
+# -----------------------------------------------------------------------------
+
+check:
+	$(MAKE) ROM_VERSION=1
+	$(MAKE) ROM_VERSION=1 DEBUG=1
+	$(PYTHON) tools/run_checks.py
 
 # -----------------------------------------------------------------------------
 # rules to build event script only

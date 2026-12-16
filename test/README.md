@@ -11,6 +11,28 @@ Settings are passed as environment variables; output goes to `$BOOT_OUT`.
 
 Objects rebuild automatically when the flags change.
 
+## make check (scripted checks with PASS/FAIL)
+
+`make check` builds both ROMs and runs every check of `test/checks.txt` with
+`test/check.lua` (`tools/run_checks.py`, 3 at a time with `-j 3`, about 20 minutes).
+Each check boots a ROM, presses buttons, pokes RAM or starts a battle, and at chosen
+frames hashes the emulated video memory (VRAM, palettes, sprites) and compares it with
+`test/check_golden.txt`; it also fails if the CPU leaves ROM (a crash) or the run stops
+early. Current checks: the debug field, the nine main menu screens, a dialogue with a
+portrait, a battle won, the five summons (Ramuh and the four Advance espers), Flood,
+Gravija, Valor, the new items in the inventory.
+
+- After an intended change of how something looks: `python3 -I tools/run_checks.py
+  --shots NAME` writes screenshots to `build/check/NAME/`; look at them, then
+  `--bless NAME` records the new hashes.
+- Each run uses its own copy of the ROM, so the harness's save RAM file
+  (`HOME/Saves/chk_NAME.srm`) starts empty and is deleted afterwards.
+- The harness must support `MESENH_RAM=zeros` (RAM cleared at power-on; Mesen's default
+  is random RAM, which makes runs differ). Screen hashes are taken from video memory,
+  not the frame buffer: the harness can read the frame buffer mid-frame.
+- A deliberate break (32 bytes of the window graphics inverted) fails menu_main,
+  battle_win and summon_leviathan, as it should.
+
 ## probe.lua (debug ROM)
 
 General-purpose driver: button presses, RAM pokes, a battle start, dumps,
