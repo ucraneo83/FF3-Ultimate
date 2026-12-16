@@ -43,8 +43,9 @@ CODE_EXT_INC = 1
 ; scope of cheap local labels (@name): use plain labels across a call.
 .global BtlGfxRtlC1, BtlGfxRtlC2
 .global LoadAnimGfxProp, LoadSpriteAnimGfx, LoadBG1AnimGfx, LoadBG3AnimGfx
-.global LoadBG3AnimFrames, _c19e80, LoadSpriteAnimPal                  ; bank c1
+.global LoadBG3AnimFrames, _c19e80, LoadSpriteAnimPal, CalcVec         ; bank c1
 .global CopyThread, SetNumThreads, LoadSummonPalBG1, InitCircle        ; bank c2
+.global AnimType5C, AnimType2D                                          ; bank c2
 
 .macro c1call routine
         .local Ret

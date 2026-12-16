@@ -688,6 +688,7 @@ LoadMode7AnimGfx:
 ; [ battle animation init $5c: tekmissile, cleansweep, launcher, missile ]
 
         array_label ANIM_TYPE, $5c
+AnimType5C:                             ; (ff6 advance: Flood runs it too)
 @ee0c:  jsr     InitCircle
         lda     #$3c
         sta     f:hW12SEL
@@ -1861,6 +1862,7 @@ _c2f590:
 ; [ battle animation init $2d: merton ]
 
         array_label ANIM_TYPE, $2d
+AnimType2D:                             ; (ff6 advance: Gravija runs it too)
 @f59e:  jmp     _c2fa33
 
 ; ------------------------------------------------------------------------------

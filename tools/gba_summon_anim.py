@@ -53,13 +53,14 @@ V_TILESETS_3BPP = 0x120000
 V_TILESETS_2BPP = 0x12C000
 V_TILES_3BPP = 0x130000
 V_TILES_3BPP_COUNT = 0x1CA00 // 24
+V_PALETTES = 0x126000           # d2/6000: attack palettes, 8 colours
 
 FIRST_FRAME_EX = 2948
 
 # script command lengths ($80 sub-commands by second byte); others by table
 LEN_MAIN = {
     0x80: None, 0x81: 3, 0x82: 3, 0x83: 2, 0x84: 2, 0x85: 1, 0x86: 2, 0x87: 2,
-    0x88: 2, 0x89: 2, 0x8a: 1, 0x8b: 2, 0x8c: 1, 0x8e: 2, 0x8f: 2, 0x90: 2,
+    0x88: 2, 0x89: 2, 0x8a: 1, 0x8b: 2, 0x8c: 1, 0x8d: 3, 0x8e: 2, 0x8f: 2, 0x90: 2,
     0x91: 1, 0x92: 3, 0x93: 2, 0x94: 1, 0x95: 1, 0x96: 3, 0x97: 2, 0x98: 3,
     0x99: 2, 0x9a: 1, 0x9b: 2, 0x9c: 2, 0x9e: 3, 0x9f: 2, 0xa0: 3, 0xa1: 3,
     0xa2: 2, 0xa3: 3, 0xa4: 3, 0xa5: 8, 0xa6: 4, 0xa7: 1, 0xa8: 1, 0xa9: 3,
@@ -122,6 +123,27 @@ ESPERS = {
                                0x299: "bg1", 0x29A: "sprite"},
                       picture=[0x295, 0x299], obj_art=0x6FB8A6, obj_pal=0x6FC8A6),
 }
+# the three Advance spells (magic $36-$38): Advance rewrote entries 54-56 for
+# them (vanilla 54-56 are the Ramuh/Ifrit/Shiva summons the port keeps); they
+# go after the espers as the port's animations 414-416 (ex/genju_btl.asm)
+SPELLS = {
+    # Flood's rain ($2a0) is a 3bpp tileset on bg3: Advance switches its bg3 to 256
+    # colours for it, the SNES bg3 is 2bpp. Its colours: 0 clear, 1 white, 2-7 navy
+    # (the blue wash); $a4 13 12 cycles 1-3 (the white falls through 1, 2, 3). In 4
+    # colours: navy fixed in 1, the white alternating in 2-3 ($a4 22 12), tiles
+    # converted (bg3_3bpp: value -> 2bpp colour, palette = these $6e colours); the
+    # init ($5c + the tiles) is ex/genju_anim_ex.asm AnimTypeFlood (type $7f)
+    "flood": dict(entry=54, scripts={0x29E: "sprite", 0x29F: "bg1", 0x2A0: "bg3"}, init_ex=True,
+                  bg3_3bpp=dict(script=0x2A0, map=[0, 2, 3, 2, 1, 1, 1, 1], pal=[0, 7, 1, 2]),
+                  patch={a: (bytes([0xA4, 0x13, 0x12]), bytes([0xA4, 0x22, 0x12]))
+                         for a in (0x412A, 0x4131, 0x413A)}),
+    # its sprite script ($829b) runs as the single extra thread, not per target (the
+    # ball); Advance's init type $2d (vanilla: colour math only) also pauses bg1 and
+    # bg3 until the ball arrives ($c2 c0): AnimTypeGravija (type $7f)
+    "gravija": dict(entry=55, scripts={0x29B: "sprite", 0x29C: "bg1", 0x29D: "bg3"}, init_ex=True),
+    "valor": dict(entry=56, scripts={0x2A1: "sprite", 0x2A2: "bg1"}),
+}
+FIRST_SPELL_ANIM = 414
 FIRST_SCRIPT_EX = 0x28A         # the SNES table has ids up to $293 (650-659 unused)
 SNES_SCRIPT_COUNT = 0x294
 FIRST_ENTRY_EX = 433            # Advance's entry 433 = the port's animation 406
@@ -162,6 +184,9 @@ class Script:
                 if sub == 0x2D:     # jump by battle type: 3 addresses
                     refs = [(2, u16(b, 2)), (4, u16(b, 4)), (6, u16(b, 6))]
                     n = 8
+                elif sub == 0x9B:   # Advance: jump by battle type & 3, 4 addresses
+                    refs = [(2 + 2 * k, u16(b, 2 + 2 * k)) for k in range(4)]
+                    n = 10
                 elif sub == 0x32:   # jump table: words until the lowest target
                     k, lo = 0, 0x10000
                     while True:
@@ -199,7 +224,7 @@ class Script:
                 return
             a += n
 
-    def emit(self, script_ids, drop=None, last_id=0):
+    def emit(self, script_ids, drop=None, last_id=0, patch=None):
         """script_ids: the ported scripts; every id from FIRST_SCRIPT_EX to the
         last one gets a label (unused ones the empty GbaAnimNone)."""
         starts = {gptr(i): i for i in script_ids}
@@ -223,6 +248,16 @@ class Script:
                 assert data == drop.pop(a), f"drop ${a:04x}: found {data.hex()}"
                 out.append(f"        ; (Advance's ${a:04x}: " + " ".join(f"{x:02x}" for x in data) + " left out)")
                 continue
+            if patch and a in patch:    # same length, other bytes
+                old, new = patch.pop(a)
+                assert data == old and len(new) == len(old), f"patch ${a:04x}: found {data.hex()}"
+                out.append(f"        .byte   " + ",".join(f"${x:02x}" for x in new)
+                           + f"   ; (Advance's: " + " ".join(f"{x:02x}" for x in old) + ")")
+                continue
+            if data[0] == 0x8d:     # Advance's $8d (the SNES $8d = $8f): vector from
+                # the attacker to the point (b1, b2): $80/$ae in ex/genju_anim_ex.asm
+                out.append(f"        .byte   $80,$ae,${data[1]:02x},${data[2]:02x}")
+                continue
             if data[0] == 0xc5:     # Advance's $c5 has a count and clamps the index;
                 # the SNES $c5 has neither: $80/$af in ex/genju_anim_ex.asm
                 out.append(f"        .byte   $80,$af,${data[1]:02x}")
@@ -239,11 +274,12 @@ class Script:
                 parts.append(".byte   " + ",".join(f"${x:02x}" for x in data[pos:]))
             out += ["        " + p for p in parts]
         assert not drop, f"drop: not found {[hex(k) for k in drop]}"
+        assert not patch, f"patch: not found {[hex(k) for k in patch]}"
         # a relative branch only stays right if nothing between it and its target
-        # changes size ($c5 becomes one byte longer, dropped commands vanish)
+        # changes size ($c5 and $8d become one byte longer, dropped commands vanish)
         for a, t in self.rel:
             for c in self.code:
-                if a < c < t and (self.code[c][0][0] == 0xc5 or c in dropped):
+                if a < c < t and (self.code[c][0][0] in (0xc5, 0x8d) or c in dropped):
                     raise SystemExit(f"relative branch at ${a:04x} spans a resized command at ${c:04x}")
         out.append("; ids not ported (yet)")
         for i in range(FIRST_SCRIPT_EX, SNES_SCRIPT_COUNT):
@@ -442,6 +478,31 @@ def main():
                 near, pal = nearest_map(pal)
             open(f"{OUT}/bg3_{name}.2bpp", "wb").write(linear_to_snes2(art, near))
             open(f"{OUT}/bg3_{name}.pal", "wb").write(pal)
+    patch = {}
+    for name, e in SPELLS.items():
+        layer.update(e["scripts"])
+        used += sorted(e["scripts"])
+        patch.update(e.get("patch", {}))
+        if "bg3_3bpp" in e:         # a 3bpp tileset on bg3 -> 2 KB of 2bpp tiles
+            b = e["bg3_3bpp"]       # (the 128 tiles LoadBG3AnimGfx would load)
+            rec = G[G_GFX_PROP + b["script"] * 6:G_GFX_PROP + b["script"] * 6 + 6]
+            assert not rec[0] & 0x80, f"{name}: bg3 tileset is already 2bpp"
+            tset = rec[1] | ((rec[0] & 0x40) << 2)
+            ws = struct.unpack_from("<128H", V, V_TILESETS_3BPP + tset * 64)
+            gw = struct.unpack_from("<128H", G, G_TILESETS_3BPP + tset * 64)
+            out2 = bytearray()
+            for w, g in zip(ws, gw):
+                assert snes_tiles.get(gba_tile_px(g & 0x3FFF)) == snes_tiles.get(snes_tile_px(w & 0x3FFF))
+                px = snes_tile_px(w & 0x3FFF)
+                for y in range(8):
+                    sy = 7 - y if w & 0x8000 else y
+                    row = [b["map"][px[sy * 8 + (7 - x if w & 0x4000 else x)]] for x in range(8)]
+                    out2 += bytes([sum(((c & 1) << (7 - x)) for x, c in enumerate(row)),
+                                   sum((((c >> 1) & 1) << (7 - x)) for x, c in enumerate(row))])
+            # (2bpp tile = 8 rows of 2 bytes: plane 0, plane 1)
+            pals = struct.unpack_from("<8H", V, V_PALETTES + G[G_ANIM_PROP + e["entry"] * 15 + 8] * 16)
+            open(f"{OUT}/bg3_{name}.2bpp", "wb").write(bytes(out2))
+            open(f"{OUT}/bg3_{name}.pal", "wb").write(struct.pack("<4H", *[pals[k] for k in b["pal"]]))
     # the entries go from 433 to the last ported one; the ones in between that
     # are not ported yet still get script ids (an empty script) and records
     entries_of = lambda e: e.get("entries", [e.get("entry")])
@@ -452,7 +513,7 @@ def main():
             if w != 0xFFFF:
                 last_id = max(last_id, w & 0x7FFF)
     sc = build_scripts(sorted(used))
-    inc, extra_ptrs = sc.emit(set(used), drop, last_id)
+    inc, extra_ptrs = sc.emit(set(used), drop, last_id, patch)
     # frame records for every id from FIRST_SCRIPT_EX on (Advance's own records)
     gfx_prop, last_frame = bytearray(), FIRST_FRAME_EX
     for i in range(FIRST_SCRIPT_EX, last_id + 1):
@@ -476,6 +537,15 @@ def main():
         who = [n for n, e in ESPERS.items() if k in entries_of(e)]
         props.append(f"        .byte   " + ",".join(f"${x:02x}" for x in r)
                      + f"   ; {k - FIRST_ENTRY_EX + 406}: Advance's {k}" + (f" ({who[0]})" if who else " (not ported)"))
+    assert 406 + len(props) == FIRST_SPELL_ANIM, "the spells' animation numbers moved"
+    for k, (name, e) in enumerate(SPELLS.items()):
+        r = G[G_ANIM_PROP + e["entry"] * 15:G_ANIM_PROP + e["entry"] * 15 + 14]
+        r = bytearray(r)
+        assert r[10] < 0x80, f"{name}: Advance-only init type"
+        if e.get("init_ex"):        # the vanilla type plus the port's own work:
+            r[10] = 0x7F            # ex/genju_anim_ex.asm picks it by bg1 script
+        props.append(f"        .byte   " + ",".join(f"${x:02x}" for x in r)
+                     + f"   ; {FIRST_SPELL_ANIM + k}: Advance's {e['entry']} ({name})")
     open(f"{OUT}/anim_prop.inc", "w").write(
         "; generated by tools/gba_summon_anim.py: animations 406+ (Advance's 433+)\n" + "\n".join(props) + "\n")
     open(f"{OUT}/script_ptrs.inc", "w").write(
@@ -518,7 +588,7 @@ def main():
     open(f"{OUT}/frames_ptrs.inc", "w").write(
         f"; generated by tools/gba_summon_anim.py: frame layouts 2948-{last_frame}, then the end\n"
         + "".join(f"        .addr   .loword(AttackAnimFramesEx + ${p - base:04x})\n" for p in gp))
-    print(f"{OUT}: {len(ESPERS)} espers, {len(props)} entries, {len(gfx_prop) // 6} frame records, "
+    print(f"{OUT}: {len(ESPERS)} espers + {len(SPELLS)} spells, {len(props)} entries, {len(gfx_prop) // 6} frame records, "
           f"frames 2948-{last_frame} ({len(frames)} bytes); GBA tables checked")
 
 

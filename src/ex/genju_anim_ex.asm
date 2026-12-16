@@ -28,6 +28,10 @@
 ;   $80/$93  the picture becomes Gilgamesh's companion (Advance's init type $83)
 ;   $80/$94  Diabolos' art over the bg3 tiles (Leviathan's method), palette 1
 ;   $80/$95  circle window off ($2123/$2124 = $33, no window updates)
+;   $80/$91  window 2 open on every line (Flood)
+;   $80/$9b  jump by battle type & 3 (4 addresses; Gravija)
+;   $80/$ae  the port's own: Advance's main op $8d b1 b2 (vector from the
+;            attacker to the point b1, b2; the SNES $8d is $8f)
 ;   $80/$af  the port's own: Advance's $c5 (b1: last index, then b1 + 1
 ;            addresses; jump by the hit counter, held at the last entry). The
 ;            SNES $c5 has no count and runs off the table with many threads
@@ -71,6 +75,18 @@ GA_CACTUAR_PIC  = $01c9                 ; 457 (the big Cactuar, Advance's 417)
 GA_GILGAMESH_PIC = $01ca                ; 458 (Advance's 418)
 GA_DIABOLOS_PIC = $01c8                 ; 456 (Advance's 416)
 GA_WINDOW_UPDATE = $6197                ; w7e6197: copy the window positions in nmi
+GA_BG1_PAUSE    = $60ac                 ; w7e60ac: bg1 animation threads paused
+GA_BG3_PAUSE    = $60ad                 ; w7e60ad: bg3
+GA_WIN_BUF      = $9a1f                 ; w7e9a1f: window positions (4 bytes a line)
+GA_WIN_HDMA     = $9f1f                 ; w7e9f1f: the table the hdma reads
+GA_WIN_POS      = $961f                 ; w7e961f: window 2 left/right a line
+GA_ATTACKER_X   = $6f7e                 ; wAnimThread::AttackerPosX (+ thread ptr)
+GA_ATTACKER_Y   = $6f80
+GA_VEC_DX       = $74d7                 ; wAnimThread::w7e74d7: |dx|
+GA_VEC_POS      = $74d9                 ; current position on the vector
+GA_VEC_ANGLE    = $74db
+GA_VEC_LEN      = $74dc
+GA_FIRST_SPELL_ANIM = 414               ; Flood, Gravija, Valor (tools/gba_summon_anim.py)
 GA_PORTAL       = $961b                 ; unused on the SNES (Advance's $95f0): Diabolos'
                                         ; portal open; bit 7: bg1 moved to the subscreen
 GA_ENKIDU_PIC   = $01cb                 ; 459 (Advance's 419, Gilgamesh's companion)
@@ -99,6 +115,12 @@ GA_ENKIDU_PIC   = $01cb                 ; 459 (Advance's 419, Gilgamesh's compan
         jeq     DiabolosBG3
         cmp     #$95
         jeq     WindowsOff
+        cmp     #$91
+        jeq     OpenWindow2
+        cmp     #$9b
+        jeq     JumpType
+        cmp     #$ae
+        jeq     VecPoint
         cmp     #$af
         jeq     JumpN
 .endif
@@ -218,6 +240,97 @@ WindowsOff:
 :       stz     GA_PORTAL
         jml     AnimCmd00Ret
 
+; $80/$91: window 2 open on every line (Flood). Advance's copy of InitCircle
+; with left 0 and right $ff (vanilla: $ff and 0, closed), then the nmi copy of
+; the window 2 table done at once
+OpenWindow2:
+        ldx     #0
+        txy
+:       lda     #0
+        sta     GA_WIN_BUF+2,x
+        sta     GA_WIN_POS,y
+        lda     #$ff
+        sta     GA_WIN_BUF+3,x
+        sta     GA_WIN_POS+1,y
+        iny2
+        inx4
+        cpx     #$025c
+        bne     :-
+        inc     GA_WINDOW_UPDATE
+        rep     #$20
+        .a16
+        ldx     #0
+:       lda     GA_WIN_BUF+2,x
+        sta     GA_WIN_HDMA+2,x
+        inx4
+        cpx     #152 * 4
+        bne     :-
+        lda     #0
+        sep     #$20
+        .a8
+        jml     AnimCmd00Ret
+
+; $80/$9b: jump by battle type (b1-b8: normal, back, pincer, side)
+JumpType:
+        lda     f:$7e201f               ; battle type
+        and     #$03
+        rep     #$20
+        .a16
+        and     #$00ff
+        asl
+        inc                             ; table at +1
+        tay
+        lda     [GA_SCRIPT_PTR],y
+        dec                             ; the script loop steps over one byte
+        sta     GA_SCRIPT_PTR
+        lda     #0
+        sep     #$20
+        .a8
+        jml     AnimCmd00Ret
+
+; $80/$ae b1 b2: vector from the attacker to the point (b1, b2) (Advance's
+; main op $8d; the SNES $8d is $8f): vanilla $95 with a fixed end point
+VecPoint:
+        ldx     GA_THREAD_PTR
+        lda     GA_ATTACKER_X,x         ; x1, y1 = attacker (255 if off screen)
+        sta     $7d
+        lda     GA_ATTACKER_X+1,x
+        and     #$01
+        beq     :+
+        lda     #$ff
+        sta     $7d
+:       lda     GA_ATTACKER_Y,x
+        sta     $7e
+        lda     GA_ATTACKER_Y+1,x
+        and     #$01
+        beq     :+
+        lda     #$ff
+        sta     $7e
+:       ldy     #1                      ; x2, y2 = b1, b2
+        lda     [GA_SCRIPT_PTR],y
+        sta     $7f
+        iny
+        lda     [GA_SCRIPT_PTR],y
+        sta     $80
+        c1call  CalcVec
+        ldx     GA_THREAD_PTR           ; as vanilla InitVec
+        lda     $88                     ; |dx|
+        sta     GA_VEC_DX,x
+        lda     $85                     ; angle
+        sta     GA_VEC_ANGLE,x
+        rep     #$20
+        .a16
+        lda     $86                     ; length
+        sta     GA_VEC_LEN,x
+        stz     GA_VEC_POS,x            ; position on the vector
+        lda     #0
+        sep     #$20
+        .a8
+        ldy     GA_SCRIPT_PTR           ; skip the two arguments
+        iny2
+        sty     GA_SCRIPT_PTR
+        jml     AnimCmd00Ret
+
 ; $80/$af: jump by the hit counter (Advance's $c5)
 JumpN:  ldy     #1
         lda     [GA_SCRIPT_PTR],y       ; last index
@@ -308,16 +421,31 @@ Next:   ldy     GA_SCRIPT_PTR
         rep     #$10
         .a8
         .i16
-        ldy     #1                      ; only the summon command carries the
-        lda     (GA_CMD_PTR),y          ; mark: Dance and Rage come through here
-        cmp     #BATTLE_CMD::SUMMON     ; with their own 4th byte (Dance: $ff)
+        ldy     #1                      ; only summon and magic carry the mark:
+        lda     (GA_CMD_PTR),y          ; Dance and Rage come through here with
+        cmp     #BATTLE_CMD::SUMMON     ; their own 4th byte (Dance: $ff)
+        beq     @Summon
+        cmp     #BATTLE_CMD::MAGIC
+        beq     @Magic
+        cmp     #BATTLE_CMD::X_MAGIC
         bne     @Base
+@Magic: ldy     #3                      ; Advance spell: 4th byte = $80 | spell
+        lda     (GA_CMD_PTR),y          ; (0-2), the attack byte its glow spell
+        bpl     @Base
+        and     #$7f
+        sta     (GA_CMD_PTR),y
+        clc
+        adc     #GA_FIRST_SPELL_ANIM - 256
+        ldy     #2
+        sta     (GA_CMD_PTR),y
+        bra     @Ex
+@Summon:
         ldy     #3
         lda     (GA_CMD_PTR),y
         bpl     @Base
         and     #$7f
         sta     (GA_CMD_PTR),y
-        ldy     #256 * 14
+@Ex:    ldy     #256 * 14
         bra     :+
 @Base:  ldy     #0
 :       sty     $1e
@@ -346,6 +474,10 @@ Next:   ldy     GA_SCRIPT_PTR
         jeq     AnimTypeCactuarBig
         cpx     #$0292
         jeq     AnimTypeDiabolos
+        cpx     #$029f
+        jeq     AnimTypeFlood
+        cpx     #$029c
+        jeq     AnimTypeGravija
         cpx     #$0295
         jeq     AnimTypeGilgamesh
         cpx     #$0299
@@ -378,6 +510,37 @@ Next:   ldy     GA_SCRIPT_PTR
 .else
         rtl
 .endif
+.endproc
+
+; [ Flood: vanilla init type $5c, then its rain as 2bpp bg3 tiles ]
+
+; Advance shows the rain (a 3bpp tileset) on a 256-colour bg3; here its 4-colour
+; version (tools/gba_summon_anim.py) over the tiles the engine loaded
+
+.proc AnimTypeFlood
+.ifdef GBA_SUMMONS
+        c2call  AnimType5C
+        ldx     #.loword(FloodBG3Gfx)
+        lda     #^FloodBG3Gfx
+        ldy     #.loword(FloodBG3Pal)
+        stz     $14                     ; 4 colours (8 bytes)
+        jsr     LoadBG3ArtN
+.endif
+        rtl
+.endproc
+
+; [ Gravija: Advance's init type $2d ]
+
+; vanilla $2d (Merton) only sets the colour math; Advance's also pauses the bg1
+; and bg3 threads: the lightning and flash wait for the ball ($c2 c0)
+
+.proc AnimTypeGravija
+.ifdef GBA_SUMMONS
+        inc     GA_BG1_PAUSE
+        inc     GA_BG3_PAUSE
+        c2call  AnimType2D
+.endif
+        rtl
 .endproc
 
 ; [ Diabolos (Advance's init type $84) ]
@@ -512,6 +675,14 @@ Next:   ldy     GA_SCRIPT_PTR
 ; bank) -> palette 1 (bg3 palette 4 = its colours 0-3)
 
 .proc LoadBG3Art
+        pha
+        lda     #32                     ; 16 colours
+        sta     $14
+        pla
+.endproc                                ; (falls through)
+
+; $14 = palette bytes (0: 8)
+.proc LoadBG3ArtN
         phy
         pha
         ldy     #$0800
@@ -528,13 +699,17 @@ Next:   ldy     GA_SCRIPT_PTR
         sta     $12
         ply
         sty     $10
-        ldy     #0
+        lda     $14
+        bne     :+
+        lda     #8
+        sta     $14
+:       ldy     #0
 :       lda     [$10],y
         tyx
         sta     f:GA_PAL+$20,x
         sta     f:GA_PAL_COPY+$20,x
         iny
-        cpy     #32
+        cpy     $14
         bne     :-
         rts
 .endproc
@@ -548,7 +723,9 @@ GilgameshObjGfx:                        ; (4 KB each: each in its own 4 KB block
         .incbin "assets/data/btlgfx/summon_ex/obj_gilgamesh.4bpp"
 DiabolosObjGfx:
         .incbin "assets/data/btlgfx/summon_ex/obj_diabolos.4bpp"
-DiabolosBG3Gfx:                         ; (2 KB each, two in a 4 KB block)
+FloodBG3Gfx:                            ; (2 KB each)
+        .incbin "assets/data/btlgfx/summon_ex/bg3_flood.2bpp"
+DiabolosBG3Gfx:
         .incbin "assets/data/btlgfx/summon_ex/bg3_diabolos.2bpp"
 LeviathanBG3Gfx:
         .incbin "assets/data/btlgfx/summon_ex/bg3_leviathan.2bpp"
@@ -560,6 +737,8 @@ DiabolosObjPal:
         .incbin "assets/data/btlgfx/summon_ex/obj_diabolos.pal"
 DiabolosBG3Pal:
         .incbin "assets/data/btlgfx/summon_ex/bg3_diabolos.pal"
+FloodBG3Pal:
+        .incbin "assets/data/btlgfx/summon_ex/bg3_flood.pal"
 BG3MapBlank:
         .repeat 16
         .word   $01ee

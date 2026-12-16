@@ -222,14 +222,21 @@ GenjuExOwnAnim:
         sep     #$20
         .a8
         phx
-        jsr     SpellExIsCast           ; advance spell (src/ex/spells.asm)?
+        lda     GENJU_EX_ZB5            ; magic, x-magic, summon: no mark unless
+        cmp     #BATTLE_CMD::MAGIC      ; set below (the 4th byte is whatever the
+        beq     :+                      ; last action left there; the graphics
+        cmp     #BATTLE_CMD::X_MAGIC    ; code reads it for none of the three)
+        beq     :+
+        cmp     #BATTLE_CMD::SUMMON
+        bne     :++
+:       lda     f:GENJU_EX_GFX_ATTACK+1
+        and     #$7f
+        sta     f:GENJU_EX_GFX_ATTACK+1
+:       jsr     SpellExIsCast           ; advance spell (src/ex/spells.asm)?
         bcs     spell_ex
         lda     GENJU_EX_ZB5
         cmp     #BATTLE_CMD::SUMMON
         bne     done
-        lda     f:GENJU_EX_GFX_ATTACK+1 ; every summon: no mark (the 4th byte is
-        and     #$7f                    ; whatever the last action left there)
-        sta     f:GENJU_EX_GFX_ATTACK+1
         lda     GENJU_EX_ZB6
         sec
         sbc     #ATTACK::FIRST_NINJA
@@ -268,7 +275,24 @@ spell_ex:
         .a8
         lda     f:SpellExAnim,x
         sta     f:GENJU_EX_GFX_ATTACK
+.ifdef GBA_SUMMONS
+; Advance's own animation (414-416). The attack byte is first read for the
+; caster's glow (vanilla: by attack range; Advance: Flood and Gravija black,
+; Valor white/effect), so it gets a spell of that kind; the 4th byte carries
+; the mark and which spell: MagicAnimBase_ext puts the animation in after
+        lda     f:SpellExGlow,x
+        sta     f:GENJU_EX_GFX_ATTACK
+        txa
+        ora     #$80
+        sta     f:GENJU_EX_GFX_ATTACK+1
+.endif
         bra     done
 .endproc
+
+.ifdef GBA_SUMMONS
+; a spell with the caster's glow Advance gives each (black, black, white)
+SpellExGlow:
+        .byte   ATTACK::FIRE, ATTACK::FIRE, ATTACK::CURE
+.endif
 
 ; ------------------------------------------------------------------------------
