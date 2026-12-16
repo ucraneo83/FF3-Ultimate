@@ -50,6 +50,9 @@ def_config LANG_EN, 0
 
 ; evade bugfix by Terii Senshi
 def_config BUGFIX_EVADE, 1
+; ff6 advance: magic damage saturates at 65535 instead of wrapping (Ultima at
+; level 55 / magic power 255 dealt 3514 instead of 9999)
+def_config BUGFIX_MAGIC_OVERFLOW, 1
 
 ; vanish/doom bugfix (as in the GBA version): magic still auto-hits a
 ; vanished target, but no longer bypasses instant death protection

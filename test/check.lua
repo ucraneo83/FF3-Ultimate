@@ -34,6 +34,20 @@ local bframe, bgroup = string.match(os.getenv("BATTLE") or "", "(%d+):(%x+)")
 bframe = tonumber(bframe); bgroup = tonumber(bgroup or "0", 16)
 local win = tonumber(os.getenv("WIN") or "")
 
+-- WATCH "addr,n,f0": log the first n writes to this work ram word from frame f0 (debugging)
+local wa, wn, wf = string.match(os.getenv("WATCH") or "", "(%x+),(%d+),?(%d*)")
+if wa then
+  wa, wn, wf = tonumber(wa, 16), tonumber(wn), tonumber(wf) or 0
+  local count = 0
+  emu.addMemoryCallback(function(addr, value)
+    if count < wn and frame >= wf then
+      count = count + 1
+      local st = emu.getState()
+      log:write(string.format("write %d %04X=%02X pc %02X%04X\n", frame, addr & 0xFFFF, value, st["cpu.k"] or 0, st["cpu.pc"] or 0))
+    end
+  end, emu.callbackType.write, 0x7E0000 + wa, 0x7E0000 + wa + 1, emu.cpuType.snes, emu.memType.snesMemory)
+end
+
 emu.addEventCallback(function()
   local inp = {}
   for _, p in ipairs(seq) do

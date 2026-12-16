@@ -671,9 +671,24 @@ _initdamage:
         lda     #$04
         longa
         jsr     LsrA
+.if BUGFIX_MAGIC_OVERFLOW
+        pha                             ; (x holds the attacker: keep it)
+        lda     $ea                     ; bits left above 16 after the shift: too big
+        and     #$00ff
+        bne     @Max
+        pla
+        clc
+        adc     $11b0
+        bcc     @Store
+        bra     @Sat
+@Max:   pla
+@Sat:   lda     #$ffff                  ; saturate, as Advance does (no wrap-around)
+@Store: sta     $11b0
+.else
         clc
         adc     $11b0
         sta     $11b0
+.endif
         shorta
         rts
 
