@@ -26,6 +26,8 @@
 ;   $80/$92  battlefield tilemap size: b1 bit 6: bg3, bit 7: bg1 (Advance writes
 ;            its own map address | b1; the port keeps its address, b1 bits 0-1)
 ;   $80/$93  the picture becomes Gilgamesh's companion (Advance's init type $83)
+;   $80/$94  Diabolos' art over the bg3 tiles (Leviathan's method), palette 1
+;   $80/$95  circle window off ($2123/$2124 = $33, no window updates)
 ;   $80/$af  the port's own: Advance's $c5 (b1: last index, then b1 + 1
 ;            addresses; jump by the hit counter, held at the last entry). The
 ;            SNES $c5 has no count and runs off the table with many threads
@@ -67,6 +69,10 @@ GA_PAL_COPY     = $7e7c00
 GA_LEVIATHAN_PIC = $01c7                ; monster graphics 455 (gba_monster_gfx.py)
 GA_CACTUAR_PIC  = $01c9                 ; 457 (the big Cactuar, Advance's 417)
 GA_GILGAMESH_PIC = $01ca                ; 458 (Advance's 418)
+GA_DIABOLOS_PIC = $01c8                 ; 456 (Advance's 416)
+GA_WINDOW_UPDATE = $6197                ; w7e6197: copy the window positions in nmi
+GA_PORTAL       = $961b                 ; unused on the SNES (Advance's $95f0): Diabolos'
+                                        ; portal open; bit 7: bg1 moved to the subscreen
 GA_ENKIDU_PIC   = $01cb                 ; 459 (Advance's 419, Gilgamesh's companion)
 
 .import RNGTbl
@@ -89,6 +95,10 @@ GA_ENKIDU_PIC   = $01cb                 ; 459 (Advance's 419, Gilgamesh's compan
         jeq     Tilemap
         cmp     #$93
         jeq     Picture2
+        cmp     #$94
+        jeq     DiabolosBG3
+        cmp     #$95
+        jeq     WindowsOff
         cmp     #$af
         jeq     JumpN
 .endif
@@ -180,6 +190,34 @@ Picture2:
         c2call  LoadSummonPalBG1
         jml     AnimCmd00Ret
 
+; $80/$94: Diabolos' art over the bg3 tiles (the sphere) and its palette
+DiabolosBG3:
+        ldx     #.loword(DiabolosBG3Gfx)
+        lda     #^DiabolosBG3Gfx
+        ldy     #.loword(DiabolosBG3Pal)
+        jsr     LoadBG3Art
+        jml     AnimCmd00Ret
+
+; $80/$95: the circle window off (both window selects $33, no more window
+; position updates)
+WindowsOff:
+        lda     #$33
+        sta     f:hW12SEL
+        sta     f:hW34SEL
+        stz     GA_WINDOW_UPDATE
+        lda     GA_PORTAL               ; bg1 back on the main screen, no colour
+        bpl     :+                      ; math (as the summon intro left it)
+        lda     GA_MAINSCREEN
+        ora     #$01
+        sta     GA_MAINSCREEN
+        lda     #$02
+        sta     $10
+        stz     $11
+        lda     #0
+        jsl     SetColorMathHDMA_far
+:       stz     GA_PORTAL
+        jml     AnimCmd00Ret
+
 ; $80/$af: jump by the hit counter (Advance's $c5)
 JumpN:  ldy     #1
         lda     [GA_SCRIPT_PTR],y       ; last index
@@ -213,7 +251,7 @@ Prio:   ldy     #1
         jcc     Next                    ; bg1 in front: nothing to do
         lda     GA_MATH_HDMA+2          ; colour math layers ($2131)
         bit     #$04
-        jeq     Next                    ; bg3 not blended
+        jeq     PrioPortal              ; bg3 not blended
         and     #$c0                    ; keep add/sub and half
         sta     $11
         lda     GA_SUBSCREEN
@@ -226,6 +264,27 @@ Prio:   ldy     #1
         and     #<~$04
         sta     GA_MAINSCREEN
         lda     #$04                    ; bg3 alone on the subscreen
+        jsl     SetColorMathHDMA_far
+        jmp     Next
+
+; no colour math: inside Diabolos' portal (circle window 2 on bg1 and bg3)
+; Advance draws bg1 over the bg3 starfield. Mode 1 can't put bg3 under bg1
+; and over bg2, and the window selects also cover the menu, so: bg3 stays on
+; top, bg1 goes to the subscreen and is added to bg3 (the starfield is black
+; with stars: Diabolos shows through it, inside the circle only)
+PrioPortal:
+        lda     GA_PORTAL
+        jeq     Next                    ; no portal: bg3 stays on top
+        ora     #$80                    ; (WindowsOff undoes it)
+        sta     GA_PORTAL
+        lda     GA_MAINSCREEN           ; bg1 off the main screen
+        and     #<~$01
+        sta     GA_MAINSCREEN
+        lda     #$02                    ; add the subscreen
+        sta     $10
+        lda     #$04                    ; to bg3
+        sta     $11
+        lda     #$01                    ; bg1 alone on the subscreen
         jsl     SetColorMathHDMA_far
         jmp     Next
 
@@ -276,6 +335,8 @@ Next:   ldy     GA_SCRIPT_PTR
 
 .proc AnimTypeEx_ext
 .ifdef GBA_SUMMONS
+        lda     #0                      ; no portal unless Diabolos opens one
+        sta     f:$7e0000+GA_PORTAL
         ldx     GA_PROP_BG1
         cpx     #$028a
         jeq     AnimTypeLeviathan
@@ -283,6 +344,8 @@ Next:   ldy     GA_SCRIPT_PTR
         jeq     AnimTypeCactuar
         cpx     #$028f
         jeq     AnimTypeCactuarBig
+        cpx     #$0292
+        jeq     AnimTypeDiabolos
         cpx     #$0295
         jeq     AnimTypeGilgamesh
         cpx     #$0299
@@ -311,6 +374,38 @@ Next:   ldy     GA_SCRIPT_PTR
         ldx     #.loword(CactuarBigObjGfx)
         lda     #^CactuarBigObjGfx
         ldy     #.loword(CactuarBigObjPal)
+        jmp     LoadObjArt
+.else
+        rtl
+.endif
+.endproc
+
+; [ Diabolos (Advance's init type $84) ]
+
+; his picture seen through the vanilla circle window (window 2, inverted, on
+; bg1 and bg3; bg2 keeps window 1), his art as sprite tiles $80-$ff
+
+.proc AnimTypeDiabolos
+.ifdef GBA_SUMMONS
+        lda     #8
+        sta     $26
+        lda     #5
+        c2call  CopyThread
+        lda     #6
+        c2call  SetNumThreads
+        ldx     #GA_DIABOLOS_PIC
+        jsl     LoadSummonGfxBG1_far
+        c2call  LoadSummonPalBG1
+        c2call  InitCircle
+        lda     #$3c                    ; bg1: window 2 inverted, bg2: window 1
+        sta     f:hW12SEL
+        lda     #$cc                    ; bg3 (and bg4): window 2 inverted
+        sta     f:hW34SEL
+        lda     #2                      ; portal open (Advance: $95f0 = 2)
+        sta     f:$7e0000+GA_PORTAL
+        ldx     #.loword(DiabolosObjGfx)
+        lda     #^DiabolosObjGfx
+        ldy     #.loword(DiabolosObjPal)
         jmp     LoadObjArt
 .else
         rtl
@@ -402,28 +497,48 @@ Next:   ldy     GA_SCRIPT_PTR
         ldx     #GA_LEVIATHAN_PIC       ; the picture (bg1) and its palette
         jsl     LoadSummonGfxBG1_far
         c2call  LoadSummonPalBG1
-        ldx     #$0800                  ; the wave: bg3 animation tiles (vram
-        stx     $10                     ; $5000, 128 2bpp tiles)
-        ldx     #.loword(LeviathanBG3Gfx)
-        ldy     #$5000
+        ldx     #.loword(LeviathanBG3Gfx)   ; the wave: bg3 animation tiles
         lda     #^LeviathanBG3Gfx
-        jsl     WaitTfrVRAM_far
-        ldx     #32                     ; the last 16 bg3 tilemap entries ($57f0)
-        stx     $10                     ; are not in the bg3 transfer and stay
-        ldx     #.loword(BG3MapBlank)   ; $0000: tile 0 is now the wave crest
-        ldy     #$57f0
-        lda     #^BG3MapBlank
-        jsl     WaitTfrVRAM_far
-        ldx     #0                      ; their colours: palette 1 (bg3 palette 4)
-:       lda     f:LeviathanBG3Pal,x
-        sta     f:GA_PAL+$20,x
-        sta     f:GA_PAL_COPY+$20,x
-        inx
-        cpx     #32
-        bne     :-
+        ldy     #.loword(LeviathanBG3Pal)
+        jsr     LoadBG3Art
 .endif
         rtl
 .endproc
+
+.ifdef GBA_SUMMONS
+; [ esper art as bg3 animation tiles (vram $5000, 128 2bpp tiles) ]
+
+; x = art (2 KB, SNES 2bpp), a = its bank, y = palette (16 colours, same
+; bank) -> palette 1 (bg3 palette 4 = its colours 0-3)
+
+.proc LoadBG3Art
+        phy
+        pha
+        ldy     #$0800
+        sty     $10
+        ldy     #$5000
+        jsl     WaitTfrVRAM_far
+        ldx     #32                     ; the last 16 bg3 tilemap entries ($57f0)
+        stx     $10                     ; are not in the bg3 transfer and stay
+        ldx     #.loword(BG3MapBlank)   ; $0000: tile 0 is now the esper's art
+        ldy     #$57f0
+        lda     #^BG3MapBlank
+        jsl     WaitTfrVRAM_far
+        pla
+        sta     $12
+        ply
+        sty     $10
+        ldy     #0
+:       lda     [$10],y
+        tyx
+        sta     f:GA_PAL+$20,x
+        sta     f:GA_PAL_COPY+$20,x
+        iny
+        cpy     #32
+        bne     :-
+        rts
+.endproc
+.endif
 
 .ifdef GBA_SUMMONS
 .segment "summon_ex_gfx"                ; aligned to $1000: the 4 KB art first so
@@ -431,16 +546,24 @@ CactuarBigObjGfx:                       ; that no single transfer crosses a bank
         .incbin "assets/data/btlgfx/summon_ex/obj_cactuar_big.4bpp"
 GilgameshObjGfx:                        ; (4 KB each: each in its own 4 KB block)
         .incbin "assets/data/btlgfx/summon_ex/obj_gilgamesh.4bpp"
+DiabolosObjGfx:
+        .incbin "assets/data/btlgfx/summon_ex/obj_diabolos.4bpp"
+DiabolosBG3Gfx:                         ; (2 KB each, two in a 4 KB block)
+        .incbin "assets/data/btlgfx/summon_ex/bg3_diabolos.2bpp"
+LeviathanBG3Gfx:
+        .incbin "assets/data/btlgfx/summon_ex/bg3_leviathan.2bpp"
 CactuarBigObjPal:
         .incbin "assets/data/btlgfx/summon_ex/obj_cactuar_big.pal"
 GilgameshObjPal:
         .incbin "assets/data/btlgfx/summon_ex/obj_gilgamesh.pal"
+DiabolosObjPal:
+        .incbin "assets/data/btlgfx/summon_ex/obj_diabolos.pal"
+DiabolosBG3Pal:
+        .incbin "assets/data/btlgfx/summon_ex/bg3_diabolos.pal"
 BG3MapBlank:
         .repeat 16
         .word   $01ee
         .endrep
-LeviathanBG3Gfx:
-        .incbin "assets/data/btlgfx/summon_ex/bg3_leviathan.2bpp"
 LeviathanBG3Pal:
         .incbin "assets/data/btlgfx/summon_ex/bg3_leviathan.pal"
 .endif

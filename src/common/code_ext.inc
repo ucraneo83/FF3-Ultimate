@@ -44,7 +44,7 @@ CODE_EXT_INC = 1
 .global BtlGfxRtlC1, BtlGfxRtlC2
 .global LoadAnimGfxProp, LoadSpriteAnimGfx, LoadBG1AnimGfx, LoadBG3AnimGfx
 .global LoadBG3AnimFrames, _c19e80, LoadSpriteAnimPal                  ; bank c1
-.global CopyThread, SetNumThreads, LoadSummonPalBG1                    ; bank c2
+.global CopyThread, SetNumThreads, LoadSummonPalBG1, InitCircle        ; bank c2
 
 .macro c1call routine
         .local Ret

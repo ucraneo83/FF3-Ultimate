@@ -107,6 +107,14 @@ ESPERS = {
     # 10,000 Needles: the big Cactuar (picture 417), needle art as sprite tiles $80+
     "cactuar_big": dict(entry=440, scripts={0x28F: "bg1", 0x290: "sprite"}, picture=0x28F,
                         obj_art=0x6F9866, obj_pal=0x6FA866),
+    # Diabolos: the portal is the vanilla circle window; his art goes to the sprite
+    # tiles (init) and later over the bg3 tiles ($80/$94: the sphere, 9 shades,
+    # fitted to the 3 colours of a 2bpp layer). His smallest orb sits on the art
+    # tiles of bg1's blank tile: moved to the blank cell 7 (sprite frames patched)
+    "diabolos": dict(entry=435, scripts={0x292: "bg1", 0x293: "bg3", 0x294: "sprite"},
+                     picture=0x292, obj_art=0x6FC8C6, obj_pal=0x6FD8C6,
+                     obj_move={0x1F: 0x07},
+                     bg3_art=0x6FC8C6, bg3_pal=0x6FD8C6, bg3_fit_frames=[2972]),
     # Gilgamesh: four attacks (entries 436-439) on two bg1 scripts; the swords as
     # sprite tiles; $299 (439) changes the picture to the companion ($80/$93)
     "gilgamesh": dict(entries=[436, 437, 438, 439],
@@ -270,13 +278,52 @@ def snes_tile_px(k):
                  | (((t[16 + y] >> (7 - x)) & 1) << 2) for y in range(8) for x in range(8))
 
 
-def linear_to_snes2(data, pal):
-    """GBA 4bpp tiles -> SNES 2bpp; colours 4-15 -> the closest of 1-3."""
-    rgb = [((c & 31), (c >> 5) & 31, (c >> 10) & 31) for c in struct.unpack("<16H", pal)]
-    lum = [r * 3 + g * 6 + b for r, g, b in rgb]
+def lum5(c):
+    return (c & 31) * 3 + ((c >> 5) & 31) * 6 + ((c >> 10) & 31)
+
+
+def nearest_map(pal):
+    """colours 4-15 -> the closest of 1-3 (by brightness); 0-3 stay."""
+    cols = struct.unpack("<16H", pal)
     near = {c: c for c in range(4)}
     for c in range(4, 16):
-        near[c] = min((1, 2, 3), key=lambda k: abs(lum[k] - lum[c]))
+        near[c] = min((1, 2, 3), key=lambda k: abs(lum5(cols[k]) - lum5(cols[c])))
+    return near, pal
+
+
+def fitted_map(pal, art, cells):
+    """3 colours fitted to the pixels of the given 16x16 cells (brightness
+    k-means, weighted by use): returns (index -> 0..3, palette with them as
+    colours 1-3, the rest kept)."""
+    cols = struct.unpack("<16H", pal)
+    count = [0] * 16
+    for k in cells:
+        base = 2 * (k & 7) + 32 * (k >> 3)
+        for t in (base, base + 1, base + 16, base + 17):
+            for b in art[t * 32:t * 32 + 32]:
+                count[b & 15] += 1
+                count[b >> 4] += 1
+    used = sorted((c for c in range(1, 16) if count[c]), key=lambda c: lum5(cols[c]))
+    centres = [lum5(cols[used[int(i * (len(used) - 1) / 2)]]) for i in range(3)]
+    for _ in range(20):
+        groups = [[], [], []]
+        for c in used:
+            groups[min(range(3), key=lambda g: abs(centres[g] - lum5(cols[c])))].append(c)
+        centres = [sum(lum5(cols[c]) * count[c] for c in g) / max(1, sum(count[c] for c in g))
+                   if g else centres[i] for i, g in enumerate(groups)]
+    new = list(cols)
+    for i, g in enumerate(groups):
+        w = sum(count[c] for c in g) or 1
+        rgb = [round(sum(((cols[c] >> (5 * ch)) & 31) * count[c] for c in g) / w) for ch in range(3)]
+        new[1 + i] = rgb[0] | rgb[1] << 5 | rgb[2] << 10
+    near = {0: 0}
+    for c in range(1, 16):
+        near[c] = 1 + min(range(3), key=lambda g: abs(centres[g] - lum5(cols[c])))
+    return near, struct.pack("<16H", *new)
+
+
+def linear_to_snes2(data, near):
+    """GBA 4bpp tiles -> SNES 2bpp, colours mapped by near (index -> 0..3)."""
     out = bytearray()
     for i in range(0, len(data), 32):
         t = data[i:i + 32]
@@ -355,7 +402,7 @@ def check_tileset(rec, layer, snes_tiles):
 def main():
     os.makedirs(OUT, exist_ok=True)
     snes_tiles = check_tables()
-    layer, used, drop, picture = {}, [], {}, set()
+    layer, used, drop, picture, obj_moves = {}, [], {}, set(), []
     for name, e in ESPERS.items():
         layer.update(e["scripts"])
         used += sorted(e["scripts"])
@@ -365,7 +412,15 @@ def main():
         # init routine: sprite tiles $80-$ff (vram $2800) and palette 11. Sprite
         # tile $ee-$ef/$fe-$ff is the blank bg1 tile $2ee: those must stay blank
         if "obj_art" in e:
-            art = G[e["obj_art"]:e["obj_art"] + 0x1000]
+            art = bytearray(G[e["obj_art"]:e["obj_art"] + 0x1000])
+            cell_tiles = lambda k: [2 * (k & 7) + 32 * (k >> 3) + d for d in (0, 1, 16, 17)]
+            for src, dst in e.get("obj_move", {}).items():
+                for ts, td in zip(cell_tiles(src), cell_tiles(dst)):
+                    assert not any(art[td * 32:td * 32 + 32]), f"{name}: cell ${dst:02x} is not blank"
+                    art[td * 32:td * 32 + 32] = art[ts * 32:ts * 32 + 32]
+                    art[ts * 32:ts * 32 + 32] = bytes(32)
+                sprite_ids = [i for i, l in e["scripts"].items() if l == "sprite"]
+                obj_moves.append((sprite_ids, src, dst))
             for t in (0x6E, 0x6F, 0x7E, 0x7F):
                 if any(art[t * 32:t * 32 + 32]):
                     raise SystemExit(f"{name}: art tile ${t:02x} is not blank (it is bg1's blank tile)")
@@ -374,7 +429,18 @@ def main():
         # init routine: bg3 animation tiles and their palette
         if "bg3_art" in e:
             pal = G[e["bg3_pal"]:e["bg3_pal"] + 32]
-            open(f"{OUT}/bg3_{name}.2bpp", "wb").write(linear_to_snes2(G[e["bg3_art"]:e["bg3_art"] + 0x1000], pal))
+            art = G[e["bg3_art"]:e["bg3_art"] + 0x1000]
+            if "bg3_fit_frames" in e:
+                cells = set()
+                for f in e["bg3_fit_frames"]:
+                    a = G_FRAMES_EX + u16(G, G_FRAMES_EX_PTRS + (f - FIRST_FRAME_EX) * 2)
+                    while G[a:a + 2] != b"\xff\xff":
+                        cells.add(G[a + 1] & 0x3F)
+                        a += 2
+                near, pal = fitted_map(pal, art, sorted(cells))
+            else:
+                near, pal = nearest_map(pal)
+            open(f"{OUT}/bg3_{name}.2bpp", "wb").write(linear_to_snes2(art, near))
             open(f"{OUT}/bg3_{name}.pal", "wb").write(pal)
     # the entries go from 433 to the last ported one; the ones in between that
     # are not ported yet still get script ids (an empty script) and records
@@ -424,7 +490,26 @@ def main():
     end = min([p for p in gp if p > max(gp[:nf])] + [G_FRAMES_EX_PTRS - G_FRAMES_EX])
     gp[nf] = end
     assert min(gp) == base and max(gp) == end, "frame pointers outside the block"
-    frames = G[G_FRAMES_EX + base:G_FRAMES_EX + end]
+    frames = bytearray(G[G_FRAMES_EX + base:G_FRAMES_EX + end])
+    # cells moved in the sprite art: patch the frames of those sprite scripts
+    for ids, src, dst in obj_moves:
+        mine = set()
+        for i in ids:
+            rec = G[G_GFX_PROP + i * 6:G_GFX_PROP + i * 6 + 6]
+            fo = rec[2] | rec[3] << 8
+            mine.update(range(fo, fo + (rec[0] & 0x3F)))
+        for f in sorted(mine):
+            if f < FIRST_FRAME_EX:
+                continue
+            a = gp[f - FIRST_FRAME_EX] - base
+            start = a
+            while frames[a:a + 2] != b"\xff\xff" and a < len(frames):
+                if frames[a + 1] & 0x3F == src:
+                    frames[a + 1] = (frames[a + 1] & 0xC0) | dst
+                    others = [g for g in range(FIRST_FRAME_EX, last_frame + 1)
+                              if g not in mine and start <= gp[g - FIRST_FRAME_EX] - base <= a]
+                    assert not others, f"frame {f} is shared with {others}"
+                a += 2
     open(f"{OUT}/scripts.inc", "w").write(
         "; generated by tools/gba_summon_anim.py from the user's GBA ROM (not in git)\n\n"
         + "\n".join(inc) + "\n")
