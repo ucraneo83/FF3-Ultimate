@@ -16,7 +16,19 @@ TABLES = [
     ("MagicProp", 0x046AC0, 0x62BC34, 256 * 14),
     ("CharProp", 0x2D7CA0, 0x62ACAC, 64 * 22),
     ("MonsterProp", 0x0F0000, 0x73798A, 384 * 32),
+    ("MapProp", 0x2D8F00, 0x6E1880, 415 * 33),
+    ("ShortEntrance", 0x1FBF02, 0x735E84, 0x1B9 * 6 + 6),
 ]
+
+# tables where only these bytes are taken (docs/advance_data_diff.md: the rest of their
+# differences are screen adaptations or new content handled elsewhere)
+ONLY = {
+    # byte 1 = warp/x-zone flags: no Warp in Vector, its inn, shops and pub
+    "MapProp": [m * 33 + 1 for m in (0x0F2, 0x0F5, 0x0F6, 0x0F7, 0x0F8, 0x0F9)],
+    # one doorway one tile left (the tiles are the same in both games, so this fixes a trigger
+    # that sat beside the drawn door): map $046 door x and the arrival x from map $045
+    "ShortEntrance": [0x1B5 * 6 + 4, 0x1B9 * 6 + 0],
+}
 
 # byte ranges that are not changes: the GBA puts its 3 new spells at magic
 # $36-$38 and moves ramuh, ifrit and shiva (unchanged) to $100-$102, while the
@@ -33,6 +45,8 @@ def make(snes_path, gba_path, out_path):
     for sym, so, go, n in TABLES:
         for i in range(n):
             if any(a <= i < b for a, b in SKIP.get(sym, [])):
+                continue
+            if sym in ONLY and i not in ONLY[sym]:
                 continue
             if s[so + i] != g[go + i]:
                 lines.append(f"{sym} {i} {s[so + i]:02x} {g[go + i]:02x}")

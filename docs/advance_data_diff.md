@@ -16,8 +16,8 @@ byte for byte. The "not found" ones are explained in section 3.
 | Kefka's AI at the esper gate | one attack | ported | done |
 | Battle groups (random, event, map) | the den and Soul Shrine groups | ported | done |
 | Long entrances, map properties $0DE-$0E6, new maps | new content | ported | done |
-| Map properties: Vector $0F2 and its inn, shops and pub $0F5-$0F9 | **Warp is no longer allowed there** (flag bit) | SNES (Warp allowed) | **port**: a gameplay fix, no look change |
-| Short entrances $1B5 and $1B9 (South Figaro Cave $045/$046 to Cyan's dream, Doma Castle $07D/$07E) | **arrival one tile to the left** | SNES | **port**: two bytes, likely fixes arriving on the wrong tile |
+| Map properties: Vector $0F2 and its inn, shops and pub $0F5-$0F9 | **Warp is no longer allowed there** (flag bit) | ported 2026-12-16 (patch list; tested: $0521 has no Warp bit on $0F2) | done |
+| Short entrances $1B5 and $1B9 (maps $045/$046 to $07E/$07D) | one doorway moved one tile left: the door on $046 (18,39) -> (17,39) and the arrival from $045 (18,38) -> (17,38); the tiles are the same in both games | ported 2026-12-16 (not walked in a test: entrances stay inactive in the harness's injected map loads) | done |
 | Map properties: Doma Castle $0D2 | palette animation removed | SNES | check what it is; if it is a flashing effect, keep SNES (your flash decision) |
 | Map properties: Ebot's Rock $195 | background layer 3 graphics, animation and colour math changed | SNES | check both in game, then decide |
 | Map properties: Scenario Selection $009 | scroll limit 2 rows smaller | SNES | keep SNES (fits Advance's shorter screen) |
@@ -63,7 +63,7 @@ steals and drops, control, sketch, weapon animations, esper data.
 
 ## 4. Proposed next steps
 
-1. Port the two clear fixes: no Warp in Vector, the two Doma dream entrances.
+1. Done 2026-12-16: no Warp in Vector, the doorway.
 2. Look at the four "check" items in game, side by side with Advance: Doma Castle palette
    animation, Ebot's Rock layer, the victory spin, and the one dance background byte.
 3. Then the ending cast names (your decision of today).
