@@ -20,7 +20,7 @@ import colorsys
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -92,6 +92,108 @@ def placeholder(n):
         for i, bit in enumerate(pat):
             if bit == "1":
                 d.point((x0 + k * 4 + i % 3, 9 + i // 3), fill=(255, 255, 255, 255))
+    return im
+
+
+# ---------------------------------------------------------------- icons from the game's art
+# each achievement: a red medal (gold for the first) around game art. "map" = a field sprite
+# sheet and palette (standing, facing down; "ready" = the battle-ready pose), "mon" = a
+# battle sprite (name in assets/gfx/monster_gfx, palette file or advance.pal index).
+# Palettes are the ones the game gives these sprites (src/event/npc_prop.asm).
+ART = [
+    ("map", "terra", "terra"), ("map", "esper_terra", "esper_terra"), ("map", "locke", "locke"),
+    ("map", "strago", "strago_relm_gau_gogo"), ("map", "shadow", "cyan_shadow_setzer"),
+    ("map", "relm", "strago_relm_gau_gogo"), ("map", "mog", "mog_umaro"), ("map", "umaro", "mog_umaro"),
+    ("map", "gogo", "strago_relm_gau_gogo"), ("map", "edgar", "edgar_sabin_celes"),
+    ("map", "sabin", "edgar_sabin_celes"), ("map", "cyan", "cyan_shadow_setzer"),
+    ("map", "gau", "strago_relm_gau_gogo"), ("map", "setzer", "cyan_shadow_setzer"),
+    ("map", "strago", "strago_relm_gau_gogo", "ready"), ("map", "celes", "edgar_sabin_celes"),
+    ("map", "cid", "strago_relm_gau_gogo"), ("map", "kefka", "strago_relm_gau_gogo"),
+    ("map", "rich_man", "locke"), ("map", "treasure_chest", "vehicle"), ("map", "ramuh", "cyan_shadow_setzer"),
+    ("map", "siegfried", "cyan_shadow_setzer"), ("map", "ultros", "mog_umaro"),
+    ("mon", "doom_gaze", "doom_gaze", (38, 4, 19)), ("map", "dragon", "terra"),
+    ("map", "ghost", "edgar_sabin_celes"), ("mon", "atmaweapon", 22),
+]
+FRAMES = {"down": (0, 1, 2, 3, 4, 5), "ready": (62, 63, 64, 65, 66, 67)}
+GFX = os.path.join(ROOT, "assets", "gfx")
+
+
+def snes_pal(data, n=16):
+    out = []
+    for i in range(n):
+        v = data[2 * i] | data[2 * i + 1] << 8
+        out.append(((v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3, 0 if i == 0 else 255))
+    return out
+
+
+def tile_px(data, t):
+    b = data[t * 32:t * 32 + 32]
+    return [[sum(1 << p for p in range(4) if b[(p // 2) * 16 + r * 2 + (p & 1)] >> (7 - c) & 1)
+             for c in range(8)] for r in range(8)]
+
+
+def map_sprite(sheet, palname, pose="down"):
+    d = open(os.path.join(GFX, "map_sprite_gfx", sheet + ".4bpp"), "rb").read()
+    pal = snes_pal(open(os.path.join(GFX, "map_sprite_pal", palname + ".pal"), "rb").read())
+    im = Image.new("RGBA", (16, 24), (0, 0, 0, 0))
+    for k, t in enumerate(FRAMES[pose]):
+        px = tile_px(d, t)
+        for r in range(8):
+            for c in range(8):
+                im.putpixel(((k % 2) * 8 + c, (k // 2) * 8 + r), pal[px[r][c]])
+    return im
+
+
+def monster_sprite(name, pal):
+    d = open(os.path.join(GFX, "monster_gfx", name + ".4bpp"), "rb").read()
+    if isinstance(pal, int):        # a palette of the Advance monsters (advance.pal)
+        pd = open(os.path.join(GFX, "monster_gfx_ex", "advance.pal"), "rb").read()[pal * 32:pal * 32 + 32]
+    else:
+        pd = open(os.path.join(GFX, "monster_gfx", pal + ".pal"), "rb").read()
+    pal = snes_pal(pd)
+    n = 16 if len(d) >= 256 * 32 else 8
+    im = Image.new("RGBA", (n * 8, n * 8), (0, 0, 0, 0))
+    for t in range(n * n):
+        px = tile_px(d, t)
+        for r in range(8):
+            for c in range(8):
+                im.putpixel(((t % n) * 8 + c, (t // n) * 8 + r), pal[px[r][c]])
+    return im
+
+
+def medal(n):
+    kind, name, pal, *pose = ART[n]
+    art = map_sprite(name, pal, *pose) if kind == "map" else monster_sprite(name, pal)
+    if pose and isinstance(pose[0], tuple):     # a big sprite: a square around its head
+        x0, y0, side = pose[0]
+        art = art.crop((x0, y0, x0 + side, y0 + side))
+    art = art.crop(art.getbbox())
+    inner = 19
+    if kind == "mon":                # battle sprites: scaled to fit the disc
+        k = inner / max(art.size)
+        art = art.resize((max(1, round(art.width * k)), max(1, round(art.height * k))), Image.LANCZOS)
+        # dark sprites turn to mush when shrunk: lift brightness and contrast
+        rgb = ImageEnhance.Contrast(ImageEnhance.Brightness(art.convert("RGB")).enhance(1.5)).enhance(1.6)
+        rgb.putalpha(art.split()[3].point(lambda v: 255 if v >= 96 else 0))
+        art = rgb
+    elif art.height > inner:         # field sprites stay pixel for pixel: head and body
+        art = art.crop((0, 0, art.width, inner))
+    gold = n == 0
+    rim = [(64, 40, 8), (200, 150, 40), (250, 220, 120)] if gold else [(64, 8, 8), (176, 32, 32), (240, 128, 96)]
+    im = Image.new("RGBA", (ICON, ICON), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((0, 0, 23, 23), fill=rim[0] + (255,))
+    d.ellipse((1, 1, 22, 22), fill=rim[1] + (255,))
+    d.arc((1, 1, 22, 22), 150, 300, fill=rim[2] + (255,))
+    light = kind == "mon"
+    d.ellipse((3, 3, 20, 20), fill=(96, 104, 150, 255) if light else (52, 60, 104, 255))
+    mask = Image.new("L", (ICON, ICON), 0)
+    ImageDraw.Draw(mask).ellipse((3, 3, 20, 20), fill=255)
+    layer = Image.new("RGBA", (ICON, ICON), (0, 0, 0, 0))
+    layer.paste(art, ((ICON - art.width) // 2, 3 + max(0, (18 - art.height) // 2)), art)
+    clip = Image.new("RGBA", (ICON, ICON), (0, 0, 0, 0))
+    clip.paste(layer, (0, 0), Image.composite(layer.split()[3], Image.new("L", (ICON, ICON), 0), mask))
+    im.alpha_composite(clip)
     return im
 
 
@@ -168,13 +270,17 @@ def main():
             im = Image.open(p)
             badges += 1
         else:
-            im = placeholder(n)
+            try:
+                im = medal(n)
+            except (OSError, ValueError, KeyError) as e:     # art not ripped yet: the numbered medal
+                print(f"achievement {n + 1}: no art ({e}), placeholder")
+                im = placeholder(n)
         t, pl = icon_data(im)
         gfx += t
         pals += pl
     open(os.path.join(dst, "achieve_icons.4bpp"), "wb").write(gfx)
     open(os.path.join(dst, "achieve_pal.bin"), "wb").write(pals)
-    print(f"{COUNT} achievements, {badges} badges, {COUNT - badges} placeholders")
+    print(f"{COUNT} achievements, {badges} badges (assets/achievements/NN.png), the rest from the game's art")
 
 
 if __name__ == "__main__":
