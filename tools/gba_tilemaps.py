@@ -10,13 +10,14 @@ never commit it.
 Usage: python3 -I gba_tilemaps.py <out_dir> [--compare]
 """
 import os
+MAIN = os.environ.get("FF6_MAIN", os.path.expanduser("~/ff6-main"))   # vanilla (main branch) build, see tools/build_gba.sh
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ff6_lzss import decode_lzss  # noqa: E402
 
 GBA = os.path.expanduser("~/ff6a.gba")
-SNES = os.path.expanduser("~/ff6-main/build/en/rom/ff6-en.sfc")
+SNES = os.path.join(MAIN, "build/en/rom/ff6-en.sfc")
 GBA_PTRS = 0x7FF3FC          # 3-byte offsets from the GBA SubTilemap base
 SNES_PTRS, SNES_BASE = 0x19CD90, 0x19D1B0
 SNES_COUNT = 350

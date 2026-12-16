@@ -797,7 +797,7 @@ def write_long_names():
     n = 0
     for b, chain in enumerate(buckets):
         prev = None
-        for sc, fc in chain:
+        for sc, fc in sorted(chain):          # sorted: the same table whatever the import order
             ofs = len(out)
             if prev is None:
                 out[b * 2:b * 2 + 2] = ofs.to_bytes(2, "little")

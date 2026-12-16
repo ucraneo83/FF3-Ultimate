@@ -58,6 +58,21 @@ files to their original state, simply delete those files and run `make rip`
 again, as it will only create files that do not exist and will not affect
 existing files.
 
+### FF6 Advance port (branch `advance`)
+
+The port reads its extra content from your own FF6 Advance (USA) ROM, which is never
+committed. From a fresh clone:
+
+    cp <FF3us 1.1 ROM> vanilla/ff3us-1.1.sfc
+    make rip
+    tools/build_gba.sh <path to your Final Fantasy VI Advance (U).gba>
+    make ROM_VERSION=1
+
+`tools/build_gba.sh` extracts the vanilla text if it is still label-only, builds a reference
+copy of the `main` branch in `build/ref_main` (the event disassembler needs it), and runs
+the generators in order. Everything it writes is untracked. Do not commit the filled-in
+`assets/text/*.txt` files: `git checkout assets/text` empties them again.
+
 ### Assemble and Link ROM File
 
 Run `make` to build the the ROM file. The default version is v1.0 of the

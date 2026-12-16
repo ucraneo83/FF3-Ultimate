@@ -19,6 +19,7 @@ script with it) and this repo's last build's .dbg (enum names).
 """
 import io
 import os
+MAIN = os.environ.get("FF6_MAIN", os.path.expanduser("~/ff6-main"))   # vanilla (main branch) build, see tools/build_gba.sh
 import re
 import sys
 
@@ -389,7 +390,7 @@ def snes_map_init(g, tables, ref):
     `call <own event>`, `call <each Advance entry>` in RAM (the SNES builds only
     the first call, at $0624). MapInitEx_XXX does the same in event code."""
     vanilla = {}                                 # the vanilla table's labels
-    src = os.path.expanduser("~/ff6-main/src/event/map_init_event.asm")
+    src = os.path.join(MAIN, "src/event/map_init_event.asm")
     for ln in open(src):
         a = re.match(r"\s+map_init_ptr (\S+)\s+; \$([0-9a-f]{4}) //", ln)
         if a:

@@ -13,6 +13,7 @@ Usage: python3 -I gba_event_dis.py [--maps 19F-1AE] [--all] [--survey] [--listin
 """
 import argparse
 import os
+MAIN = os.environ.get("FF6_MAIN", os.path.expanduser("~/ff6-main"))   # vanilla (main branch) build, see tools/build_gba.sh
 import re
 import sys
 from collections import Counter, defaultdict
@@ -22,7 +23,7 @@ import ff6_event as fe  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GBA = os.path.expanduser("~/ff6a.gba")
-SNES = os.path.join(HERE, "..", "..", "ff6-main", "build", "en", "rom", "ff6-en.sfc")
+SNES = os.path.join(MAIN, "build/en/rom/ff6-en.sfc")
 SCRIPT = 0x7A0000
 TRIG = (0x303AC, 0x30DEC)
 NPC = (0x30DEE, 0x3122E)
@@ -42,7 +43,7 @@ def gba_len(d, p, nchoice):
 
 def load():
     g = open(GBA, "rb").read()
-    s = open(os.path.expanduser("~/ff6-main/build/en/rom/ff6-en.sfc"), "rb").read()
+    s = open(os.path.join(MAIN, "build/en/rom/ff6-en.sfc"), "rb").read()
     return g, s[0x0A0000:0x0A0000 + SNES_SIZE]
 
 
@@ -294,7 +295,7 @@ def snes_event_symbols():
     """SNES event-script offset -> label name, from the vanilla debug info."""
     kv = re.compile(r'(\w+)=("[^"]*"|[^,]+)')
     names = {}
-    dbg = os.path.expanduser("~/ff6-main/build/en/rom/ff6-en.dbg")
+    dbg = os.path.join(MAIN, "build/en/rom/ff6-en.dbg")
     for ln in open(dbg):
         if not ln.startswith("sym\t") or "type=lab" not in ln:
             continue

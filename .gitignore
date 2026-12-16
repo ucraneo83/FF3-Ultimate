@@ -24,8 +24,8 @@ vanilla/*
 !vanilla/README.md
 tools/char_table/dte_vanilla.json
 
-# achievements: badge images and the generated data (tools/gen_achievements.py)
-assets/achievements/
+# achievements: badge images (achievements.txt is tracked) and the generated data (tools/gen_achievements.py)
+assets/achievements/*.png
 assets/data/achieve/
 
 # FF6 Advance portraits from the user's GBA ROM (tools/gba_portraits.py)
