@@ -114,6 +114,7 @@ all:
 check:
 	$(MAKE) ROM_VERSION=1
 	$(MAKE) ROM_VERSION=1 DEBUG=1
+	$(PYTHON) tools/check_choices.py
 	$(PYTHON) tools/run_checks.py
 
 # -----------------------------------------------------------------------------
