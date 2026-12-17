@@ -47,6 +47,7 @@ TM_SKIP         = TM_BASE + $18             ; A during the intro: 0 off, 1 fade 
                                             ; then restart the title (after the logo)
 TM_SKIPN        = TM_BASE + $19             ; word: fast-forward passes
 TM_PRESS        = TM_BASE + $1b             ; "PRESS ANY BUTTON" is up (logo, no menu)
+TM_HUSHED       = TM_BASE + $1c             ; the skip stopped the opening theme
 TM_MAGIC_VALUE  = $a6
 
 TITLE_BACK_XBIT = $67                       ; event: back to the title
@@ -226,10 +227,11 @@ Done:   plp
         lda     f:TM_SHOWN
         jne     Shown
 ; not shown: as Advance, the logo shows "PRESS ANY BUTTON"; any button brings
-; the menu and The Prelude. A / Start during the intro (clouds and lightning):
-; the screen fades out, the intro runs to the logo while it is black
-; (TitleSkip_ext) and fades back in. After the logo (it fades, the cliffs
-; scroll): A / Start fades out and restarts the title in the dark.
+; the menu and The Prelude. Any button during the intro (clouds and lightning):
+; the music stops and the screen fades out, the intro runs to the logo while it
+; is black and silent (TitleSkip_ext), then the logo and the menu fade in on a
+; black, still screen with The Prelude. After the logo (it fades, the cliffs
+; scroll): any button fades out the same way and restarts the title in the dark.
         lda     f:TITLE_STATE
         cmp     #TITLE_LOGO_STATE
         bcc     Intro
@@ -246,37 +248,25 @@ Done:   plp
         bra     Show
 Late:   lda     #0
         sta     f:TM_PRESS
-        lda     f:TM_T
-        and     #<PAD_A
-        bne     :+
-        lda     f:TM_T+1
-        and     #>PAD_START
+        jsr     AnyButton
         jeq     Wait
-:       lda     #4
+        lda     #4
         sta     f:TM_SKIP
+        jsr     MusicOff
         jmp     Wait
-Intro:  lda     f:TM_T
-        and     #<PAD_A
-        bne     StartSkip
-        lda     f:TM_T+1
-        and     #>PAD_START
+Intro:  jsr     AnyButton
         jeq     Wait
 StartSkip:
         lda     #1
         sta     f:TM_SKIP
+        jsr     MusicOff
         jmp     Wait
 Show:   lda     #1
         sta     f:TM_SHOWN
         sta     f:TM_TOUCHED            ; the title waits
         lda     #0
         sta     f:TM_PRESS
-        lda     #$10                    ; The Prelude (as PlayTitleSong)
-        sta     f:$001300
-        lda     #SONG_PRELUDE
-        sta     f:$001301
-        lda     #$ff
-        sta     f:$001302
-        jsl     ExecSound_ext
+        jsl     PlayPrelude
         jmp     Wait
 
 ; after the logo (it fades, the cliffs and clouds scroll): A or Start fades out
@@ -378,6 +368,22 @@ Touched:
         pla
         rts
 
+; z clear if any button was just pressed (a x l r, b y select start)
+AnyButton:
+        lda     f:TM_T
+        and     #$f0
+        bne     :+
+        lda     f:TM_T+1
+        and     #$f0
+:       rts
+
+; the skip: the music stops as the screen fades out
+MusicOff:
+        lda     #0
+        sta     f:TM_HUSHED
+        jsl     TitleMusicOff
+        rts
+
 ; a = step (+1 / -1): the next row that is on, wrapping
 Step:   sta     f:TM_T+2
         lda     f:TM_CUR
@@ -463,7 +469,15 @@ FadeOut:
 ; the cloud states, SKIP_FLAMES while the logo burns in, none before the text
 Fast:   lda     #$80                    ; stay blank (state 0 turns it on)
         sta     f:$7e0032
-        lda     f:TITLE_STATE
+        lda     f:TITLE_STATE           ; state 1 started the opening theme:
+        cmp     #2                      ; stop it (once) so the screen stays
+        bcc     :+                      ; silent until The Prelude
+        lda     f:TM_HUSHED
+        bne     :+
+        lda     #1
+        sta     f:TM_HUSHED
+        jsl     TitleMusicOff
+:       lda     f:TITLE_STATE
         cmp     #4
         beq     @Flames
         cmp     #TITLE_LOGO_STATE
@@ -506,9 +520,12 @@ Fast:   lda     #$80                    ; stay blank (state 0 turns it on)
 :       cmp     #$8000 + SKIP_SETTLE
         shorta
         bcc     Again
-        lda     #1                      ; done: the logo, "PRESS ANY BUTTON",
-        sta     f:TM_PRESS              ; then fade in (the title waits)
-        sta     f:TM_TOUCHED
+        lda     #1                      ; done: fade in on the logo and the
+        sta     f:TM_SHOWN              ; menu, black and still (the title
+        sta     f:TM_TOUCHED            ; waits), with The Prelude
+        lda     #0
+        sta     f:TM_PRESS
+        jsl     PlayPrelude
         lda     #3
         sta     f:TM_SKIP
         lda     #0
@@ -533,6 +550,36 @@ FadeIn: lda     f:$7e0032
 Done:   plp
         clc
         clv
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ The Prelude: Advance's title menu music ]
+
+.proc PlayPrelude
+        php
+        shorta
+        lda     #$10                    ; play song (as PlayTitleSong)
+        sta     f:$001300
+        lda     #SONG_PRELUDE
+        sta     f:$001301
+        lda     #$ff
+        sta     f:$001302
+        jsl     ExecSound_ext
+        plp
+        rtl
+.endproc
+
+; [ stop the music (as cutscene SoundOff) ]
+
+.proc TitleMusicOff
+        php
+        shorta
+        lda     #$f0
+        sta     f:$001300
+        jsl     ExecSound_ext
+        plp
         rtl
 .endproc
 
@@ -796,6 +843,15 @@ TM_CG           = $7e3000                   ; cutscene palette buffer (cgram cop
         cpx     #$0100
         bne     :-
         shorta
+        lda     #$f0                        ; the lightning bolt and any other
+        ldx     #17 * 4 + 1                 ; task sprite (slots 17-111) off the
+:       sta     f:$7e0300,x                 ; screen; the copyright text (0-16)
+        inx                                 ; and the menu (112-124) stay
+        inx
+        inx
+        inx
+        cpx     #112 * 4 + 1
+        bne     :-
 Done:   rts
 .endproc
 
