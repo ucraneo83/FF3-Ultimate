@@ -3,6 +3,7 @@
 --   SEQ     "f:button,..."      presses held 4 frames (a b x y l r up down left right start select)
 --   POKE    "f:addr=val,..."    work ram writes (hex), once
 --   SPOKE   "f:offset=val,..."  save ram writes (hex), once
+--   SRMLOAD path              a save file copied into save ram at frame 1
 --   HOLD    "f0-f1:addr=val,..." work ram written every frame in f0..f1
 --   BATTLE  "f:group"           start battle group (hex) at frame f (debug ROM field)
 --   WIN     "f"                 from frame f on, monsters die (hp 0, wounded)
@@ -91,6 +92,13 @@ emu.addEventCallback(function()
   frame = frame + 1
   for _, p in ipairs(pokes) do if p[1] == frame then emu.write(p[2], p[3], W) end end
   for _, p in ipairs(spokes) do if p[1] == frame then emu.write(p[2], p[3], S) end end
+  if frame == 1 and os.getenv("SRMLOAD") then   -- SRMLOAD=path: a save file into save ram
+    local fh = io.open(os.getenv("SRMLOAD"), "rb")
+    if fh then
+      local d = fh:read("*a"); fh:close()
+      for i = 1, #d do emu.write(i - 1, d:byte(i), S) end
+    end
+  end
   for _, h in ipairs(holds) do if frame >= h[1] and frame <= h[2] then emu.write(h[3], h[4], W) end end
   if evs[frame] then inject(evs[frame]) end
   if bframe == frame then          -- debug ROM: battle group in $11E0, then the battle flag
