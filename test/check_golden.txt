@@ -1,4 +1,7 @@
 # expected screen hashes of test/checks.txt (tools/run_checks.py --bless)
+battle_ko 500 502DC827
+battle_ko 700 3118C954
+battle_ko 900 2659895E
 battle_win 600 935E9838
 battle_win 900 199C22D1
 battle_win 1200 9109133E

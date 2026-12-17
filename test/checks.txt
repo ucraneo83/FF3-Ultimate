@@ -22,6 +22,8 @@ dialogue       | debug | 900  | EV=300:4B2A00 SEQ=500:a,700:a | hash@450 hash@65
 
 # ---- battle: group 0, monsters killed, victory
 battle_win     | debug | 1500 | BATTLE=242:0 WIN=700 | hash@600 hash@900 hash@1200 hash@1450
+battle_ko      | debug | 920 | POKE=200:1614=80,200:1609=00,200:160A=00 BATTLE=242:0 | hash@500 hash@700 hash@900
+# (a party member KO'd at the start: the battle must run; 2026-12-16 hang in the dead-flag routine)
 
 # ---- summons: Terra equips the esper, 250 MP, group 0; her menu opens first: Magic, up to the esper, cast
 summon_ramuh     | debug | 1420 | POKE=200:161E=0,200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400

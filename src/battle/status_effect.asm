@@ -687,15 +687,22 @@ removeerase:
 _c246a9:
 setnowdead:
 .if BUGFIX_SKY_KO
+; called with a 16-bit accumulator (status set loop): switch to 8 bits here so
+; the immediate below has the right size whatever the caller
+_sky_asize = .asize
 @46a9:  cpy     #$08
         bcs     :+                      ; a character who dies loses sky (ff6 advance)
+        php
+        shorta
         lda     near wTargetProp2::RetalFlags,y
-.if .asize = 16
-        and     #.loword(~RETAL_FLAGS::RETORT)
-.else
         and     #<~RETAL_FLAGS::RETORT
-.endif
         sta     near wTargetProp2::RetalFlags,y
+        plp
+.if _sky_asize = 16
+        .a16
+.else
+        .a8
+.endif
 :       lda     near wTargetMask,y     ; character/monster mask
 .else
 @46a9:  lda     near wTargetMask,y     ; character/monster mask
