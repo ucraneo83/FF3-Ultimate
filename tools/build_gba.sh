@@ -25,7 +25,10 @@ fi
 export FF6_MAIN=${FF6_MAIN:-$ROOT/build/ref_main}
 if [ ! -f "$FF6_MAIN/build/en/rom/ff6-en.sfc" ]; then
   echo "== building the reference build of main in $FF6_MAIN"
-  [ -d "$FF6_MAIN" ] || git worktree add --detach "$FF6_MAIN" main
+  # a clone made with -b advance has no local main: use the remote one then
+  MAIN_REF=main
+  git rev-parse -q --verify main > /dev/null || MAIN_REF=origin/main
+  [ -d "$FF6_MAIN" ] || git worktree add --detach "$FF6_MAIN" "$MAIN_REF"
   mkdir -p "$FF6_MAIN/vanilla"
   cp vanilla/*.sfc "$FF6_MAIN/vanilla/"
   (cd "$FF6_MAIN" && make rip > rip.log 2>&1 && make > make.log 2>&1)
