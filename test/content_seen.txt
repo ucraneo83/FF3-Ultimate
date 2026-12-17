@@ -1,0 +1,168 @@
+# Test evidence for docs/content_matrix.md (tools/content_matrix.py reads this file).
+# key | evidence. Only what a test actually showed; leave a row out rather than guess.
+# Sources: release/TESTING.md (sections 1 and 3), docs/dragons_den_plan.md, make check.
+
+# ---- items: the 11 formation prizes were each given and found in the inventory (11 of 11)
+item:APOCALYPSE        | prize after beating the Red Dragon, in the inventory (prize test 11/11, TESTING.md)
+item:ZWILL_CROSSBLADE  | prize after beating the Gold Dragon (prize test 11/11)
+item:ZANMATO           | prize after beating the Holy Dragon (prize test 11/11)
+item:OBOROZUKI         | Soul Shrine prize, formation $271 (prize test 11/11)
+item:LONGINUS          | prize after beating the Storm Dragon (prize test 11/11)
+item:GODHAND           | prize after beating the Earth Dragon (prize test 11/11)
+item:SAVE_THE_QUEEN    | prize after beating the Blue Dragon (prize test 11/11)
+item:ANGEL_BRUSH       | Soul Shrine prize, formation $272 (prize test 11/11)
+item:FINAL_TRUMP       | prize after beating the Ice Dragon (prize test 11/11)
+item:GUNGNIR           | Soul Shrine prize, formation $273 (prize test 11/11)
+item:SCORPION_TAIL     | prize after beating the Skull Dragon (prize test 11/11)
+item:EXCALIPOOR        | Jidoor auction in its story state: three bids, "Obtained Excalipoor!" (TESTING.md)
+item:STARDUST_ROD      | Dragons' Den chest, opened in the P3 debug walkthrough (docs/dragons_den_plan.md)
+item:DUELING_MASK      | Dragons' Den chest, opened in the P3 debug walkthrough (docs/dragons_den_plan.md)
+item:BONE_WRIST        | Dragons' Den chest, opened in the P3 debug walkthrough (docs/dragons_den_plan.md)
+
+# ---- monsters
+monster:RED_DRAGON_2   | fought at level 99 from its seal, own AI (TESTING.md)
+monster:BLUE_DRAGON_2  | fought at level 99 with the guide's strategy (TESTING.md)
+monster:GOLD_DRAGON_2  | fought at level 99 with the guide's strategy (TESTING.md)
+monster:SKULL_DRAGON_2 | fought at level 99 with the guide's strategy (TESTING.md)
+monster:STORM_DRAGON_2 | fought at level 99 with the guide's strategy (TESTING.md)
+monster:EARTH_DRAGON_2 | fought at level 99 with the guide's strategy (TESTING.md)
+monster:HOLY_DRAGON_2  | fought at level 99 with the guide's strategy (TESTING.md)
+monster:ICE_DRAGON_2   | fought at level 99 with the guide's strategy (TESTING.md)
+monster:KAISER_DRAGON  | Soul Shrine last set, then "Obtained Master's Crown!" (TESTING.md)
+monster:LEVIATHAN      | ferry scene in its story state, battle with its AI (auto-won), magicite (TESTING.md)
+monster:GILGAMESH      | Excalipoor wager, scene and battle (auto-won), magicite, Genji Helmet drop (TESTING.md)
+monster:GIGANTUAR      | world tile (63,192) after 10 Cactrots, won at level 99 (TESTING.md)
+monster:EARTH_EATER    | Dragons' Den boss, met in the scripted den walk (battle auto-won, TESTING.md)
+monster:GARGANTUA      | Dragons' Den boss, met in the scripted den walk (battle auto-won)
+monster:MALBORO_MENACE | Dragons' Den boss, met in the scripted den walk (battle auto-won)
+monster:ABYSS_WORM     | Dragons' Den boss, met in the scripted den walk (battle auto-won)
+monster:DARK_BEHEMOTH  | Dragons' Den boss, met in the scripted den walk (battle auto-won)
+monster:OMEGA_WEAPON   | Dragons' Den, met in the scripted den walk (battle auto-won)
+monster:FLAN_PRINCESS  | Soul Shrine prize battle $271 (prize test 11/11)
+monster:PLAGUE         | Soul Shrine prize battle $272 (prize test 11/11)
+monster:NESLUG_1       | Soul Shrine prize battle $273 (prize test 11/11)
+monster:NESLUG_2       | Soul Shrine prize battle $273 (prize test 11/11)
+monster:GLUTTURN_1     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed (TESTING.md)
+monster:GLUTTURN_2     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed
+monster:GLUTTURN_3     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed
+monster:GLUTTURN_4     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed
+
+# ---- espers (27 Leviathan, 28 Cactuar, 29 Diabolos, 30 Gilgamesh) and spells
+esper:27 | magicite after the Leviathan scene; summon animation in make check (summon_leviathan)
+esper:28 | magicite after Gigantuar; summon in make check (summon_cactuar)
+esper:29 | given in the den after Kaiser (scripted den walk); summon in make check (summon_diabolos)
+esper:30 | magicite after the Gilgamesh battle; summon in make check (summon_gilgamesh)
+spell:Flood   | cast in make check (spell_flood; learned through a debug poke, not from Leviathan)
+spell:Gravija | cast in make check (spell_gravija; learned through a debug poke)
+spell:Valor   | cast in make check (spell_valor; learned through a debug poke)
+
+# ---- maps: the den maps were walked end to end by script, no teleports (TESTING.md)
+map:19f | Dragons' Den, scripted walk end to end
+map:1a0 | Dragons' Den, scripted walk end to end
+map:1a1 | Dragons' Den, scripted walk end to end
+map:1a2 | Dragons' Den, scripted walk end to end
+map:1a3 | Dragons' Den, scripted walk end to end
+map:1a4 | Dragons' Den, scripted walk end to end
+map:1a5 | Dragons' Den, scripted walk end to end
+map:1a6 | Dragons' Den, scripted walk end to end
+map:1a7 | Dragons' Den, scripted walk end to end
+map:1a8 | Dragons' Den, scripted walk end to end
+map:1a9 | Dragons' Den, scripted walk end to end
+map:1aa | Dragons' Den, scripted walk end to end
+map:1ab | Dragons' Den, scripted walk end to end
+map:1ac | Dragons' Den, scripted walk end to end
+map:1ae | Dragons' Den, scripted walk end to end
+map:0de | Gilgamesh scene in its story state (TESTING.md)
+map:0df | the save-only room after "the end", by script (TESTING.md)
+map:0e3 | den entrance in its real story state (TESTING.md, P4)
+map:0e4 | Leviathan ferry scene in its story state (TESTING.md)
+map:0e5 | Soul Shrine island: shrine runs (TESTING.md)
+map:0e6 | Soul Shrine: shrine runs, door freeze fixed (TESTING.md)
+
+# ---- formations
+formation:275 | Red Dragon, fought at level 99
+formation:276 | Blue Dragon, fought at level 99
+formation:277 | Gold Dragon, fought at level 99
+formation:278 | Skull Dragon, fought at level 99
+formation:279 | Storm Dragon, fought at level 99
+formation:27a | Earth Dragon, fought at level 99
+formation:27b | Holy Dragon, fought at level 99
+formation:27c | Ice Dragon, fought at level 99
+formation:27d | Kaiser Dragon, Soul Shrine last set
+formation:27e | Gilgamesh battle (auto-won)
+formation:27f | Gigantuar, won at level 99
+formation:280 | Leviathan battle (auto-won)
+formation:26c | den boss, scripted den walk (auto-won)
+formation:26d | den boss, scripted den walk (auto-won)
+formation:26e | den boss, scripted den walk (auto-won)
+formation:26f | den boss, scripted den walk (auto-won)
+formation:270 | den boss, scripted den walk (auto-won)
+formation:274 | Omega Weapon, scripted den walk (auto-won)
+formation:271 | Soul Shrine prize battle (prize test 11/11)
+formation:272 | Soul Shrine prize battle (prize test 11/11)
+formation:273 | Soul Shrine prize battle (prize test 11/11)
+formation:281 | Soul Shrine full run, debug ROM, auto-killed
+formation:282 | Soul Shrine full run, debug ROM, auto-killed
+formation:283 | Soul Shrine full run, debug ROM, auto-killed
+formation:284 | Soul Shrine full run, debug ROM, auto-killed
+
+# ---- Dragons Den random encounters: each formation started on the debug ROM (not a real
+# encounter, not fought): every monster present with the HP of its data at battle start, 44/44
+# (build/p9/form_one.sh + form_check.py, 2026-12-16)
+formation:240 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:241 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:242 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:243 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:244 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:245 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:246 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:247 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:248 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:249 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:24a | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:24b | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:24c | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:24d | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:24e | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:24f | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:250 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:251 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:252 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:253 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:254 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:255 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:256 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:257 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:258 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:259 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:25a | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:25b | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:25c | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:25d | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:25e | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:25f | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:260 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:261 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:262 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:263 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:264 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:265 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:266 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:267 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:268 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:269 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:26a | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:26b | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+monster:ARMODULLAHAN | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:ABADDON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:ZURVAN | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:CRYSTAL_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:SHIELD_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:HEXADRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:DINOZOMBIE | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:DRAGON_AEVIS | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:GREAT_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:MAGIC_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:DEATH_RIDER | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:VILIA | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+monster:MAXIMERA | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
