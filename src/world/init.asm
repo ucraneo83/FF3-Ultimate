@@ -639,6 +639,15 @@ InitChoco:
         sta     $7b
         lda     #$d0
         sta     $7d
+.if BUGFIX_BANON_CHOCOBO
+        lda     $11fb
+        cmp     #CHAR_GFX::BANON
+        bne     :+
+        stz     $11fb                   ; banon has no riding sprite: terra rides,
+        lda     #$02                    ; with her palette (as in ff6 advance)
+        sta     $11fc
+:
+.endif
         stz     $6a
         stz     $6b
         stz     $6c

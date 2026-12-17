@@ -184,6 +184,12 @@ EquipStatusMod:
         bit     $11ac
         bne     @44cf
         tsb     $f6
+.if BUGFIX_FROZEN
+        shorta                          ; fire thaws through the timer: the next
+        lda     #1                      ; tick ends frozen the normal way
+        sta     near wTargetProp3::FreezeCounter,y   ; (ff6 advance; 8-bit here,
+        longa                           ; Advance also zeroes the next reflect counter)
+.endif
 @44cf:  plx
         rts
 
@@ -680,7 +686,20 @@ removeerase:
 
 _c246a9:
 setnowdead:
+.if BUGFIX_SKY_KO
+@46a9:  cpy     #$08
+        bcs     :+                      ; a character who dies loses sky (ff6 advance)
+        lda     near wTargetProp2::RetalFlags,y
+.if .asize = 16
+        and     #.loword(~RETAL_FLAGS::RETORT)
+.else
+        and     #<~RETAL_FLAGS::RETORT
+.endif
+        sta     near wTargetProp2::RetalFlags,y
+:       lda     near wTargetMask,y     ; character/monster mask
+.else
 @46a9:  lda     near wTargetMask,y     ; character/monster mask
+.endif
         tsb     near w7e3a56       ; characters/monsters that have died
         phx
         tyx

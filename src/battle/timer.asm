@@ -121,6 +121,11 @@ timer:
         bne     @5b24
         lda     #$04
         tsb     zb8_L
+.if BUGFIX_FROZEN
+        lda     near wTargetProp2::w7e3aa0,x   ; frozen wore off: clear $3aa0.5
+        and     #$df                    ; (pending action) as Advance does
+        sta     near wTargetProp2::w7e3aa0,x
+.endif
 
 ; decrement psyche (sleep) counter
 @5b24:  lda     near wTargetProp2::SleepCounter,x

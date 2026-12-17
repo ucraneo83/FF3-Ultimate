@@ -161,6 +161,11 @@ DecMorphCounter:
         shorta
         bcs     @1234       ; branch if counter didn't expire
         stz     near w7e3f30_H       ; clear morph counter
+.if BUGFIX_TRANCE_REVERT
+        stz     near w7e3f30       ; whole counter 0: a held revert is retried every tick
+        jsr     CheckMorphHold
+        bcs     @1234       ; asleep, stopped or frozen: revert once it ends
+.endif
         jsr     SaveMorphCounter
         lda     #$ff
         sta     near w7e3ee2       ; clear morphed character index
@@ -170,5 +175,51 @@ DecMorphCounter:
 @1234:  lda     near w7e3f30_H
         sta     near wTargetProp2::w7e3b04,x     ; update visible morph gauge value
         rts
+
+.if BUGFIX_TRANCE_REVERT
+
+; [ check if the morphed character can't act (ff6 advance) ]
+
+; x: morphed character (slot * 2)
+; carry set: asleep, stopped or frozen, in the status or still shown on screen
+; (the morph counter then stays at zero and the check repeats every tick)
+
+_morph_asize = .asize
+CheckMorphHold:
+        .a8
+        lda     near wTargetProp3::w7e3ee5,x
+        and     #STATUS2::SLEEP
+        bne     @hold
+        lda     near wTargetProp3::w7e3ef8,x
+        and     #STATUS3::STOP
+        bne     @hold
+        lda     near wTargetProp3::w7e3ef9,x
+        and     #STATUS4::FROZEN
+        bne     @hold
+        phy
+        txa
+        asl4                ; slot * 32
+        tay
+        lda     near wCharGfxDataBuf::ShownStatus2,y
+        and     #STATUS2::SLEEP
+        bne     @hold_y
+        lda     near wCharGfxDataBuf::ShownStatus3,y
+        and     #STATUS3::STOP
+        bne     @hold_y
+        lda     near wCharGfxDataBuf::ShownStatus4,y
+        and     #STATUS4::FROZEN
+        bne     @hold_y
+        ply
+        clc
+        rts
+@hold_y:
+        ply
+@hold:  sec
+        rts
+.if _morph_asize = 16
+        .a16
+.endif
+
+.endif
 
 ; ------------------------------------------------------------------------------

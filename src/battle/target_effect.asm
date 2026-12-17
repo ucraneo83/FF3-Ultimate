@@ -832,6 +832,11 @@ _3caf:  longa
         array_label TARGET_EFFECT, ATTACK_SPECIAL_EFFECT::DOOM
 @3d49:  lda     near wTargetProp2::MonsterFlags,y  ; MONSTER_FLAG::UNDEAD
         bpl     @3d62
+.if BUGFIX_UNDEAD_DOOM
+        lda     near wTargetProp2::w7e3aa1,y
+        and     #$04
+        bne     @3d62                   ; protected from instant death (ff6 advance)
+.endif
         cpy     #$08
         bcs     @3d63
         lda     near wTargetProp2::w7e3dd4,y

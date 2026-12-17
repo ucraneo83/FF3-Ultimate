@@ -58,6 +58,28 @@ def_config BUGFIX_MAGIC_OVERFLOW, 1
 ; vanished target, but no longer bypasses instant death protection
 def_config BUGFIX_VANISH_DOOM, 1
 
+; ff6 advance (all found by comparing its translated battle code with the SNES
+; code, docs/advance_engine_diff.md):
+; an attack that inflicts imp (and does not remove status) misses a target
+; immune to imp; this is what lets rippler miss as it says
+def_config BUGFIX_IMP_MISS, 1
+; doom/instant death on an undead target protected from instant death does
+; nothing (was: a character revived at full hp, a monster killed)
+def_config BUGFIX_UNDEAD_DOOM, 1
+; a character's sky (retort) ends when he is ko'd ("psycho cyan"; reviving
+; and using sky again still triggers it, as in Advance)
+def_config BUGFIX_SKY_KO, 1
+; frozen: when it wears off the character's pending-action flag is cleared,
+; and fire thaws through the same path (freeze counter set to 1)
+def_config BUGFIX_FROZEN, 1
+; trance (morph) does not end while the character is asleep, stopped or
+; frozen: it ends when that status (and its graphic) is gone; on the SNES the
+; revert was lost and the trance lasted the whole battle
+def_config BUGFIX_TRANCE_REVERT, 1
+; banon riding a chocobo on the world map shows terra (sprite and palette)
+; instead of garbage: guests have no riding sprite (as in Advance)
+def_config BUGFIX_BANON_CHOCOBO, 1
+
 ; play the PSX movies with MSU-1 (opening at power-on, ending)
 def_config MOVIES, 1
 

@@ -17,22 +17,24 @@ CheckHit:
         lda     $11a4
         asl
         bmi     @222d
-        lda     $11a2
-        lsr
 .if BUGFIX_VANISH_DOOM
-        bcc     :+
-        jmp     @22b5                   ; physical attack: miss
-:       lda     $11a2
+; as in Advance: instant death on a target protected from it does not go
+; through vanish; the target loses vanish and the normal checks make it miss
+        lda     $11a2
         bit     #$02
-        beq     :+                      ; not instant death: auto-hit
+        beq     :+                      ; not instant death
         lda     near wTargetProp2::w7e3aa1,y
         bit     #$04
-        beq     :+                      ; no instant death protection: auto-hit
-        jmp     @22b5                   ; protected: miss
-:       jmp     @22e8                   ; hit
-.else
-        jmp     @22b3
+        bne     @222d                   ; protected: lose vanish, normal checks
+:
 .endif
+.if BUGFIX_IMP_MISS
+        jsr     CheckImpImmune          ; imp on an imp-immune target: same (Advance)
+        bcs     @222d
+.endif
+        lda     $11a2
+        lsr
+        jmp     @22b3
 
 ; remove vanish status
 @222d:  lda     near wTargetProp2::w7e3dfc,y
@@ -61,7 +63,14 @@ CheckHit:
         lda     near wTargetProp3::w7e3ee4,y
         eor     near wTargetProp2::MonsterFlags,y
         bpl     @22b5                   ; MONSTER_FLAG::UNDEAD
-@2268:  lda     zb5
+@2268:
+.if BUGFIX_IMP_MISS
+        jsr     CheckImpImmune          ; an attack that inflicts imp misses an
+        bcc     :+                      ; imp-immune target (Advance; this is what
+        jmp     @22b5                   ; makes rippler miss as it says)
+:
+.endif
+        lda     zb5
         cmp     #BATTLE_CMD::FIGHT
         beq     @2272
         cmp     #BATTLE_CMD::CAPTURE
@@ -285,3 +294,35 @@ _setevasionanima:
         rts
 
 ; ------------------------------------------------------------------------------
+
+.if BUGFIX_IMP_MISS
+
+; [ check if the attack inflicts imp on a target immune to it (ff6 advance) ]
+
+; y: target, a: 8-bit
+; carry set: the attack inflicts imp, does not remove status, and the target
+; is immune to imp
+
+_imp_asize = .asize
+CheckImpImmune:
+        .a8
+        lda     $11aa
+        and     #STATUS1::IMP
+        beq     @no                     ; attack does not inflict imp
+        lda     $11a4
+        and     #$04
+        bne     @no                     ; attack removes status
+        lda     near wTargetProp1::ImmuneStatus1,y
+        and     #STATUS1::IMP
+        bne     @no                     ; target is not immune (bits are 0 if immune)
+        sec
+        rts
+@no:    clc
+        rts
+.if _imp_asize = 16
+        .a16
+.endif
+
+; ------------------------------------------------------------------------------
+
+.endif
