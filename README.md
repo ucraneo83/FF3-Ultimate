@@ -67,10 +67,12 @@ committed. From a fresh clone:
     make rip
     tools/build_gba.sh <path to your Final Fantasy VI Advance (U).gba>
     make ROM_VERSION=1
+    make check        # optional: emulator checks, about 20 minutes
 
 `tools/build_gba.sh` extracts the vanilla text if it is still label-only, builds a reference
 copy of the `main` branch in `build/ref_main` (the event disassembler needs it), and runs
-the generators in order. Everything it writes is untracked. Do not commit the filled-in
+the generators in order. Everything it writes is untracked. The current state of the port is in
+`docs/status.md`. Do not commit the filled-in
 `assets/text/*.txt` files: `git checkout assets/text` empties them again.
 
 ### Assemble and Link ROM File
