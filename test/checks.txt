@@ -2,6 +2,9 @@
 # name | rom | end frame | KEY=VALUE ... (test/check.lua settings) | expectations
 # Frames count from power-on. The debug ROM starts on its test map with a test party;
 # the menu opens with X from about frame 300.
+# Spell and summon checks fill Terra's ATB at frame 560 (the others' empty) so her
+# menu opens first; else Locke's attack kills the Silver Lobo before any cast.
+# spell_cure: Cure on the monster (9,999 here was the stray-$eb magic overflow bug).
 # Expectations: hash@F (screen, see test/check_golden.txt), ram@F:ADDR=HEX ("??" any).
 
 # ---- field and menus (debug ROM; Save is greyed out off a save point, so menu_save stays on the main menu)
@@ -26,16 +29,17 @@ battle_ko      | debug | 920 | POKE=200:1614=80,200:1609=00,200:160A=00 BATTLE=2
 # (a party member KO'd at the start: the battle must run; 2026-12-16 hang in the dead-flag routine)
 
 # ---- summons: Terra equips the esper, 250 MP, group 0; her menu opens first: Magic, up to the esper, cast
-summon_ramuh     | debug | 1420 | POKE=200:161E=0,200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
-summon_leviathan | debug | 1420 | POKE=200:161E=1B,200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
-summon_cactuar   | debug | 1420 | POKE=200:161E=1C,200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
-summon_diabolos  | debug | 1420 | POKE=200:161E=1D,200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
-summon_gilgamesh | debug | 1420 | POKE=200:161E=1E,200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
+summon_ramuh     | debug | 1420 | POKE=200:161E=0,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
+summon_leviathan | debug | 1420 | POKE=200:161E=1B,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
+summon_cactuar   | debug | 1420 | POKE=200:161E=1C,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
+summon_diabolos  | debug | 1420 | POKE=200:161E=1D,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
+summon_gilgamesh | debug | 1420 | POKE=200:161E=1E,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
 
 # ---- Advance spells: Terra learns all three (SPELL_EX_LEARN), group 0, Magic list
-spell_flood    | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,670:down,690:down,710:down,740:a,770:a | hash@920 hash@1080 hash@1240 hash@1400
-spell_gravija  | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,670:down,690:down,710:down,725:right,750:a,780:a | hash@920 hash@1080 hash@1240 hash@1400
-spell_valor    | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA BATTLE=242:0 SEQ=600:down,630:a,670:down,690:down,710:down,730:down,750:down,765:right,790:a,820:a | hash@860 hash@1000 hash@1160 hash@1400
+spell_flood    | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,670:down,690:down,710:down,740:a,770:a | hash@920 hash@1080 hash@1240 hash@1400
+spell_cure     | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,670:a,700:left,730:a | hash@1080 hash@1180 hash@1400
+spell_gravija  | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,670:down,690:down,710:down,725:right,750:a,780:a | hash@920 hash@1080 hash@1240 hash@1400
+spell_valor    | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,670:down,690:down,710:down,730:down,750:down,765:right,790:a,820:a | hash@860 hash@1000 hash@1160 hash@1400
 
 # ---- items: the new items in the inventory (slots 0-1: Apocalypse $100, Excalipoor $10E)
 items_new      | debug | 680  | POKE=250:1869=00,250:1969=01,250:186A=0E,250:196A=02,250:1E20=03 SEQ=300:x,420:a | hash@660
