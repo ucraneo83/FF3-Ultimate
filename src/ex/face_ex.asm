@@ -53,7 +53,7 @@ FACE_BANK       = FACE_BASE + $3a           ; the portrait's graphics bank
 FACE_IDX        = FACE_BASE + $3c           ; word: index in its table (nmi)
 FACE_WEIGHT     = FACE_BASE + $40           ; 8 bytes: how much each palette is used
 FACE_LOAD       = FACE_BASE + $48           ; character + 1 being sent to vram (0 none)
-FACE_STEP       = FACE_BASE + $49           ; its step: 0 and 1 tiles, 2 the blank ones
+FACE_STEP       = FACE_BASE + $49           ; its step: 0-4 tiles, 5 and 6 the blank ones
 FACE_EXTRA      = 19                        ; PortraitGfxEx: 19 Terra (esper),
 .ifdef GBA_PORTRAITS                        ; 20 Kefka, 21 Gestahl, 22 Cid
 FACE_COUNT      = 23
@@ -660,10 +660,13 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
 ; [ nmi, after the field's map and text transfers (field/reset.asm): the portrait's tiles ]
 
 ; a 6x6 block of tiles at FACE_VRAM: the 5x5 portrait (InitPortrait's layout),
-; the sixth row and column blank. Spread over three frames (13 tiles, 12 tiles,
-; the 11 blank ones: about 400 bytes each) so that the field's map and text
-; transfers still fit in vblank (on a scrolling map, the late ones were lost:
-; garbage tiles for a moment); FACE_UP once all is there
+; the sixth row and column blank. Spread over seven frames (5 tiles each, then
+; the blank row, then the blank column) so that the field's map and text
+; transfers still fit in vblank; and a frame is skipped when vblank is nearly
+; over (the field enables hdma after this: past line 261 the frame had no
+; window and an unscrolled map, the dialogue text outside the opening window
+; - seen in the South Figaro pub). FACE_UP once all is there.
+FACE_NMI_LAST   = 242                       ; start no transfer from this line on
 .proc FaceNmi_ext
         php
         phb
@@ -691,29 +694,52 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
         lda     #0
         sta     f:FACE_STEP
         jsr     FaceSource
-:       stz     hMDMAEN
+:       lda     hSLHV                   ; the scanline now: is there time?
+        lda     hSTAT78                 ; (resets the counter's byte order)
+        lda     hOPVCT
+        xba
+        lda     hOPVCT
+        and     #$01
+        xba
+        longa
+        cmp     #225                    ; past vblank already, or nearly
+        bcc     @Late
+        cmp     #FACE_NMI_LAST
+        bcc     :+
+@Late:  shorta
+        jmp     Done                    ; (go on next frame)
+:       shorta
+        stz     hMDMAEN
         lda     #$80
         sta     hVMAINC
         lda     #<hVMDATAL
         sta     hDMA0::HREG
         lda     f:FACE_STEP
-        bne     @Step1
-        ldx     #0                      ; tiles 0-12
-        ldy     #13
-        jsr     FaceTiles
-        bra     @Next
-@Step1: cmp     #1
-        bne     @Blank
-        ldx     #13                     ; tiles 13-24
-        ldy     #12
+        cmp     #5
+        bcs     @Blank
+        pha                             ; tiles 5 * step to 5 * step + 4
+        asl
+        asl
+        clc
+        adc     1,s
+        xba
+        lda     #0
+        xba
+        tax
+        pla
+        ldy     #5
         jsr     FaceTiles
 @Next:  lda     f:FACE_STEP
         inc
         sta     f:FACE_STEP
-        bra     Done
+        jmp     Done
 ; the sixth row (6 tiles) and column (5 tiles): blank (fixed source, a zero)
-@Blank: lda     #$09
+@Blank: pha
+        lda     #$09
         sta     hDMA0::CTRL
+        pla
+        cmp     #5
+        bne     @Col
         longa
         lda     f:FACE_VBASE
         clc
@@ -721,7 +747,8 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
         sta     hVMADDL
         lda     #6 * 32
         jsr     FaceZeroDMA
-        ldy     #0
+        bra     @Next
+@Col:   ldy     #0
 :       longa
         tya
         xba                             ; row * $100 words

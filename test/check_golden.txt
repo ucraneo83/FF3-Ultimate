@@ -6,9 +6,9 @@ battle_win 600 935E9838
 battle_win 900 199C22D1
 battle_win 1200 9109133E
 battle_win 1450 5B6FABB0
-dialogue 450 9CD95A52
-dialogue 650 CE0B3383
-dialogue 850 88DEB0F1
+dialogue 450 F203A774
+dialogue 650 0556DBD9
+dialogue 850 037D6813
 field 280 792C65F8
 items_new 660 AE861635
 menu_abilities 700 747A5234
