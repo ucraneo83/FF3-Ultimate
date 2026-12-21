@@ -26,6 +26,10 @@
 
 .import MapGfxPtrs, RuinCutsceneGfx, TitleOpeningGfx, RNGTbl
 
+; ff6 advance: the title skip (ex/title_menu_ex.asm) sets the logo palettes
+; and the logo's growth at once to where they end
+.export FlamesPal, _7e7ba3, _7e7b43, _7e54af
+
 ; ------------------------------------------------------------------------------
 
 .include "the_end.asm"

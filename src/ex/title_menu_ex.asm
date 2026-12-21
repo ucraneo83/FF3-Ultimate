@@ -25,6 +25,9 @@
 .a8
 .i16
 
+.import FlamesPal, _7e7ba3, _7e7b43         ; cutscene: logo fade targets
+.import _7e54af                             ; cutscene: the logo's growth task
+
 TM_BASE         = $317900
 TM_MAGIC        = TM_BASE + 0
 TM_SHOWN        = TM_BASE + 1               ; the menu is on the screen
@@ -416,9 +419,8 @@ Step:   sta     f:TM_T+2
 ; carry set: run the title loop again at once, without waiting for vblank (a
 ; fast-forward pass: the nmi does not run, so the timer is counted here)
 
-SKIP_SETTLE     = 132                       ; passes after the logo state (the
-                                            ; text fade: 32 steps x 4)
-SKIP_FLAMES     = 64                        ; logo flames fade: 32 steps x 2
+SKIP_SETTLE     = 4                         ; passes after the logo state (its
+                                            ; palette fades are set at once)
 SKIP_PER_FRAME  = 32                        ; passes per real frame
 
 .proc TitleSkip_ext
@@ -465,8 +467,9 @@ FadeOut:
         sta     f:TM_SKIPN
         shorta
         jmp     Done
-; 2: one emulated frame; the waits are cut to what the fades need: none in
-; the cloud states, SKIP_FLAMES while the logo burns in, none before the text
+; 2: one emulated frame; the waits before the logo are cut (each pass costs
+; most of a real frame: the flame tasks wait for scanlines), and the logo's
+; palette fades are set to their ends at once
 Fast:   lda     #$80                    ; stay blank (state 0 turns it on)
         sta     f:$7e0032
         lda     f:TITLE_STATE           ; state 1 started the opening theme:
@@ -478,20 +481,10 @@ Fast:   lda     #$80                    ; stay blank (state 0 turns it on)
         sta     f:TM_HUSHED
         jsl     TitleMusicOff
 :       lda     f:TITLE_STATE
-        cmp     #4
-        beq     @Flames
         cmp     #TITLE_LOGO_STATE
         bcs     @Count
         longa
         lda     #0
-        sta     f:TITLE_TIMER
-        bra     @Count
-@Flames:
-        longa
-        lda     f:TITLE_TIMER
-        cmp     #SKIP_FLAMES
-        bcc     @Count
-        lda     #SKIP_FLAMES
         sta     f:TITLE_TIMER
 @Count: longa
         lda     f:TITLE_TIMER
@@ -517,6 +510,10 @@ Fast:   lda     #$80                    ; stay blank (state 0 turns it on)
         bcs     :+
         lda     #$8000                  ; count the settle passes from here
         sta     f:TM_SKIPN
+        shorta
+        jsr     LogoPals
+        longa
+        lda     f:TM_SKIPN
 :       cmp     #$8000 + SKIP_SETTLE
         shorta
         bcc     Again
@@ -551,6 +548,38 @@ Done:   plp
         clc
         clv
         rtl
+
+; the logo's fades at their ends (title states 3 and 5): the flames (bg
+; palette 0), the band (bg palette 1), the copyright text (sprite palette 1);
+; the logo's growth task (it steps on odd frames, $3900 from 1 to $40) to its
+; last step, so the next passes draw it full size
+LogoPals:
+        ldx     #0
+@Task:  longa
+        lda     f:$7e3200,x             ; task code pointers
+        cmp     #.loword(_7e54af)
+        shorta
+        bne     :+
+        lda     f:$7e3900,x
+        cmp     #$3f
+        bcs     :+
+        lda     #$3f
+        sta     f:$7e3900,x
+:       inx
+        inx
+        cpx     #$0100
+        bne     @Task
+        ldx     #0
+:       lda     f:FlamesPal,x
+        sta     f:$7e3000,x
+        lda     f:_7e7ba3,x
+        sta     f:$7e3020,x
+        lda     f:_7e7b43,x
+        sta     f:$7e3120,x
+        inx
+        cpx     #$20
+        bne     :-
+        rts
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -759,6 +788,7 @@ Done:   plp
 ; "PRESS ANY BUTTON" while the logo is up (blinking: 32 frames on, 32 off)
 Press:  lda     f:TM_PRESS
         jeq     Done
+        jsr     BlackBackground         ; no clouds or lightning behind it
         ldx     #0
 :       lda     f:TitleMenuPal,x        ; palettes 6 and 7
         sta     f:TM_PAL,x
