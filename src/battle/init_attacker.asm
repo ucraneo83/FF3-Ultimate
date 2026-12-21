@@ -668,6 +668,11 @@ _initdamage:
         lda     $11a6
         jsr     MultAB
         jsr     Mult24
+.if BUGFIX_MAGIC_OVERFLOW
+        stz     $eb                     ; LsrA shifts the word $ea-$eb: $eb is
+                                        ; not part of the product (the battle
+                                        ; menu leaves $49 there), clear it
+.endif
         lda     #$04
         longa
         jsr     LsrA
