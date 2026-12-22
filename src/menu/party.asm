@@ -11,6 +11,13 @@
 ; | created: 9/23/2022                                                         |
 ; +----------------------------------------------------------------------------+
 
+; ff6 advance (.if LANG_EN): the message ("Please form 3 parties.") on the top
+; left and "Formation" on the top right; the character window shows the name,
+; the class (or the status) and the esper; the three party windows have no
+; window around them. The character list keeps the SNES two rows of eight (the
+; GBA shows one row of seven and scrolls: its screen is shorter). A character
+; at 0 hp has gray text but the same sprite (checked in the Advance game).
+
 .segment "menu_code"
 
 ; ------------------------------------------------------------------------------
@@ -52,9 +59,6 @@ _c37114:
 @7114:  jsr     CreateCursorTask
         jsr     _c375c5
         jsr     DrawPartyMenu
-.if LANG_EN
-        jsl     PartyInitGfx_ext        ; ff6 advance: wounded: darker
-.endif
         jsr     _c3793f
         jsr     DrawPartyCharBlock
         jsr     InitDMA1BG1ScreenA
@@ -948,9 +952,6 @@ _c37683:
         sta     near wTaskProp::PosY + 2,y
         lda     #^PartyCharAnimTbl
         sta     near wTaskProp::AnimBank,y
-.if LANG_EN
-        jsl     PartyDimTask_ext        ; ff6 advance: wounded: darker
-.endif
 @76bf:  inx
         cpx     #$0010
         bne     @7685
@@ -1199,9 +1200,6 @@ _c37853:
         sta     near wTaskProp::PosY + 2,y
         lda     #^PartyCharAnimTbl
         sta     near wTaskProp::AnimBank,y
-.if LANG_EN
-        jsl     PartyDimTask_ext        ; ff6 advance: wounded: darker
-.endif
 @78c0:  inx
         cpx     #4
         bne     @7881

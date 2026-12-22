@@ -573,7 +573,7 @@ PartyArrowSprite:
 ; shop character sprite x positions
 ShopCharXTbl:
 .if LANG_EN
-        .byte   $0e,$2e,$4e,$6e,$8e,$ae,$ce     ; ff6 advance: the heart, left
+        .byte   $0e,$2e,$4e,$6e,$8e,$ae,$ce     ; ff6 advance: markers left
         .byte   $0e,$2e,$4e,$6e,$8e,$ae,$ce     ; of the character
 .else
 @ebb1:  .byte   $10,$30,$50,$70,$90,$b0,$d0
@@ -583,8 +583,8 @@ ShopCharXTbl:
 ; shop character sprite y positions
 ShopCharYTbl:
 .if LANG_EN
-        .byte   $a8,$a8,$a8,$a8,$a8,$a8,$a8
-        .byte   $c4,$c4,$c4,$c4,$c4,$c4,$c4
+        .byte   $ab,$ab,$ab,$ab,$ab,$ab,$ab
+        .byte   $c7,$c7,$c7,$c7,$c7,$c7,$c7
 .else
 @ebbf:  .byte   $ac,$ac,$ac,$ac,$ac,$ac,$ac
         .byte   $c8,$c8,$c8,$c8,$c8,$c8,$c8
@@ -597,27 +597,96 @@ ShopCharYTbl:
 ShopEquipIconAnim:
 
 .if LANG_EN
-; ff6 advance: a heart for every character who can equip the item (gba)
-        .addr   ShopHeartSprite
-        .byte   $fe
+; ff6 advance: as on the snes, "E", better, worse and "=", but the arrows are green (up)
+; and red (down) and slide 4 pixels (10, 12, 10 and 12 frames a step). All four animations
+; have the same length and times: the frame offset carries over when the task switches
+; from one to another (another item chosen).
 
-ShopHeartSprite:
-        .byte   1
-        .byte   $00,$00,SHOP_HEART_TILE,$3c     ; obj palette 6
-
-; shop party window: the raised arm (the shop's alternate sprite), held; 9
-; bytes like the other animations (the frame offset, 0/3/6, carries over when
-; the task switches animations)
-PartyCharCheerAnim:
-        .repeat 14, i
-        .addr   .ident(.sprintf("PartyCharAltSprite_%02x", i))
-        .byte   $10
-        .addr   .ident(.sprintf("PartyCharAltSprite_%02x", i))
-        .byte   $10
-        .addr   .ident(.sprintf("PartyCharAltSprite_%02x", i))
+; "E" (already equipped)
+ShopEquipIconAnim1:
+        .addr   ShopMarkSpriteE
+        .byte   $0a
+        .addr   ShopMarkSpriteE
+        .byte   $0c
+        .addr   ShopMarkSpriteE
+        .byte   $0a
+        .addr   ShopMarkSpriteE
+        .byte   $0c
+        .addr   ShopMarkSpriteE
         .byte   $ff
-        .endrep
-.endif
+
+; up arrow (better)
+ShopEquipIconAnim2:
+        .addr   ShopUpSprite6
+        .byte   $0a
+        .addr   ShopUpSprite5
+        .byte   $0c
+        .addr   ShopUpSprite4
+        .byte   $0a
+        .addr   ShopUpSprite3
+        .byte   $0c
+        .addr   ShopUpSprite6
+        .byte   $ff
+
+; down arrow (worse)
+ShopEquipIconAnim3:
+        .addr   ShopDownSprite0
+        .byte   $0a
+        .addr   ShopDownSprite1
+        .byte   $0c
+        .addr   ShopDownSprite2
+        .byte   $0a
+        .addr   ShopDownSprite3
+        .byte   $0c
+        .addr   ShopDownSprite0
+        .byte   $ff
+
+; equals sign (same)
+ShopEquipIconAnim4:
+        .addr   ShopMarkSpriteEq
+        .byte   $0a
+        .addr   ShopMarkSpriteEq
+        .byte   $0c
+        .addr   ShopMarkSpriteEq
+        .byte   $0a
+        .addr   ShopMarkSpriteEq
+        .byte   $0c
+        .addr   ShopMarkSpriteEq
+        .byte   $ff
+
+; arrows and = : obj palette 6 (shop_gba.asm)
+ShopMarkSpriteE:
+        .byte   1
+        .byte   $00,$02,$07,$3e
+ShopMarkSpriteEq:
+        .byte   1
+        .byte   $00,$03,SHOP_EQ_TILE,$3c
+ShopUpSprite3:
+        .byte   1
+        .byte   $00,$03,SHOP_UP_TILE,$3c
+ShopUpSprite4:
+        .byte   1
+        .byte   $00,$04,SHOP_UP_TILE,$3c
+ShopUpSprite5:
+        .byte   1
+        .byte   $00,$05,SHOP_UP_TILE,$3c
+ShopUpSprite6:
+        .byte   1
+        .byte   $00,$06,SHOP_UP_TILE,$3c
+ShopDownSprite0:
+        .byte   1
+        .byte   $00,$00,SHOP_DOWN_TILE,$3c
+ShopDownSprite1:
+        .byte   1
+        .byte   $00,$01,SHOP_DOWN_TILE,$3c
+ShopDownSprite2:
+        .byte   1
+        .byte   $00,$02,SHOP_DOWN_TILE,$3c
+ShopDownSprite3:
+        .byte   1
+        .byte   $00,$03,SHOP_DOWN_TILE,$3c
+
+.else
 
 ; "E" (already equipped)
 ShopEquipIconAnim1:
@@ -662,6 +731,8 @@ ShopEquipIconAnim4:
         .byte   $08
         .addr   ShopEquipIconSprite2
         .byte   $ff
+
+.endif
 
 ShopEquipIconSprite1:
 @ebfd:  .byte   1

@@ -39,7 +39,7 @@
         jsr     CreateCursorTask
         jsr     DrawShopMenu
 .if LANG_EN
-        jsl     ShopInitGfx_ext         ; ff6 advance: heart, d-pad, palettes
+        jsl     ShopInitGfx_ext         ; ff6 advance: arrows and d-pad
 .endif
         jsr     InitItemBGScrollHDMA
         jsr     InitShopScrollHDMA
@@ -2201,15 +2201,6 @@ InitShopCharSprites:
         sta     near wTaskProp::PosX_H,y
         lda     f:ShopCharSpriteYTbl,x
         sta     near wTaskProp::PosY_H,y
-.if LANG_EN
-        phx                             ; ff6 advance: wounded: darker
-        phy
-        lda     $9e09,x
-        jsl     ShopDimPal_ext
-        ply
-        sta     near wTaskProp::Pal,y
-        plx
-.endif
         clr_a
         sta     near wTaskProp::PosX + 2,y
         sta     near wTaskProp::PosY + 2,y
@@ -2312,19 +2303,9 @@ ShopCharSpriteTask_01:
         jsr     _c3c19c
         bcc     @c189
         ldx     zTaskOffset
-.if LANG_EN
-        lda     near wTaskProp::w7e35c9,x   ; ff6 advance: arm raised (gba)
-        longa
-        and     #$00ff
-        sta     ze0
-        asl3
-        adc     ze0                     ; 9 bytes each
-        adc     #near PartyCharCheerAnim
-.else
         longa_clc
         lda     near wTaskProp::SpeedX_H,x
         adc     #9                      ; add 9 to sprite data pointer to get the jumping animation
-.endif
         bra     @c190
 @c189:  ldx     zTaskOffset
         longa
@@ -2509,9 +2490,6 @@ ShopCharIconTask_01:
 .endif
         jsr     _c3bcae
         beq     @c2dd       ; branch if this character can't equip this item
-.if LANG_EN
-        bra     @c2b6                   ; ff6 advance: a heart (gba)
-.endif
         cmp     #$01
         beq     @c2b6
         cmp     #$02

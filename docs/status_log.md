@@ -708,3 +708,17 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
   $c3 (about 1.2 KB free now). Tested on the debug ROM: every row, value
   pick/cancel/commit, page flip, magic order and pattern previews, both
   colour screens (change, L/R, Select, A, B), bestiary and back.
+
+## Shop party window corrected against the Advance game itself (2026-12-21)
+
+The M3 shop and party select work (976666b, 8c6b529) had three things Advance does not
+have. Checked by opening Advance's own menus in the emulator: it keeps the SNES menu
+variables ($0200 menu type, 3 shop, 4 party select; $0201 shop number) at the same place in
+its work ram, so holding them while Start opens the menu shows any shop.
+
+- The raised arm was held still. Advance: normal and raised, 16 frames each, as on the SNES.
+- A pink heart marked everyone who can equip the item. It was Advance's small red down
+  arrow. Advance: green up arrow (better), red down arrow (worse), = and E, the SNES logic;
+  no marker for relics. The arrows slide 4 pixels (10, 12, 10, 12 frames a step).
+- Wounded characters were drawn darker in the shop and in party select. Advance's sprites
+  are the same pixel for pixel with 0 hp and healed (party select grays the text only).
