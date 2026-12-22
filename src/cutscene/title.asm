@@ -167,6 +167,9 @@ TitleLoop:
 @50d2:  ldy     $15
         beq     @50de
         jsr     ExecTasks
+.if LANG_EN
+        jsl     TitleMenuDraw_ext       ; ff6 advance: still black while it fades
+.endif
         jsr     WaitVBlank
         bra     @50d2
 @50de:  rts
