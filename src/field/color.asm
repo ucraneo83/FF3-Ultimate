@@ -14,6 +14,9 @@
 
 .proc InitFixedColorAdd
         pha
+.if ::LANG_EN
+        jsl     FlashEnd_ext            ; ff6 advance
+.endif
         lda     $4e                     ; save color add/sub settings
         sta     $4f
         lda     $52                     ; save subscreen designation
@@ -31,6 +34,9 @@
 
 .proc InitFixedColorSub
         pha
+.if ::LANG_EN
+        jsl     FlashEnd_ext            ; ff6 advance
+.endif
         lda     $4e
         sta     $4f
         lda     $52
@@ -74,6 +80,9 @@ DecFixedColor:
         bra     SetColor
 
 RestoreColor:
+.if ::LANG_EN
+        jsl     FlashEnd_ext            ; ff6 advance: light colors back
+.endif
         lda     $4f
         sta     $4e
         lda     $53
@@ -130,6 +139,12 @@ SetHDMA:
         sta     $7e816e
         sta     $7e8170
         sta     $7e8172
+.if ::LANG_EN
+        cmp     #$04                    ; ff6 advance: flash with the light layer
+        beq     :+                      ; on the sub screen
+        rts
+:       jsl     FlashMain_ext
+.endif
         rts
 .endproc
 

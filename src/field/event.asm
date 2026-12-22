@@ -2079,6 +2079,9 @@ GreenColorTbl:
 EventCmd_54:
 @a784:  stz     $4d
         stz     $4b
+.if LANG_EN
+        jsl     FlashEnd_ext    ; ff6 advance: light colors back
+.endif
         lda     $4f
         sta     $4e
         lda     $53
@@ -2098,13 +2101,22 @@ EventCmd_54:
 EventCmd_55:
 @a795:  lda     $4d         ; return if fixed color math is already enabled
         bne     @a7a3
+.if LANG_EN
+        jsl     FlashEnd_ext    ; ff6 advance: the last flash's last frame
+.endif
         lda     $4e         ; save color math designation
         sta     $4f
         lda     $52         ; save subscreen designation
         sta     $53
         stz     $52         ; clear subscreen designation
+.if LANG_EN
+        jsl     FlashSwap_ext   ; ff6 advance: light layer in front
+.endif
 @a7a3:  lda     #$07        ; affect bg only
         sta     $4e
+.if LANG_EN
+        jsl     FlashMath_ext
+.endif
         lda     $eb         ; set color components
         and     #$e0
         sta     $54

@@ -7,6 +7,7 @@ CODE_EXT_INC = 1
 .global FaceSet_ext, FaceVram_ext, FacePageBreak_ext, FaceParse_ext
 .global FaceFrame_ext, FaceNmi_ext
 .global AchFieldFrame_ext, AchSlot_ext, AchDesp_ext, AchColos_ext, AchEval_ext
+.global FlashSwap_ext, FlashMath_ext, FlashMain_ext, FlashEnd_ext, FlashCancel_ext
 .global TitleMenuInit_ext, TitleMenuInput_ext, TitleMenuDraw_ext, TitleSkip_ext, TitleRestart_ext, TitleChoice_ext, TitleBack_ext
 
 ; battle module

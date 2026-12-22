@@ -3,9 +3,9 @@ battle_ko 500 502DC827
 battle_ko 700 3118C954
 battle_ko 900 2659895E
 battle_win 600 935E9838
-battle_win 900 199C22D1
-battle_win 1200 9109133E
-battle_win 1450 5B6FABB0
+battle_win 900 66942711
+battle_win 1200 A31571FE
+battle_win 1450 FE9458F0
 dialogue 450 6E4BC31A
 dialogue 650 9F39F487
 dialogue 850 74692BB9

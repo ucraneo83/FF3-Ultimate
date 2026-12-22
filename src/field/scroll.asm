@@ -60,7 +60,11 @@ InitTreasures:
 ; [ load bg2/bg3 color add/sub data ]
 
 InitColorMath:
-@1638:  lda     $0540                   ; bg2/bg3 add/sub mode
+@1638:
+.if LANG_EN
+        jsl     FlashCancel_ext         ; ff6 advance: map loaded in a flash
+.endif
+        lda     $0540                   ; bg2/bg3 add/sub mode
         asl
         clc
         adc     $0540
