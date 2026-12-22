@@ -33,7 +33,7 @@ MENU_TEXT_INC = 1
 ; ------------------------------------------------------------------------------
 
 ; field menu text strings
-.define MAIN_MENU_WOUNDED               {"Wounded "}
+.define MAIN_MENU_WOUNDED               {"KO      "}
 
 .define CHAR_BLOCK_1_LEVEL              BG1A, {9, 5}, {"LV{0}"}
 .define CHAR_BLOCK_1_HP                 BG1A, {9, 6}, {"HP{0}"}
