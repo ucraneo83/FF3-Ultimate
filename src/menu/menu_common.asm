@@ -2070,7 +2070,11 @@ PortraitTaskTbl:
         longa
         lda     #1
         sta     near wTaskProp::SpeedX_H,x
+.if ::LANG_EN
+        lda     #8                      ; ff6 advance: 21 - 13 (InitPortraitRowPos)
+.else
         lda     #12
+.endif
         sta     near wTaskProp::w7e3349,x
         shorta
         array_op bra, PORTRAIT_TASK, PORTRAIT_TASK::WAIT_SLIDE
@@ -2083,7 +2087,11 @@ PortraitTaskTbl:
         longa
         lda     #near -1
         sta     near wTaskProp::SpeedX_H,x
+.if ::LANG_EN
+        lda     #8                      ; ff6 advance: 21 - 13 (InitPortraitRowPos)
+.else
         lda     #12
+.endif
         sta     near wTaskProp::w7e3349,x
         shorta
 ; fall through
