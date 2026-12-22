@@ -66,7 +66,7 @@ committed. From a fresh clone:
     cp <FF3us 1.1 ROM> vanilla/ff3us-1.1.sfc
     make rip
     tools/build_gba.sh <path to your Final Fantasy VI Advance (U).gba>
-    make ROM_VERSION=1
+    make
     make check        # optional: emulator checks, about 20 minutes
 
 `tools/build_gba.sh` extracts the vanilla text if it is still label-only, builds a reference
@@ -77,9 +77,9 @@ the generators in order. Everything it writes is untracked. The current state of
 
 ### Assemble and Link ROM File
 
-Run `make` to build the the ROM file. The default version is v1.0 of the
+Run `make` to build the ROM file. The default version is v1.1 of the
 English version. Use `make LANG=jp` to make the Japanese version, or
-`make ROM_VERSION=1` to make the v1.1 English version. You can also
+`make ROM_VERSION=0` to make the v1.0 English version. You can also
 combine these as `make LANG=jp ROM_VERSION=1` to make a Japanese ROM with
 the bugfixes that were added in the v1.1 English version.
 

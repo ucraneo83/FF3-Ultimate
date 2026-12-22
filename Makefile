@@ -36,7 +36,8 @@ ROM_DIR := $(BUILD_DIR)/rom
 ASMFLAGS += -I $(BUILD_DIR) --bin-include-dir $(BUILD_DIR)
 
 # set the ROM version
-ROM_VERSION ?= 0
+# (this branch is made for the v1.1 ROM)
+ROM_VERSION ?= 1
 ASMFLAGS += -D ROM_VERSION=$(ROM_VERSION)
 
 # debug build (skips the intro, gives a test party); ROM gets a -debug suffix
