@@ -1,27 +1,28 @@
 # Scripted checks for tools/run_checks.py (make check). One per line:
 # name | rom | end frame | KEY=VALUE ... (test/check.lua settings) | expectations
 # Frames count from power-on. The debug ROM starts on its test map with a test party;
-# the menu opens with X from about frame 300.
+# the menu opens with X from about frame 340 (before that the map is still loading).
 # Spell and summon checks fill Terra's ATB at frame 560 (the others' empty) so her
 # menu opens first; else Locke's attack kills the Silver Lobo before any cast.
 # spell_cure: Cure on the monster (9,999 here was the stray-$eb magic overflow bug).
-# Expectations: hash@F (screen, see test/check_golden.txt), ram@F:ADDR=HEX ("??" any).
+# Expectations: hash@F (screen, see test/check_golden.txt), ram@F:ADDR=HEX ("??" any),
+# bank@F=HH (program bank at a hash frame: C3 = really in a menu).
 
 # ---- field and menus (debug ROM; Save is greyed out off a save point, so menu_save stays on the main menu)
-field          | debug | 300  |  | hash@280
-menu_main      | debug | 540  | SEQ=300:x | hash@520
-menu_items     | debug | 680  | SEQ=300:x,420:a | hash@660
-menu_abilities | debug | 720  | SEQ=300:x,420:down,450:a,490:a | hash@700
-menu_equip     | debug | 720  | SEQ=300:x,420:down,440:down,470:a,510:a | hash@700
-menu_relics    | debug | 740  | SEQ=300:x,420:down,440:down,460:down,490:a,530:a | hash@720
-menu_status    | debug | 760  | SEQ=300:x,420:down,440:down,460:down,480:down,510:a,550:a | hash@740
-menu_formation | debug | 760  | SEQ=300:x,420:down,440:down,460:down,480:down,500:down,530:a | hash@740
-menu_config    | debug | 760  | SEQ=300:x,420:down,440:down,460:down,480:down,500:down,520:down,550:a | hash@740
-menu_achieve   | debug | 780  | SEQ=300:x,420:down,440:down,460:down,480:down,500:down,520:down,540:down,570:a | hash@760
-menu_save      | debug | 800  | SEQ=300:x,420:down,440:down,460:down,480:down,500:down,520:down,540:down,560:down,590:a | hash@780
+field          | debug | 400 |  | hash@380
+menu_main      | debug | 640 | SEQ=400:x | hash@620 bank@620=C3
+menu_items     | debug | 780 | SEQ=400:x,520:a | hash@760 bank@760=C3
+menu_abilities | debug | 820 | SEQ=400:x,520:down,550:a,590:a | hash@800 bank@800=C3
+menu_equip     | debug | 820 | SEQ=400:x,520:down,540:down,570:a,610:a | hash@800 bank@800=C3
+menu_relics    | debug | 840 | SEQ=400:x,520:down,540:down,560:down,590:a,630:a | hash@820 bank@820=C3
+menu_status    | debug | 860 | SEQ=400:x,520:down,540:down,560:down,580:down,610:a,650:a | hash@840 bank@840=C3
+menu_formation | debug | 860 | SEQ=400:x,520:down,540:down,560:down,580:down,600:down,630:a | hash@840 bank@840=C3
+menu_config    | debug | 860 | SEQ=400:x,520:down,540:down,560:down,580:down,600:down,620:down,650:a | hash@840 bank@840=C3
+menu_achieve   | debug | 880 | SEQ=400:x,520:down,540:down,560:down,580:down,600:down,620:down,640:down,670:a | hash@860 bank@860=C3
+menu_save      | debug | 900 | SEQ=400:x,520:down,540:down,560:down,580:down,600:down,620:down,640:down,660:down,690:a | hash@880 bank@880=C3
 
 # ---- dialogue with a portrait (Locke, 3 pages)
-dialogue       | debug | 900  | EV=300:4B2A00 SEQ=500:a,700:a | hash@450 hash@650 hash@850
+dialogue       | debug | 1000 | EV=400:4B2A00 SEQ=600:a,800:a | hash@550 hash@750 hash@950
 
 # ---- battle: group 0, monsters killed, victory
 battle_win     | debug | 1500 | BATTLE=242:0 WIN=700 | hash@600 hash@900 hash@1200 hash@1450
@@ -42,4 +43,4 @@ spell_gravija  | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=2
 spell_valor    | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,670:down,690:down,710:down,730:down,750:down,765:right,790:a,820:a | hash@860 hash@1000 hash@1160 hash@1400
 
 # ---- items: the new items in the inventory (slots 0-1: Apocalypse $100, Excalipoor $10E)
-items_new      | debug | 680  | POKE=250:1869=00,250:1969=01,250:186A=0E,250:196A=02,250:1E20=03 SEQ=300:x,420:a | hash@660
+items_new      | debug | 780 | POKE=250:1869=00,250:1969=01,250:186A=0E,250:196A=02,250:1E20=03 SEQ=400:x,520:a | hash@760 bank@760=C3

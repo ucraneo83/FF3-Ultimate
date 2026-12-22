@@ -543,10 +543,13 @@ DrawRelicMenu:
         ldy     #sizeof_RelicSlotTextList
         jsr     DrawPosKanaList
         jsr     DrawRelicOptions
-.if !LANG_EN
+.if LANG_EN
+        jsr     TfrBG3ScreenAB
+        jmp     _c39e0f                 ; ff6 advance: the text is on bg1 (as in equip)
+.else
         jsr     _c3a6ab                 ; ff6 advance: the description at the bottom
-.endif
         jmp     TfrBG3ScreenAB
+.endif
 
 ; ------------------------------------------------------------------------------
 

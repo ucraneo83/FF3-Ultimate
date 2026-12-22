@@ -5,6 +5,7 @@ Each check boots a ROM in the Mesen2 harness with test/check.lua and compares:
   hash@F        video memory (VRAM, palettes, sprites) at frame F with
                 test/check_golden.txt (bless to record)
   ram@F:ADDR=XX work ram at frame F (hex bytes, "??" matches anything)
+  bank@F=XX     the CPU's program bank at hash frame F (C3: in a menu)
   rom           the CPU is in ROM at every hashed frame and at the end (no crash)
 
 Usage: python3 -I tools/run_checks.py [--bless] [--shots] [-j N] [name ...]
@@ -113,6 +114,11 @@ def judge(check, log, golden, bless, new_golden):
                 new_golden[(check["name"], f)] = h
             elif golden.get((check["name"], f)) != h:
                 problems.append(f"frame {f}: screen {h}, expected {golden.get((check['name'], f), 'none (bless)')}")
+        m = re.match(r"bank@(\d+)=(\w\w)$", e)
+        if m:
+            got = "%02X" % (hashes[int(m.group(1))][1] >> 16) if int(m.group(1)) in hashes else "-"
+            if got != m.group(2).upper():
+                problems.append(f"frame {m.group(1)}: CPU in bank {got}, expected {m.group(2)}")
         m = re.match(r"ram@(\d+):(\w+)=([\w?]+)", e)
         if m:
             f, a, want = int(m.group(1)), m.group(2).upper(), m.group(3).upper()
