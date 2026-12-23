@@ -485,7 +485,11 @@ def dlg_center(text, where):
 
     def centered(p):
         body = re.sub(r"(\{(?:wait|key)[^}]*\})+$", "", p)
-        pad = (DLG_LINE - line_width(body)) // 2 // SPACE_WIDTH
+        # centered with the characters' own names, as Advance does (line_width counts
+        # the widest name possible: that one must still fit)
+        named = re.sub(r"\{(%s)\}" % "|".join(CHAR_NAMES), lambda m: m.group(1).title(), body)
+        pad = (DLG_LINE - line_width(named)) // 2 // SPACE_WIDTH
+        pad = min(pad, (DLG_LINE - line_width(body)) // SPACE_WIDTH)
         return ("{tab:%d}" % pad if pad > 0 else "") + p
 
     pages = []
