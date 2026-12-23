@@ -846,6 +846,8 @@ BestInitScreen_ext:
         lda     #0
         sta     f:BEST_ARROWF
         longa
+        lda     #0                      ; (the list is drawn before the first
+        sta     f:BEST_ARROWT           ; frame sets it)
         lda     #BEST_BIG_TILE
         sta     f:BEST_TILE
         shorta
