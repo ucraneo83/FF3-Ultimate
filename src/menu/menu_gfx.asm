@@ -418,6 +418,9 @@ LoadCharGfx:
         cpx     #$002c
         bne     @6ceb
         shorta
+.if LANG_EN
+        jsl     ButtonGfx_ext           ; ff6 advance: in the free tiles
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

@@ -2216,6 +2216,8 @@ DrawTargetMenuGBA:
         jsr     DrawPosText
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
+        lda     #BUTTONS::TARGET        ; ff6 advance: the buttons (button_gba.asm)
+        jsl     ButtonMarks_ext
         ldy     #near ItemTargetConfirmText
         jsr     DrawPosText
         ldy     #near ItemTargetBackText
@@ -2251,8 +2253,8 @@ DrawItemTargetMenu:
 ItemTargetCharWindow:                   window_pos BG2A, {1, 1}, {17, 24}
 ItemTargetTitleWindow:                  window_pos BG2A, {20, 1}, {9, 2}
 ItemTargetItemNameWindow:               window_pos BG2A, {20, 5}, {9, 4}
-ItemTargetQtyWindow:                    window_pos BG2A, {20, 11}, {9, 10}
-ItemTargetHelpWindow:                   window_pos BG2A, {20, 23}, {9, 2}
+ItemTargetQtyWindow:                    window_pos BG2A, {20, 11}, {9, 9}
+ItemTargetHelpWindow:                   window_pos BG2A, {20, 22}, {9, 3}
 .else
 ItemTargetCharWindow:                   window_pos BG2A, {10, 1}, {19, 24}
 ItemTargetItemNameWindow:               window_pos BG2A, {1, 1}, {8, 2}

@@ -3159,7 +3159,16 @@ InitTask:
 
 ; [ execute tasks ]
 
+; ff6 advance: then the L, R, A and B buttons (not in the ending)
+
 ExecTasks:
+.if LANG_EN
+        jsr     ExecTasksOnly
+        jsl     ButtonSprites_ext       ; button_gba.asm
+        rts
+.endif
+
+ExecTasksOnly:
 @11b0:  phb
         lda     #$7e
         pha

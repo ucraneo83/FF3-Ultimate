@@ -12,6 +12,10 @@ Writes (untracked, never commit: copyrighted data):
     at x 4, y 4; colours 1-3 = bg palette 1 colours 1-3, for bg3 palette 4)
   assets/data/vwf/best_pal.bin  16 colours (bg palette 1), then the star
       colours: orange, yellow, white fill, black, blue outline
+  assets/data/vwf/btn_gfx.bin  the L, R, A and B buttons of the other menus
+      (menu/button_gba.asm): four 16 x 16 sprites in two rows of 16 tiles'
+      halves (tl tr of each, then bl br of each), shadow baked, colours 1-10
+  assets/data/vwf/btn_pal.bin  their 10 colours (sprite palette 7, 1-10)
   assets/data/vwf/best_big.bin  dialogue font for menu codes $80-$ff: per code
       width, 12 body rows, 12 shadow rows (16-bit, bit 15 = leftmost pixel)
 
@@ -136,6 +140,14 @@ def main():
         paste(c, sprite(obj, icon, 16, 16), 0, oy, grey)
         tabs.append(c)
         gfx += snes_tiles(c)
+    # L, R, A, B as 16 x 16 sprites; the shadow is colour 10 (black)
+    btn = bytearray()
+    for pair in ((0x0C, 0x1C), (0x10, 0x1C)), ((0x04, 0x18), (0x08, 0x18)):
+        c = blank(32, 16)
+        for k, (icon, shadow) in enumerate(pair):
+            paste(c, [r[:15] for r in sprite(obj, shadow, 16, 16)[:15]], 16 * k + 1, 1, lambda v: 10 if v else 0)
+            paste(c, sprite(obj, icon, 16, 16), 16 * k, 0, grey)
+        btn += snes_tiles(c)
     # L tab right column in front of the stars' left column
     c = blank(8, 16)
     for y in range(16):
@@ -205,6 +217,8 @@ def main():
     out = os.path.join(ROOT, "assets", "data", "vwf")
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, "best_gfx.bin"), "wb").write(gfx)
+    open(os.path.join(out, "btn_gfx.bin"), "wb").write(btn)
+    open(os.path.join(out, "btn_pal.bin"), "wb").write(struct.pack("<10H", *pal[1:10], 0))
     open(os.path.join(out, "best_pal.bin"), "wb").write(struct.pack("<16H", *pal) + struct.pack("<5H", *anim))
     open(os.path.join(out, "best_big.bin"), "wb").write(big)
     print("best_gfx.bin", len(gfx), "best_pal.bin", "best_big.bin", len(big),

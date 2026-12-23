@@ -134,6 +134,8 @@ DrawConfigMenu:
 .if LANG_EN
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
+        lda     #BUTTONS::CONFIG        ; ff6 advance: the buttons (button_gba.asm)
+        jsl     ButtonMarks_ext
         ldy     #near ConfigConfirmText
         jsr     DrawPosText
         ldy     #near ConfigBackText

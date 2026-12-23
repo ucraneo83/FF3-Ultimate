@@ -74,6 +74,10 @@ _c37114:
 
         array_label MENU_STATE, MENU_STATE::PARTY_STATUS_RETURN
 @7131:  jsr     _c370fc
+.if LANG_EN
+        jsr     LoadCharPal             ; ff6 advance: the status screen's
+        jsr     LoadMiscMenuSpritePal   ; buttons used the last palette
+.endif
         lda     z5d
         sta     z99
         jsr     _c37677

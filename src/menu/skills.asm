@@ -389,7 +389,8 @@ DrawSkillsWindow:
         ldy     #near SkillsDanceText
         jsr     DrawPosKana
 .if LANG_EN
-        jsl     SkillsLRIcons_ext       ; ff6 advance: GBA L/R button icons
+        lda     #BUTTONS::SKILLS        ; ff6 advance: the buttons (button_gba.asm)
+        jsl     ButtonMarks_ext
 .endif
         jmp     TfrBG3ScreenAB
 
@@ -2596,7 +2597,7 @@ _c3584b:
         jsr     CalcMPCost
         jsr     HexToDec3
 .if LANG_EN
-        ldx_pos BG3A, {28, 21}
+        ldx_pos BG3A, {28, 20}
 .else
         ldx_pos BG3A, {5, 8}
 .endif

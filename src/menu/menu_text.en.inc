@@ -144,7 +144,7 @@ MENU_TEXT_INC = 1
 .define SKILLS_CHAR_HP_SLASH            BG1B, {24, 5}, {"/{0}"}
 .define SKILLS_CHAR_MP_SLASH            BG1B, {24, 6}, {"/{0}"}
 
-.define SKILLS_MP_NEEDED                BG3A, {21, 21}, {"MP_{0}"} ; fit 6
+.define SKILLS_MP_NEEDED                BG3A, {21, 20}, {"MP_{0}"} ; fit 6
 
 .define GENJU_EQUIP_ERROR_MSG           {" has it!{0}"}
 .define GENJU_LEARN_PCT                 BG1B, {23, 15}, {"Skill{0}"} ; fit 6
@@ -183,8 +183,8 @@ MENU_TEXT_INC = 1
 .define ITEM_2HAND                      BG3B, {19, 11}, {"2-hand{0}"}
 .define ITEM_OWNED                      BG3A, {21, 9}, {"Owned:{0}"} ; fit 7
 .define ITEM_TARGET_TITLE               BG3A, {21, 3}, {"Use on whom?{0}"} ; fit 9
-.define ITEM_TARGET_CONFIRM             BG3A, {21, 24}, {"A Confirm{0}"} ; fit 9
-.define ITEM_TARGET_BACK                BG3A, {21, 25}, {"B Back{0}"} ; fit 9
+.define ITEM_TARGET_CONFIRM             BG3A, {23, 23}, {"Confirm{0}"} ; fit 7
+.define ITEM_TARGET_BACK                BG3A, {23, 25}, {"Back{0}"} ; fit 7
 .define ITEM_BLANK_QTY                  BG3A, {27, 9}, {"   {0}"}
 
 .define EVADE_MODIFIER_0                {"  0{0}"}
@@ -325,8 +325,8 @@ MENU_TEXT_INC = 1
 ; gba layout, both pages (status_gba.asm)
 .define STATUS_CMDS                     BG1A, {19, 13}, {"Commands{0}"}
 .define STATUS_SET_CMDS                 BG1A, {18, 23}, {"Select Set{0}"} ; fit 12
-.define STATUS_NEXT                     BG1A, {25, 24}, {"A Next{0}"}
-.define STATUS_NEXT2                    BG1C, {25, 24}, {"A Next{0}"}
+.define STATUS_NEXT                     BG1A, {25, 25}, {"Next{0}"}
+.define STATUS_NEXT2                    BG1C, {25, 25}, {"Next{0}"}
 .define STATUS_EQ_RHAND                 BG1C, {7, 14}, {"R-hand{0}"}
 .define STATUS_EQ_LHAND                 BG1C, {7, 15}, {"L-hand{0}"}
 .define STATUS_EQ_HEAD                  BG1C, {7, 16}, {"Head{0}"}
@@ -401,8 +401,8 @@ MENU_TEXT_INC = 1
 .define CONFIG_CURSOR                   BG1A, {4, 17}, {"Cursor{0}"}
 
 .define CONFIG_TITLE                    BG3A, {24, 2}, {"Config{0}"}
-.define CONFIG_CONFIRM                  BG3A, {23, 22}, {"A Confirm{0}"} ; fit 7
-.define CONFIG_BACK                     BG3A, {23, 24}, {"B Back{0}"} ; fit 7
+.define CONFIG_CONFIRM                  BG3A, {25, 22}, {"Confirm{0}"} ; fit 5
+.define CONFIG_BACK                     BG3A, {25, 26}, {"Back{0}"} ; fit 5
 .define CONFIG_BATTLE_MODE              BG1A, {4, 5}, {"Bat.Mode{0}"}
 .define CONFIG_BATTLE_SPEED             BG1A, {4, 7}, {"Bat.Speed{0}"}
 .define CONFIG_MSG_SPEED                BG1A, {4, 9}, {"Msg.Speed{0}"}
@@ -430,7 +430,7 @@ MENU_TEXT_INC = 1
 .define CONFIG_COLOR_G                  BG1A, {4, 11}, {"G{0}"}
 .define CONFIG_COLOR_B                  BG1A, {4, 14}, {"B{0}"}
 .define CONFIG_WINDOW_NUM               BG1A, {14, 29}, {"1 2 3 4 5 6 7 8{0}"}
-.define CONFIG_PANEL_COLOR              BG3A, {23, 5}, {"L/R: Color{0}"} ; fit 7
+.define CONFIG_PANEL_COLOR              BG3A, {26, 5}, {"Color{0}"} ; fit 4
 .define CONFIG_PANEL_MORE               BG3A, {23, 8}, {"Right: More{0}"} ; fit 7
 .define CONFIG_PANEL_LESS               BG3A, {23, 11}, {"Left: Less{0}"} ; fit 7
 .define CONFIG_PANEL_SELECT             BG3A, {23, 14}, {"Select:{0}"} ; fit 7
@@ -589,8 +589,8 @@ MENU_TEXT_INC = 1
 .define FILE_TOP_1                      BG3A, {26, 1}, {"1 / 3{0}"}
 .define FILE_TOP_2                      BG3A, {26, 1}, {"2 / 3{0}"}
 .define FILE_TOP_3                      BG3A, {26, 1}, {"3 / 3{0}"}
-.define FILE_CONFIRM_A                  BG3A, {21, 9}, {"A Confirm{0}"}
-.define FILE_BACK_B                     BG3A, {21, 11}, {"B Back{0}"}
+.define FILE_CONFIRM_A                  BG3A, {23, 9}, {"Confirm{0}"}
+.define FILE_BACK_B                     BG3A, {23, 11}, {"Back{0}"}
 .define FILE_SAVE_MSG_1                 BG3A, {21, 3}, {"Overwrite this{0}"}
 .define FILE_SAVE_MSG_2                 BG3A, {21, 5}, {"save file?{0}"}
 .define FILE_LOAD_MSG                   BG3A, {21, 3}, {"Load this data?{0}"}

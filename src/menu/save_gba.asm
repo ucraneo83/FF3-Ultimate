@@ -672,6 +672,8 @@ TitleMenuWindow:                        window_pos BG2A, {10, 9}, {10, 7}
         jsr     FileText
         ldx     #.loword(FileNumTbl)
         jsr     FileNumber
+        lda     #BUTTONS::FILE        ; ff6 advance: the buttons (button_gba.asm)
+        jsl     ButtonMarks_ext
         ldx     #.loword(FileConfirmAText)
         jsr     FileText
         ldx     #.loword(FileBackText)

@@ -639,7 +639,7 @@ DrawConfigListEN:
 
 ; ------------------------------------------------------------------------------
 
-; [ hdma: bg3 vertical scroll, help text lines 12 pixels apart ]
+; [ hdma: bg3 vertical scroll, help text lines 8 pixels apart (as the gba) ]
 
         .a8
 InitConfigHelpHDMA:
@@ -664,15 +664,15 @@ DisableConfigHelpHDMA:
         rts
 
 ; bg3 row 2 (option name, Config) at line 16, in the one-row windows at the
-; top (as the gba), then rows 22, 24, 26 at lines 182, 194, 206 (scroll -5
+; top (as the gba), then rows 22, 24, 26 at lines 179, 187, 195 (scroll -5
 ; shows row n at 8n+5)
 ConfigHelpHDMATbl:
         hdma_word 32, 0
         hdma_word 95, -5
-        hdma_word 54, -5
-        hdma_word 9, -6
-        hdma_word 12, -2
-        hdma_word 1, 2
+        hdma_word 51, -5
+        hdma_word 8, -3
+        hdma_word 8, 5
+        hdma_word 1, 13
         hdma_end
 
 ; ------------------------------------------------------------------------------
@@ -713,6 +713,8 @@ ConfigColorInitEN:
         jsr     DrawPosKana
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
+        lda     #BUTTONS::CONFIG        ; ff6 advance: the buttons (button_gba.asm)
+        jsl     ButtonMarks_ext
         ldy     #near ConfigConfirmText
         jsr     DrawPosText
         ldy     #near ConfigBackText
@@ -723,6 +725,8 @@ ConfigColorInitEN:
         cmp     #CONFIG_ROW_COLORS
         bne     :+
         iny                             ; window colors: l/r color
+        lda     #BUTTONS::COLORS
+        jsl     ButtonMarks_ext         ; (keeps x, y)
 :       jsr     DrawConfigFarList
         jsl     ConfigColorBarPal_ext
         lda     #0

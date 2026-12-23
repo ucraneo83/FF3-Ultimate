@@ -44,7 +44,7 @@ EquipGbaBG3VTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ init: L/R icons, description redrawn ]
+; [ init: L/R buttons, description redrawn ]
 
         .a8
 .proc EquipGbaInit_ext
@@ -55,14 +55,10 @@ EquipGbaBG3VTbl:
         sta     f:EQUIP_DESC_LAST
         lda     #1                      ; bg1 and bg3 tilemaps on alternate
         sta     f:$7f0000+VWF_ALTDMA    ; frames (vblank time)
-        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | BUTTON_ICON_TILE
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 0 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 1 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 0 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 1 * 64)
+        sep     #$20
+        .a8
+        lda     #BUTTONS::EQUIP
+        jsl     ButtonMarks_ext
         plp
         rtl
         .a8

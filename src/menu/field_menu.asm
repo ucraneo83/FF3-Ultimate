@@ -484,7 +484,7 @@ InitStatusCursor:
         jsr     InitSaveConfirmCursor
         jsr     CreateCursorTask
 .if LANG_EN
-        jsl     InitFileBG3VScrollHDMA_ext
+        jsl     InitFileConfirmBG3VScrollHDMA_ext
 .else
         jsr     _c318d1
 .endif
@@ -559,7 +559,7 @@ InitStatusCursor:
         jsr     InitSaveConfirmCursor
         jsr     CreateCursorTask
 .if LANG_EN
-        jsl     InitFileBG3VScrollHDMA_ext
+        jsl     InitFileConfirmBG3VScrollHDMA_ext
 .else
         jsr     _c318d1
 .endif

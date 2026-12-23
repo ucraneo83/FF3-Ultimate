@@ -24,61 +24,6 @@
 
 ; ------------------------------------------------------------------------------
 
-; [ L/R button icons (skills menu) ]
-
-; the GBA shows small L and R buttons on the corners of the skills menu's
-; option and character windows (L/R: previous/next character).  Drawn here as
-; two 8x8 tiles each (9 lines; the skills menu's bg3 scroll is 2 lines), in
-; codes the english small font leaves blank (no character uses them).
-
-BUTTON_ICON_TILE        = $eb           ; L top, L bottom, R top, R bottom
-STAR_ICON_TILE          = $ef           ; a cleared file (save_gba.asm)
-
-; upload the icon tiles after the bg3 font (VwfReset_ext; a16, i16)
-ButtonIconUpload:
-        .a16
-        .i16
-        lda     #$6000 + BUTTON_ICON_TILE * 8
-        sta     f:hVMADDL
-        ldx     #0
-:       lda     f:ButtonIconGfx,x
-        sta     f:hVMDATAL
-        inx
-        inx
-        cpx     #ButtonIconGfx_end - ButtonIconGfx
-        bne     :-
-        rts
-        .a8
-
-; 2bpp: a light box (colour 3) with a dark letter (colour 1)
-ButtonIconGfx:
-        .byte   $00, $00, $00, $00, $7e, $7e, $ff, $df, $ff, $df, $ff, $df, $ff, $df, $ff, $df  ; L top
-        .byte   $ff, $c3, $ff, $ff, $7e, $7e, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00  ; L bottom
-        .byte   $00, $00, $00, $00, $7e, $7e, $ff, $c7, $ff, $db, $ff, $db, $ff, $c7, $ff, $d7  ; R top
-        .byte   $ff, $db, $ff, $ff, $7e, $7e, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00  ; R bottom
-        .byte   $10, $10, $10, $10, $fe, $fe, $7c, $7c, $38, $38, $6c, $6c, $44, $44, $00, $00  ; star
-ButtonIconGfx_end:
-
-; draw the icons in the bg3 a buffer (skills menu, DrawSkillsWindow)
-.proc SkillsLRIcons_ext
-        php
-        rep     #$20
-        .a16
-        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | BUTTON_ICON_TILE
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 1 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 1 * 2 + 2 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 1 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 30 * 2 + 2 * 64)
-        plp
-        rtl
-        .a8
-.endproc
-
-; ------------------------------------------------------------------------------
-
 LOC_MAPS                = $01af         ; maps 0-$19e and the 16 new ones
 LOC_CELLS               = 9             ; the location window's width (72 px)
 CLASS_CELLS             = 7
@@ -247,16 +192,25 @@ Set:    sty     hDMA5::ADDR
         rtl
 .endproc
 
-; the file screens: their texts and cursors are laid out for 13 pixels
-.proc InitFileBG3VScrollHDMA_ext
+; the file screens (carry clear: select, set: confirm)
         .a8
         .i16
+InitFileConfirmBG3VScrollHDMA_ext:
+        sec
+        bra     InitFileBG3VScroll
+InitFileBG3VScrollHDMA_ext:
+        clc
+.proc InitFileBG3VScroll
+        php
         lda     #$02
         sta     hDMA5::CTRL
         lda     #<hBG3VOFS
         sta     hDMA5::HREG
         ldy     #.loword(FileVScrollTbl)
-        jsr     LocRecord
+        plp
+        bcc     :+
+        ldy     #.loword(FileConfirmVScrollTbl)
+:       jsr     LocRecord
         bcc     Set                     ; no name
 Skip:   lda     f:Locations,x           ; past the first line
         inx
@@ -264,7 +218,11 @@ Skip:   lda     f:Locations,x           ; past the first line
         bne     Skip
         lda     f:Locations+2,x         ; the second line's first character
         bne     Set
-        ldy     #.loword(FileVScrollTbl1)
+        cpy     #.loword(FileVScrollTbl)
+        beq     :+
+        ldy     #.loword(FileConfirmVScrollTbl1)
+        bra     Set
+:       ldy     #.loword(FileVScrollTbl1)
 Set:    sty     hDMA5::ADDR
         lda     #^FileVScrollTbl
         sta     hDMA5::ADDR_B
@@ -300,9 +258,25 @@ MainMenuVScrollTbl1:
         hdma_word 1, 0
         hdma_end
 
-; file screens (save_gba.asm): 8 lines 13 pixels apart from scanline 21
-; (scroll 3k - 13), as the main menu had before Achievements
-FileVScrollTbl:
+; file screens (save_gba.asm)
+.macro file_location
+        hdma_word 24, -4                ; bg3 rows 17-19: the location
+.endmac
+
+; select screens: the title (row 3), then File, Confirm and Back (rows 7, 9,
+; 11) 16 pixels apart from scanline 60, as Advance: room for the buttons
+.macro file_select_lines
+        hdma_word 31, -13
+        hdma_word 13, -10
+        hdma_word 13, -7
+        hdma_word 44, -4
+        hdma_word 21, 8
+        hdma_word 13, 30                ; blank bg3 rows 19-20
+.endmac
+
+; confirm screens: 8 lines 13 pixels apart from scanline 21 (scroll 3k - 13),
+; as the main menu had before Achievements
+.macro file_confirm_lines
         hdma_word 31, -13
         hdma_word 13, -10
         hdma_word 13, -7
@@ -312,20 +286,24 @@ FileVScrollTbl:
         hdma_word 13, 5
         hdma_word 13, 8
         hdma_word 13, 30                ; blank bg3 rows 19-20
+.endmac
+
+FileVScrollTbl:
+        file_select_lines
         hdma_word 1, 0
         hdma_end
-
 FileVScrollTbl1:
-        hdma_word 31, -13
-        hdma_word 13, -10
-        hdma_word 13, -7
-        hdma_word 13, -4
-        hdma_word 13, -1
-        hdma_word 13, 2
-        hdma_word 13, 5
-        hdma_word 13, 8
-        hdma_word 13, 30                ; blank bg3 rows 19-20
-        hdma_word 24, -4                ; bg3 rows 17-19: the location
+        file_select_lines
+        file_location
+        hdma_word 1, 0
+        hdma_end
+FileConfirmVScrollTbl:
+        file_confirm_lines
+        hdma_word 1, 0
+        hdma_end
+FileConfirmVScrollTbl1:
+        file_confirm_lines
+        file_location
         hdma_word 1, 0
         hdma_end
 

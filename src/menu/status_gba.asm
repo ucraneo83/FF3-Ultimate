@@ -68,7 +68,7 @@ StatusGbaBG3VTbl2:
         cmp     #MENU_STATE::STATUS_INIT
         bne     :+
         lda     #BIT_6 | BIT_2          ; the main menu's layer and window 1
-        trb     z:zEnableHDMA           ; hdma (they hide the L/R icons)
+        trb     z:zEnableHDMA           ; hdma (they hide the L/R buttons)
         lda     #0
         sta     hWH0                    ; window 1 = [$00,$ff]
         lda     #$ff
@@ -277,17 +277,11 @@ StatusGbaBG3VTbl2:
         lda     z:zTextColor
         pha
 
-; L/R icons (bg3a corners), clear bg1c rows 12-25
+; L, R and A buttons, clear bg1c rows 12-25
+        lda     #BUTTONS::STATUS
+        jsl     ButtonMarks_ext
         rep     #$20
         .a16
-        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | BUTTON_ICON_TILE
-        sta     a:.loword(BG_SCREEN::BG3A + 1 * 2 + 0 * 64)
-        inc
-        sta     a:.loword(BG_SCREEN::BG3A + 1 * 2 + 1 * 64)
-        inc
-        sta     a:.loword(BG_SCREEN::BG3A + 30 * 2 + 0 * 64)
-        inc
-        sta     a:.loword(BG_SCREEN::BG3A + 30 * 2 + 1 * 64)
         ldx     #.loword(BG_SCREEN::BG1C + 12 * 64)
         lda     #0
 @Clear: sta     a:0,x

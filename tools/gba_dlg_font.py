@@ -129,39 +129,8 @@ def small_font():
         sh = (8 - (rec[0] - 1)) // 2
         font[code * 16:code * 16 + 16] = bytes(b >> sh for b in rec[1:17])
         n += 1
-    for code, gl in BUTTON_GLYPHS.items():   # the round A/B buttons of the prompts
-        font[code * 16:code * 16 + 16] = button_glyph(gl)
     open(os.path.join(OUT, "small_font.bin"), "wb").write(font)
-    print(f"{OUT}/small_font.bin: {n} GBA glyphs, A/B buttons at $d0/$d1")
-
-
-# GBA menu font glyphs (by index, no ASCII code) of the round A and B buttons
-# ("(A) Confirm", "(B) Back"): SNES small font codes $d0, $d1 (blank in the
-# English font), char table small_symbols_en {btn_a}, {btn_b}
-BUTTON_GLYPHS = {0xD0: 0x62, 0xD1: 0x63}
-MENU_FONT = 0x161FF4
-
-
-def button_glyph(index):
-    """8x8 SNES 2bpp tile of a GBA menu font glyph (white body colour 3, black
-    colour 1), centered across the cell."""
-    g = open(sys.argv[1], "rb").read()
-    n = struct.unpack_from("<H", g, MENU_FONT + 6)[0]
-    o = MENU_FONT + struct.unpack_from(f"<{n}I", g, MENU_FONT + 0x108)[index] - 4
-    width, bpr = g[o], g[o + 1]
-    sh = max(0, (8 - width) // 2)
-    out = bytearray()
-    rows = [g[o + 2 + r * bpr:o + 2 + (r + 1) * bpr] for r in range(8)]
-    for row in rows:                             # all 8 rows (the button fills the cell)
-        px = [(b >> s) & 3 for b in row for s in (0, 2, 4, 6)][:8]
-        p0 = p1 = 0
-        for x, v in enumerate(px):
-            c = {0: 0, 1: 3, 2: 1, 3: 3}[v]
-            if 0 <= x + sh < 8:
-                p0 |= (c & 1) << (7 - x - sh)
-                p1 |= (c >> 1) << (7 - x - sh)
-        out += bytes((p0, p1))
-    return bytes(out)
+    print(f"{OUT}/small_font.bin: {n} GBA glyphs")
 
 
 if __name__ == "__main__":

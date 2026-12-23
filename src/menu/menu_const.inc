@@ -51,6 +51,17 @@
         COUNT
 .endenum
 
+; ff6 advance: the screens with L, R, A, B buttons (button_gba.asm)
+.enum BUTTONS
+        SKILLS
+        EQUIP
+        STATUS
+        TARGET
+        CONFIG
+        COLORS
+        FILE
+.endenum
+
 .enum MENU_STATE
         FADE_OUT                        ; = $00 // 0
         FADE_IN                         ; = $01 // 1

@@ -595,7 +595,7 @@ DrawEquipRelicCommon:
         jsr     ClearBG3ScreenA
         jsr     ClearBG3ScreenB
 .if LANG_EN
-        jsl     EquipGbaInit_ext        ; ff6 advance: L/R icons (no name, gba)
+        jsl     EquipGbaInit_ext        ; ff6 advance: L/R buttons (no name, gba)
 .else
         jsr     DrawEquipCharName
 .endif

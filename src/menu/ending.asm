@@ -128,7 +128,7 @@ EndingLoop:
         tax
         shorta
         jsr     (near EndingStateTbl,x)   ; state code
-        jsr     ExecTasks
+        jsr     ExecTasksOnly
         jsr     WaitVblank
         bra     @c5a5
 @c5bd:  rts
