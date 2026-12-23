@@ -488,7 +488,21 @@ Done:   pla
         lda     $bb                     ; 5: open
         cmp     #5
         jne     Done
-        lda     f:FACE_ON
+; a page break whose key has been pressed ($d3 = 0): the next page's portrait
+; loads while the old page is cleared, so the page does not wait for it (the old
+; portrait goes at once, as on Advance)
+        lda     f:FACE_PEND
+        beq     :+
+        lda     $d3
+        bne     :+
+        ldy     #0
+        lda     [$c9],y
+        cmp     #$17
+        bne     :+
+        iny
+        lda     [$c9],y
+        jsl     FaceSet_ext
+:       lda     f:FACE_ON
         jeq     Hide
         lda     f:FACE_CHAR
         inc
