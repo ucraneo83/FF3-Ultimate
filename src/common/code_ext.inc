@@ -4,7 +4,7 @@ CODE_EXT_INC = 1
 ; field module
 .global LoadMapCharGfx_ext, CheckBattleWorld_ext, DoPoisonDmg_ext
 .global DecTimersMenuBattle_ext
-.global FaceSet_ext, FaceVram_ext, FacePageBreak_ext, FaceParse_ext
+.global FaceSet_ext, FaceSetWait_ext, FaceStart_ext, FaceVram_ext, FacePageBreak_ext, FaceParse_ext
 .global FaceFrame_ext, FaceNmi_ext
 .global AchFieldFrame_ext, AchSlot_ext, AchDesp_ext, AchColos_ext, AchEval_ext
 .global FlashSwap_ext, FlashMath_ext, FlashMain_ext, FlashEnd_ext, FlashCancel_ext

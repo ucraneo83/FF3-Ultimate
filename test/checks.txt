@@ -24,6 +24,10 @@ menu_save      | debug | 900 | SEQ=400:x,520:down,540:down,560:down,580:down,600
 # ---- dialogue with a portrait (Locke, 3 pages)
 dialogue       | debug | 1000 | EV=400:4B2A00 SEQ=600:a,800:a | hash@550 hash@750 hash@950
 
+# Figaro's throne room: guards half behind the window's edge stay on the screen with a portrait up
+# (they vanished until 2026-12-22), and the portrait is there before the first letter (495: no text yet)
+portrait_edge  | debug | 620 | EV=400:D609D608D1046A3A20652D00384B4680 | hash@495 hash@600
+
 # ---- battle: group 0, monsters killed, victory
 battle_win     | debug | 1500 | BATTLE=242:0 WIN=700 | hash@600 hash@900 hash@1200 hash@1450
 battle_ko      | debug | 920 | POKE=200:1614=80,200:1609=00,200:160A=00 BATTLE=242:0 | hash@500 hash@700 hash@900

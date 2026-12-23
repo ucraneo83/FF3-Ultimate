@@ -36,6 +36,8 @@ menu_save 780 838B26A8
 menu_save 880 65F57BA6
 menu_status 740 BAE389F2
 menu_status 840 D58F8121
+portrait_edge 495 5EE6E30B
+portrait_edge 600 67D8D2A6
 spell_cure 1080 8ABFC9E4
 spell_cure 1180 D41FB999
 spell_cure 1400 0450B287

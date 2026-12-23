@@ -98,6 +98,9 @@
 :       shorta0
         lda     #1                      ; enable dialog display
         sta     $0568
+.if ::LANG_EN
+        jsl     FaceStart_ext           ; ff6 advance: its portrait loads while
+.endif                                  ; the window opens
         rts
 .endproc  ; GetDlgPtr
 
@@ -829,7 +832,9 @@ _844b:
         cmp     #$17                    ; ff6 advance: $17 n, portrait of
         bne     :+                      ; character n (ex/face_ex.asm)
         lda     $be
-        jsl     FaceSet_ext
+        jsl     FaceSetWait_ext
+        bcc     *+3
+        rts                             ; not loaded yet: again next frame
         jmp     _82a1                   ; increment dialog pointer by 2
 :
 .endif

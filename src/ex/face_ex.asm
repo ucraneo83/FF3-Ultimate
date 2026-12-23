@@ -54,6 +54,7 @@ FACE_IDX        = FACE_BASE + $3c           ; word: index in its table (nmi)
 FACE_WEIGHT     = FACE_BASE + $40           ; 8 bytes: how much each palette is used
 FACE_LOAD       = FACE_BASE + $48           ; character + 1 being sent to vram (0 none)
 FACE_STEP       = FACE_BASE + $49           ; its step: 0-4 tiles, 5 and 6 the blank ones
+FACE_WAIT       = FACE_BASE + $4a           ; frames the text has waited for its portrait
 FACE_EXTRA      = 19                        ; PortraitGfxEx: 19 Terra (esper),
 .ifdef GBA_PORTRAITS                        ; 20 Kefka, 21 Gestahl, 22 Cid
 FACE_COUNT      = 23
@@ -61,6 +62,8 @@ FACE_COUNT      = 23
 FACE_COUNT      = 19                        ; the SNES portraits only
 .endif
 FACE_MAGIC_VALUE = $a5
+
+FACE_WAIT_MAX   = 30                        ; the text waits no longer than this
 
 FACE_SHIFT      = $60                       ; text vram: 3 columns of 16 pixels
 FACE_MAX_X      = $e0 - 48                  ; max text x on a portrait page
@@ -95,6 +98,7 @@ SPRITE_PALS     = $7e7500                   ; sprite palette buffer, sent every 
         sta     f:FACE_RESTORE
         sta     f:FACE_LOAD
         sta     f:FACE_STEP
+        sta     f:FACE_WAIT
         lda     #FACE_MAGIC_VALUE
         sta     f:FACE_MAGIC
 :       rts
@@ -184,6 +188,62 @@ SPRITE_PALS     = $7e7500                   ; sprite palette buffer, sent every 
         sta     f:$0000c8
 Done:   ply
         plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ dialogue code $17: ask for the portrait and wait for it (field/text.asm) ]
+
+; carry set: its tiles are not in vram yet, read the code again next frame. On
+; Advance the portrait is there before the first letter
+.proc FaceSetWait_ext
+        .a8
+        jsl     FaceSet_ext
+        lda     f:FACE_ON
+        beq     Ready
+        lda     f:FACE_CHAR
+        inc
+        cmp     f:FACE_UP
+        beq     Ready
+        lda     f:FACE_WAIT
+        inc
+        cmp     #FACE_WAIT_MAX
+        bcs     Ready
+        sta     f:FACE_WAIT
+        sec
+        rtl
+Ready:  lda     #0
+        sta     f:FACE_WAIT
+        clc
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ a message starts (field/text.asm GetDlgPtr): its portrait, if it begins
+;   with one, loads while the window opens ]
+
+.proc FaceStart_ext
+        php
+        shorta
+        longi
+        phy
+        jsr     FaceCheck
+        lda     #0
+        sta     f:FACE_WAIT
+        ldy     #0
+        lda     [$c9],y
+        cmp     #$17
+        bne     Other
+        iny
+        lda     [$c9],y
+        jsl     FaceSet_ext
+        bra     Done
+Other:  lda     f:FACE_ON               ; the last window's portrait still up: the
+        sta     f:FACE_PEND             ; first letter takes it away (FaceParse_ext)
+Done:   ply
         plp
         rtl
 .endproc
@@ -576,7 +636,10 @@ MAIN_SUB_TBL    = $7e7dbe               ; pointer of hdma line n at + 3n
         rts
 .endproc
 
-; scanlines of the portrait's hdma lines: 8 * $bc + 7 to 8 * $bc + 62
+; scanlines of the portrait's hdma lines: 8 * $bc + 7 to 8 * $bc + 62. Sprites
+; all inside them go off the screen; one that is partly outside (a guard behind
+; the window's edge) stays, as on the SNES: the window's tiles are opaque and
+; high priority, so they cover its other part if its priority is 2 at most
 .proc FaceHideOthers
         lda     f:FACE_LINE
         asl
@@ -594,13 +657,32 @@ Loop:   lda     $0301,x                 ; y
         bcs     Next                    ; off the screen
         cmp     $1f
         bcs     Next                    ; starts below
-        clc
-        adc     #32                     ; (16 or 32 tall: 32 to be safe)
+        adc     #32                     ; (carry clear) 32 tall at most
         cmp     $1e
         bcc     Next                    ; ends above
         beq     Next
+        jsr     SprSize
+        clc
+        adc     $0301,x                 ; one past its last scanline
+        cmp     $1e
+        bcc     Next                    ; ends above
+        beq     Next
+        dec
+        cmp     $1f
+        bcs     Partly                  ; ends below
+        lda     $0301,x
+        cmp     $1e
+        bcc     Partly                  ; starts above
         lda     #$f0
         sta     $0301,x
+        bra     Next
+Partly: lda     $0303,x
+        and     #$30
+        cmp     #$30
+        bne     Next
+        lda     $0303,x                 ; priority 3: 2
+        and     #$ef
+        sta     $0303,x
 Next:   inx
         inx
         inx
@@ -608,6 +690,34 @@ Next:   inx
         cpx     #128 * 4
         bne     Loop
         rts
+
+; a = height of the sprite at OAM offset x (high table: 2 bits per slot, the
+; upper one is its size: 16 or 32)
+SprSize:
+        phx
+        longa
+        txa
+        lsr
+        lsr
+        pha
+        lsr
+        lsr
+        tay
+        pla
+        and     #$0003
+        tax
+        shorta
+        lda     f:SizeBit,x
+        and     $0500,y
+        plx
+        cmp     #0
+        beq     :+
+        lda     #32
+        rts
+:       lda     #16
+        rts
+SizeBit:
+        .byte   $02,$08,$20,$80
 .endproc
 
 ; the six sprites (OAM slots 0-5, the high table's slots 0-5)
@@ -660,10 +770,10 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
 ; [ nmi, after the field's map and text transfers (field/reset.asm): the portrait's tiles ]
 
 ; a 6x6 block of tiles at FACE_VRAM: the 5x5 portrait (InitPortrait's layout),
-; the sixth row and column blank. Spread over seven frames (5 tiles each, then
-; the blank row, then the blank column) so that the field's map and text
-; transfers still fit in vblank; and a frame is skipped when vblank is nearly
-; over (the field enables hdma after this: past line 261 the frame had no
+; the sixth row and column blank. In seven steps (5 tiles each, then
+; the blank row, then the blank column; as many steps in one frame as there is
+; time for) so that the field's map and text transfers still fit in vblank; and
+; a frame is skipped when vblank is nearly over (the field enables hdma after this: past line 261 the frame had no
 ; window and an unscrolled map, the dialogue text outside the opening window
 ; - seen in the South Figaro pub). FACE_UP once all is there.
 FACE_NMI_LAST   = 242                       ; start no transfer from this line on
@@ -694,7 +804,8 @@ FACE_NMI_LAST   = 242                       ; start no transfer from this line o
         lda     #0
         sta     f:FACE_STEP
         jsr     FaceSource
-:       lda     hSLHV                   ; the scanline now: is there time?
+:
+Time:   lda     hSLHV                   ; the scanline now: is there time?
         lda     hSTAT78                 ; (resets the counter's byte order)
         lda     hOPVCT
         xba
@@ -732,7 +843,7 @@ FACE_NMI_LAST   = 242                       ; start no transfer from this line o
 @Next:  lda     f:FACE_STEP
         inc
         sta     f:FACE_STEP
-        jmp     Done
+        jmp     Time                    ; another one if there is time
 ; the sixth row (6 tiles) and column (5 tiles): blank (fixed source, a zero)
 @Blank: pha
         lda     #$09
