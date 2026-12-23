@@ -6,7 +6,8 @@
 # menu opens first; else Locke's attack kills the Silver Lobo before any cast.
 # spell_cure: Cure on the monster (9,999 here was the stray-$eb magic overflow bug).
 # Expectations: hash@F (screen, see test/check_golden.txt), ram@F:ADDR=HEX ("??" any),
-# bank@F=HH (program bank at a hash frame: C3 = really in a menu).
+# bank@F=HH (program bank at a hash frame: C3 = really in a menu), ramcode (the program runs
+# from RAM: the title and the cutscenes).
 
 # ---- field and menus (debug ROM; Save is greyed out off a save point, so menu_save stays on the main menu)
 field          | debug | 400 |  | hash@380
@@ -27,6 +28,18 @@ dialogue       | debug | 1000 | EV=400:4B2A00 SEQ=600:a,800:a | hash@550 hash@75
 # Figaro's throne room: guards half behind the window's edge stay on the screen with a portrait up
 # (they vanished until 2026-12-22), and the portrait is there before the first letter (495: no text yet)
 portrait_edge  | debug | 620 | EV=400:D609D608D1046A3A20652D00384B4680 | hash@495 hash@600
+
+# ---- fixes made after RC2 (each one differs on the RC2 ROMs, checked 2026-12-22)
+# PUB sign (was CAFE); a shop (arms wave, arrows, no heart); "KO" at 0 HP in the main menu (was
+# "Wounded"); the screen flash at Mt. Kolts' save point (the character stays visible); Sabin's
+# introduction (centered lines with a name); the title menu 200 frames after a button in the
+# intro (RC2 took about 260)
+sign_pub       | debug | 560 | EV=400:6AF2200A1900 | hash@540
+shop           | debug | 800 | EV=400:9B01 SEQ=600:a | hash@780 bank@780=C3
+menu_ko        | debug | 640 | POKE=200:1614=80,200:1609=00,200:160A=00 SEQ=400:x | hash@620 bank@620=C3
+flash_save     | debug | 600 | EV=400:6A6720390A00,560:5580 | hash@564 hash@570
+intro_center   | debug | 560 | EV=400:D609D608D1044B6CC0 | hash@540
+title_menu     | release | 920 | SEQ=700:a | hash@900 ramcode
 
 # ---- battle: group 0, monsters killed, victory
 battle_win     | debug | 1500 | BATTLE=242:0 WIN=700 | hash@600 hash@900 hash@1200 hash@1450

@@ -7,6 +7,7 @@ Each check boots a ROM in the Mesen2 harness with test/check.lua and compares:
   ram@F:ADDR=XX work ram at frame F (hex bytes, "??" matches anything)
   bank@F=XX     the CPU's program bank at hash frame F (C3: in a menu)
   rom           the CPU is in ROM at every hashed frame and at the end (no crash)
+                (not with the expectation "ramcode": the title and the cutscenes run from RAM)
 
 Usage: python3 -I tools/run_checks.py [--bless] [--shots] [-j N] [name ...]
   --bless   record the current screen hashes as the expected ones (after looking at
@@ -108,7 +109,7 @@ def judge(check, log, golden, bless, new_golden):
                 problems.append(f"no hash at {f}")
                 continue
             h, pc = hashes[f]
-            if not in_rom(pc):
+            if not in_rom(pc) and "ramcode" not in check["expect"]:
                 problems.append(f"frame {f}: CPU outside ROM ({pc:06X})")
             if bless:
                 new_golden[(check["name"], f)] = h
@@ -126,7 +127,7 @@ def judge(check, log, golden, bless, new_golden):
             wb = [want[i:i + 2] for i in range(0, len(want), 2)]
             if not got or any(w != "??" and w != g for w, g in zip(wb, got)):
                 problems.append(f"frame {f} ${a}: {' '.join(got or ['-'])}, expected {' '.join(wb)}")
-    if not in_rom(int(endm.group(2), 16)):
+    if not in_rom(int(endm.group(2), 16)) and "ramcode" not in check["expect"]:
         problems.append(f"end: CPU outside ROM ({endm.group(2)})")
     return problems
 

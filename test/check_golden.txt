@@ -14,6 +14,9 @@ dialogue 850 74692BB9
 dialogue 950 6B56F0BB
 field 280 8776859A
 field 380 1D5A9AED
+flash_save 564 9B4AB938
+flash_save 570 CD570872
+intro_center 540 D1D47BCB
 items_new 660 985BEC1B
 items_new 760 A57F219C
 menu_abilities 700 444E9F36
@@ -28,6 +31,7 @@ menu_formation 740 BAE389F2
 menu_formation 840 08870F85
 menu_items 660 985BEC1B
 menu_items 760 EA86FCB7
+menu_ko 620 E33FF830
 menu_main 520 60F90DAE
 menu_main 620 0A2411AE
 menu_relics 720 5448B988
@@ -38,6 +42,9 @@ menu_status 740 BAE389F2
 menu_status 840 D58F8121
 portrait_edge 495 5EE6E30B
 portrait_edge 600 67D8D2A6
+shop 580 8D7F7F4B
+shop 780 A1B31976
+sign_pub 540 AC00FDBC
 spell_cure 1080 8ABFC9E4
 spell_cure 1180 D41FB999
 spell_cure 1400 0450B287
@@ -78,3 +85,5 @@ summon_ramuh 1040 F6B0002C
 summon_ramuh 1160 FFB17F4C
 summon_ramuh 1280 6A12B200
 summon_ramuh 1400 5B239197
+title_menu 740 EF232901
+title_menu 900 2BF0FD79
