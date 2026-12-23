@@ -329,9 +329,10 @@ $(BUILD_DIR)/%.stc: $(BUILD_DIR)/%
 # general python script rules
 # -----------------------------------------------------------------------------
 
-# install submodules
+# install submodules, at the commit this repository pins (not the newest: romtools
+# changed its asm output on 2026-12-12 and the sources here need the pinned one)
 setup:
-	git submodule update --init --recursive --remote --force
+	git submodule update --init --recursive --force
 
 # rip data from ROMs
 rip: setup

@@ -31,7 +31,10 @@ if [ ! -f "$FF6_MAIN/build/en/rom/ff6-en.sfc" ]; then
   [ -d "$FF6_MAIN" ] || git worktree add --detach "$FF6_MAIN" "$MAIN_REF"
   mkdir -p "$FF6_MAIN/vanilla"
   cp vanilla/*.sfc "$FF6_MAIN/vanilla/"
-  (cd "$FF6_MAIN" && make rip > rip.log 2>&1 && make > make.log 2>&1)
+  # main's own "make rip" fetches the newest romtools (setup: --remote), which no longer
+  # builds main: check out the pinned one and keep make from running setup (-o)
+  (cd "$FF6_MAIN" && git submodule update -q --init --recursive --force \
+     && make -o setup rip > rip.log 2>&1 && make > make.log 2>&1)
 fi
 
 # the GBA dialogue as text, read by the event disassembler
