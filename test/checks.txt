@@ -22,6 +22,17 @@ menu_config    | debug | 860 | SEQ=400:x,520:down,540:down,560:down,580:down,600
 menu_achieve   | debug | 880 | SEQ=400:x,520:down,540:down,560:down,580:down,600:down,620:down,640:down,670:a | hash@860 bank@860=C3
 menu_save      | debug | 900 | SEQ=400:x,520:down,540:down,560:down,580:down,600:down,620:down,640:down,660:down,690:a | hash@880 bank@880=C3
 
+# the L, R, A, B buttons (menu/button_gba.asm): gone in the equipment list and the spell list, back after
+# them; item target; Window Colors; the party menu's status screen and its character palette after it
+btn_equip      | debug | 860 | SEQ=400:x,520:down,540:down,570:a,610:a,670:a,730:a,800:b | hash@790 hash@840 bank@840=C3
+btn_magic      | debug | 780 | SEQ=400:x,520:down,550:a,590:a,650:a,720:b | hash@710 hash@760 bank@760=C3
+btn_target     | debug | 740 | POKE=250:1869=E9,250:1969=05 SEQ=400:x,530:a,600:a,650:a | hash@720 bank@720=C3
+btn_colors     | debug | 920 | SEQ=400:x,514:down,528:down,542:down,556:down,570:down,584:down,610:a,684:down,698:down,712:down,726:down,740:down,754:down,768:down,782:down,796:down,810:down,824:down,850:a | hash@900 bank@900=C3
+btn_party      | debug | 920 | EV=450:99010000 SEQ=600:a,650:a,780:b | hash@740 hash@900 bank@900=C3
+btn_save       | debug | 720 | HOLD=380-700:0201=80 SEQ=400:x,514:down,528:down,542:down,556:down,570:down,584:down,598:down,612:down,650:a | hash@710 bank@710=C3
+# the Bestiary's scroll arrow with junk where Status and Equip keep their texts (it was a grey square until 2026-12-23)
+best_arrow     | debug | 970 | POKE=396:1A32E=A5,396:1A32F=A5 SEQ=400:x,514:down,528:down,542:down,556:down,570:down,584:down,610:a,684:down,698:down,712:down,726:down,740:down,754:down,768:down,782:down,796:down,810:down,824:down,838:down,870:a | hash@960 bank@960=C3
+
 # ---- dialogue with a portrait (Locke, 3 pages)
 dialogue       | debug | 1000 | EV=400:4B2A00 SEQ=600:a,800:a | hash@550 hash@750 hash@950
 
