@@ -76,7 +76,7 @@ your decision).
 
 ## 6. Bestiary, music player, achievements
 
-The bestiary (67518a0) and music player (P8e) were ported screen for screen earlier and
+The bestiary (553812f) and music player (P8e) were ported screen for screen earlier and
 are not re-measured here. The achievements screen is new to the port (Advance has none).
 To check in the next pass: the Extra file picker (big SNES file windows "EDGAR ... Empty")
 against Advance's picker.
@@ -92,7 +92,7 @@ and where it is drawn:
 |---|---|---|---|---|---|
 | N1 | Spells (20), attacks (67), esper attacks (20), items (63) in the battle attack-name window | Battle, top window | Short for most ("Blzaga", "FreezeDust", "WallChange"): the window computed its lookup key x2 instead of x33 as the table and the field menus | Full ("Blizzaga", "Freezing Dust", "Barrier Change"); checked in the Kaiser fight | A, fixed |
 | N2 | Monster special attacks (89: "SharpClaw", "NeedleBrth", "Counteratk"...) | Battle, top window | Always short: left out of the table on purpose and drawn by their own routine | In the table now (389 full names) and looked up before drawing; built, not yet seen in a fight (the test monsters never used their specials) | A, fixed, to verify |
-| N3 | Monster names (102) | Battle monster list, bestiary | Full in battle since B4 (8010b23) | - | checked earlier |
+| N3 | Monster names (102) | Battle monster list, bestiary | Full in battle since B4 (214b0ec) | - | checked earlier |
 | N4 | Field menus: spells, items, espers, esper bonuses (6), dances (7), commands (2), rare items (3) | Menus | Full through VwfLong (field) | - | checked earlier |
 | N5 | Map titles, character names | Field banner, menus | Not shortened lists (Advance names fit) | - | - |
 

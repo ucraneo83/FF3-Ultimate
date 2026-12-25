@@ -7,7 +7,7 @@ time (`tools/gba_text_import.py`) and never committed.
 
 ## Survey (2026-12-05)
 
-Measured on branch `advance` at `ce87ca5`. The import was run with `--all`, a
+Measured on branch `advance` at `f41a107`. The import was run with `--all`, a
 build was attempted, and then everything was put back. The rebuilt ROMs match
 `release/` exactly (CB70C0AC / 07E48E46).
 
@@ -80,8 +80,8 @@ build was attempted, and then everything was put back. The rebuilt ROMs match
 
 ## Phases
 
-Status (2026-12-05): all phases done. S1 b3c63ec, S2 a636da7, S3 fd3fabb,
-S4 b505536, S5 docs and release.
+Status (2026-12-05): all phases done. S1 d20e633, S2 f48eff7, S3 9e40eed,
+S4 e2b8881, S5 docs and release.
 
 | Phase | Work | Check |
 |---|---|---|

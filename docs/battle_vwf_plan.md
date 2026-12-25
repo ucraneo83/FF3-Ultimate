@@ -1,7 +1,7 @@
 # Battle menus in the GBA font, drawn proportionally: plan (2026-12-05)
 
 Goal (user): no SNES font survives; battle menus drawn proportionally like the
-field menus (`src/menu/vwf.asm`). Status: B1 committed (2822965), B2 committed (ea25806),
+field menus (`src/menu/vwf.asm`). Status: B1 committed (1e5cc10), B2 committed (25e664e),
 B3 done. Before B1 the battle menus showed the GBA menu font's letters,
 each centered in an 8x8 cell (`assets/data/vwf/small_font.bin`), so words
 looked spaced out.

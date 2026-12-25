@@ -76,7 +76,7 @@ Branch `advance`. `main` stays vanilla.
   details, skills, equip, relic, status, config, shop buy/sell.
 - **End goal (user, 2026-12-04):** import the whole GBA script (dialogue,
   battle text, descriptions) after the menu work.
-- **GBA Config screen (M3, 432d267):** one list of 12 options that
+- **GBA Config screen (M3, fd8ba84):** one list of 12 options that
   scrolls row by row (no pages; window colour rows removed), arrows for
   more above/below, option name in a top-left title window. A enters
   value mode (cursor on the value, help shows the GBA text for it); A on
@@ -87,7 +87,7 @@ Branch `advance`. `main` stays vanilla.
   `src/menu/config_gba.asm`; its tables and texts are in the bestiary
   bank (bank $c3 is full). Stereo/Mono and Single/Multiple have no GBA
   value text (own fallback wording).
-- **GBA main menu (M3, 29bc4b4):** each character's class next to the
+- **GBA main menu (M3, 6664fc2):** each character's class next to the
   name (GBA menu text; also on the command arrange screen); right column
   with the commands, a location window and Time/Steps/Gil. Formation is
   the 8th command (between Status and Config): it is the SNES Order
@@ -99,7 +99,7 @@ Branch `advance`. `main` stays vanilla.
   `src/menu/main_gba.asm` (bestiary bank). Quicksave (GBA suspend save)
   is not ported: not needed (user, 2026-12-04). Save/Load screens not
   yet rechecked with the new windows.
-- **GBA Items screen (M3, ea91ebb):** option bar (Use, Sort, Rare) left,
+- **GBA Items screen (M3, 9e23c31):** option bar (Use, Sort, Rare) left,
   title right; the list in two columns (name, colon, quantity, no type
   column, no item count) right under the bar; the description in a window
   at the bottom. The colosseum item screen uses the same layout; the shop's
@@ -109,7 +109,7 @@ Branch `advance`. `main` stays vanilla.
   garbled or blanked rows (a frame waiting for text tiles skipped a scroll
   step). Known: a stray "C" at the right of the rare items' first row
   (older).
-- **GBA item-use screen (M3, 5d344ce):** the party on the left (same place
+- **GBA item-use screen (M3, 9b7e478):** the party on the left (same place
   as the main menu); on the right "Use on whom?", the item with "Stocked"
   and its count, the description and an A Confirm / B Back box (GBA button
   icons drawn as the letters A/B). The description keeps the SNES
@@ -117,7 +117,7 @@ Branch `advance`. `main` stays vanilla.
   needs 5). The item list's BG3 scroll HDMA is off on this screen. Tested:
   using a Potion (HP and stock update, last one returns to the list), B
   back to the list, long description. Bank $c3: 109 bytes free.
-- **GBA Skills screen, part 1 (M3, c0b0b8c):** options window top left
+- **GBA Skills screen, part 1 (M3, e2ca1f0):** options window top left
   (Espers/Magic, then Bushido/Blitz/Lore/Rage/Dance), the character block
   to its right (portrait, name, class or status, LV/HP/MP, equipped esper
   on row 2 with the SNES esper-slot hand pointing at it), the list below
@@ -129,7 +129,7 @@ Branch `advance`. `main` stays vanilla.
   Same pass: the item-use item name lines up with "Stocked". Tested: every
   list, esper detail, R to switch characters, B back; regression set,
   item-use and release build. Bank $c3: 117 bytes free.
-- **GBA Skills screen, part 2 (M3, da4b14b):** espers in 3 columns (11
+- **GBA Skills screen, part 2 (M3, 931a696):** espers in 3 columns (11
   rows, 8 shown), names only, the selected esper's MP cost beside the
   description; Leviathan shows its full GBA name (short/full pairs for
   the added espers in `tools/gba_text_import.py`). Spell target select in
@@ -145,7 +145,7 @@ Branch `advance`. `main` stays vanilla.
   all, B back, L/R; regression set, item-use and release build. Bank
   $c3: 80 bytes free. Left for the script import: the GBA attack name
   before the esper description ("Judgment Bolt:").
-- **GBA Equip/Relic screen (M3, 5dee1f2):** options 2x2 with the title
+- **GBA Equip/Relic screen (M3, 2e50f43):** options 2x2 with the title
   window (Equip/Remove/Relic, teal, centered by a BG3 HDMA scroll), slots
   with the portrait on the right, the item list with ": nn" quantities
   beside the stats and their preview arrows (9 rows), and a one-line
@@ -160,7 +160,7 @@ Branch `advance`. `main` stays vanilla.
   R to switch characters, relic list and Ribbon/Gauntlet; regression set,
   item-use, Status/Skills unchanged, release build. Bank $c3: about 160
   bytes free.
-- **GBA Status screen (M3, 0f6d88c):** portrait, name, class and EXP on
+- **GBA Status screen (M3, 8b62514):** portrait, name, class and EXP on
   top with the title window; page 1 with the stats, the Commands window and
   "A Next"; A flips to page 2 with the equipment and the esper, A flips
   back; L/R change character and keep the page. Gogo shows "Select Set
@@ -171,7 +171,7 @@ Branch `advance`. `main` stays vanilla.
   Tested: both pages, L/R, Gogo command change, Wounded label; regression
   set unchanged in image counts, release build. Not tested: Status opened
   from party formation. Bank $c3: about 256 bytes free.
-- **GBA title menu and Save/Load (M3, 1cc7ff1):** the load menu starts with a
+- **GBA title menu and Save/Load (M3, b0eddd3):** the load menu starts with a
   New Game / Load Game / Extra window (the GBA title menu, on plain navy;
   chosen by the user over keeping a top bar). Files are shown one at a time,
   like the main menu: party, "File n / 3", A Confirm / B Back, location,
@@ -185,7 +185,7 @@ Branch `advance`. `main` stays vanilla.
   save to empty file, overwrite No/Yes (SRAM checksums), regression set,
   release build. Not tested: the save-only menu (event $67), a game with no
   save at all, real hardware.
-- **GBA shop (M3, 976666b):** message top left, shop name top right; Buy, and
+- **GBA shop (M3, f727166):** message top left, shop name top right; Buy, and
   Sell over Exit, with the gil beside them. Buy: "name : price" list and a
   window with gil, Owned and Equipped. Quantity: "name : n", price, a d-pad
   with the steps (Up +10, Down -10, Right +1, Left -1), description. Sell:
@@ -199,7 +199,7 @@ Branch `advance`. `main` stays vanilla.
   shop types in the game, the "Vendor" title (SNES name kept), real hardware.
   Known: many items have no SNES description (GBA text comes with the script
   import); only two dark palettes (a third wounded palette reuses the first).
-- **GBA party select (M3, 8c6b529):** message top left ("Please form n
+- **GBA party select (M3, b98ee34):** message top left ("Please form n
   parties." and the GBA error messages), "Formation" top right; character
   window: name, class (or status icons / Wounded), esper, all inside the
   window; no window around the party windows. The character list keeps the
@@ -211,7 +211,7 @@ Branch `advance`. `main` stays vanilla.
   and error messages, status screen and back, list swaps, placing a
   character and leaving; regression set, release build. Not tested: story
   events, real hardware.
-- **Menu regression against the GBA captures (M4, 2aa4c1b):** 19 screen pairs
+- **Menu regression against the GBA captures (M4, 0bd8a3d):** 19 screen pairs
   compared. Fixed: Espers (name top left, no esper-slot cursor), item and
   magic target (teal title and "Stocked", portraits at the main menu
   positions), Config (narrower help window, A Confirm / B Back window).
@@ -220,12 +220,12 @@ Branch `advance`. `main` stays vanilla.
   navy, no Quicksave, bestiary and music player screens of their own,
   battle menus untouched. Regression set and release build pass. Not
   tested: Config controller sub-menu capture, real hardware.
-- **GBA script import, S1 (b3c63ec):** dialogue moved to banks F5-F7 (3 banks;
+- **GBA script import, S1 (d20e633):** dialogue moved to banks F5-F7 (3 banks;
   the GBA dialogue is 16% bigger than the SNES one), second bank switch in
   GetDlgPtr. Still the SNES text. Tested: dialogue before, across and after
   each bank boundary (SNES text, and the GBA text for the third bank),
   regression set, release build. Plan: docs/script_import_plan.md.
-- **GBA script import, S2 (a636da7):** the whole GBA field dialogue is imported
+- **GBA script import, S2 (f48eff7):** the whole GBA field dialogue is imported
   by default (all but 3251, the unshown button icon table). Timed pauses at
   the end of a page continue by themselves as in the SNES script. SNES
   button names in the tutorials, prologue screens condensed, long choices
@@ -234,13 +234,13 @@ Branch `advance`. `main` stays vanilla.
   choices, tutorials and auto-advancing lines; regression set, release
   build. Not tested: the opera and other timed scenes in a real
   playthrough, real hardware.
-- **GBA script import, S3 (fd3fabb):** battle event dialogue, attack and battle
+- **GBA script import, S3 (9e40eed):** battle event dialogue, attack and battle
   messages and monster AI dialogue are the whole GBA lists; battle_dlg moved
   to bank F8. Tested: the lists match the SNES entry for entry, no line too
   wide; the Whelk and frozen esper intros play in the GBA wording; two-line
   attack messages shown a line at a time; regression set, release build.
   Not tested: a longer playthrough, real hardware.
-- **GBA script import, S4 (b505536):** all description lists (items, rare
+- **GBA script import, S4 (e2b8881):** all description lists (items, rare
   items, magic, lore, espers, esper bonuses, bushido, blitz) are the whole GBA
   lists, drawn in the GBA small menu font with the GBA line breaks. Item and
   magic target column shows up to 6 lines; Equip/Relic shows 2 lines; esper
@@ -711,7 +711,7 @@ from Advance (plan: build/p8/bestiary_gba_port_plan.md, local).
 
 ## Shop party window corrected against the Advance game itself (2026-12-21)
 
-The M3 shop and party select work (976666b, 8c6b529) had three things Advance does not
+The M3 shop and party select work (f727166, b98ee34) had three things Advance does not
 have. Checked by opening Advance's own menus in the emulator: it keeps the SNES menu
 variables ($0200 menu type, 3 shop, 4 party select; $0201 shop number) at the same place in
 its work ram, so holding them while Start opens the menu shows any shop.

@@ -11,7 +11,7 @@ git log and the documents listed at the end.
 
 | | |
 |---|---|
-| Commit | `4269bb1` (ROM code; later commits are docs only) (branch `advance`) |
+| Commit | `0419ed7` (ROM code; later commits are docs only) (branch `advance`) |
 | ROM | `ff6-en.sfc`, 4 MB, CRC32 `6ED9D166`; debug ROM `0F742C79` |
 | Built from | a fresh clone, with the commands below; the same bytes as the work tree |
 | Checks | `make check`: 23 emulator checks plus 228/228 choice prompts, all pass |
