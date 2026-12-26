@@ -47,6 +47,8 @@ portrait_edge  | debug | 620 | EV=400:D609D608D1046A3A20652D00384B4680 | hash@49
 # intro (RC2 took about 260)
 sign_pub       | debug | 560 | EV=400:6AF2200A1900 | hash@540
 shop           | debug | 800 | EV=400:9B01 SEQ=600:a | hash@780 bank@780=C3
+# the quantity window: the control pad and its arrows (button_gba.asm), hidden and out
+shop_qty       | debug | 880 | EV=400:9B01 SEQ=600:a,700:a | hash@866 hash@876 bank@876=C3
 menu_ko        | debug | 640 | POKE=200:1614=80,200:1609=00,200:160A=00 SEQ=400:x | hash@620 bank@620=C3
 flash_save     | debug | 600 | EV=400:6A6720390A00,560:5580 | hash@564 hash@570
 intro_center   | debug | 560 | EV=400:D609D608D1044B6CC0 | hash@540
@@ -56,6 +58,10 @@ title_menu     | release | 920 | SEQ=700:a | hash@900 ramcode
 battle_win     | debug | 1500 | BATTLE=242:0 WIN=700 | hash@600 hash@900 hash@1200 hash@1450
 battle_ko      | debug | 920 | POKE=200:1614=80,200:1609=00,200:160A=00 BATTLE=242:0 | hash@500 hash@700 hash@900
 # (a party member KO'd at the start: the battle must run; 2026-12-16 hang in the dead-flag routine)
+
+# Terra's Ogre Nix breaks (hp ends in 0): an empty hand, 9th item bit clear, vigor as before
+# (until 2026-12-26 the bit was set: item $1ff, garbage stats, also after the battle)
+battle_nix     | debug | 960 | POKE=200:1D4D=2A,200:161F=17,200:1620=FF,200:1609=3C,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=620:a,660:a | ram@940:161F=FF ram@940:1E70=00 rom
 
 # ---- summons: Terra equips the esper, 250 MP, group 0; her menu opens first: Magic, up to the esper, cast
 summon_ramuh     | debug | 1420 | POKE=200:161E=0,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 BATTLE=242:0 SEQ=600:down,630:a,680:up,710:a,740:a | hash@840 hash@1040 hash@1160 hash@1280 hash@1400
