@@ -15,6 +15,7 @@ Writes (untracked, never commit: copyrighted data):
   assets/data/vwf/btn_gfx.bin  the L, R, A and B buttons of the other menus
       (menu/button_gba.asm): four 16 x 16 sprites in two rows of 16 tiles'
       halves (tl tr of each, then bl br of each), shadow baked, colours 1-10
+  assets/data/vwf/btn_pad.bin  control pad, its arrow (3 frames right, 3 up), SELECT
   assets/data/vwf/btn_pal.bin  their 10 colours (sprite palette 7, 1-10)
   assets/data/vwf/best_big.bin  dialogue font for menu codes $80-$ff: per code
       width, 12 body rows, 12 shadow rows (16-bit, bit 15 = leftmost pixel)
@@ -148,6 +149,23 @@ def main():
             paste(c, [r[:15] for r in sprite(obj, shadow, 16, 16)[:15]], 16 * k + 1, 1, lambda v: 10 if v else 0)
             paste(c, sprite(obj, icon, 16, 16), 16 * k, 0, grey)
         btn += snes_tiles(c)
+    # the control pad (4 tiles); its arrow, 3 frames, as in the GBA (right) and
+    # turned (up); SELECT (5 tiles)
+    def dark(v):
+        return 10 if v and v not in GREY else grey(v)
+
+    c = blank(16, 16)
+    paste(c, [r[:15] for r in sprite(obj, 0x14, 16, 16)[:15]], 1, 1, lambda v: 10 if v else 0)
+    paste(c, sprite(obj, 0x00, 16, 16), 0, 0, grey)
+    pad = bytearray(snes_tiles(c))
+    arrows = [sprite(obj, n, 8, 8) for n in (0x2D, 0x2E, 0x3C)]
+    for turn in (0, 1):
+        for a in arrows:
+            if turn:
+                a = [[a[x][7 - y] for x in range(8)] for y in range(8)]
+            pad += snes_tiles([[dark(v) for v in r] for r in a])
+    for n in range(0x32, 0x37):
+        pad += snes_tiles([[dark(v) for v in r] for r in sprite(obj, n, 8, 8)])
     # L tab right column in front of the stars' left column
     c = blank(8, 16)
     for y in range(16):
@@ -218,6 +236,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, "best_gfx.bin"), "wb").write(gfx)
     open(os.path.join(out, "btn_gfx.bin"), "wb").write(btn)
+    open(os.path.join(out, "btn_pad.bin"), "wb").write(pad)
     open(os.path.join(out, "btn_pal.bin"), "wb").write(struct.pack("<10H", *pal[1:10], 0))
     open(os.path.join(out, "best_pal.bin"), "wb").write(struct.pack("<16H", *pal) + struct.pack("<5H", *anim))
     open(os.path.join(out, "best_big.bin"), "wb").write(big)

@@ -59,6 +59,7 @@
         TARGET
         CONFIG
         COLORS
+        PADS
         FILE
 .endenum
 

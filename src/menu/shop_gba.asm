@@ -26,22 +26,19 @@
 ; shop.asm); buy and quantity keep the SNES table (12-pixel rows).
 ; The arrows and = are menu sprite tiles SHOP_DOWN_TILE to SHOP_EQ_TILE (blank
 ; in the menu sprite graphics) in OBJ palette 6, colors 13-15 (the status icon
-; colors, not shown in the shop); the d-pad is four bg3 font codes the
-; english small font leaves blank.
+; colors, not shown in the shop); the d-pad is a sprite (button_gba.asm).
 
 .if LANG_EN
 
 SHOP_DOWN_TILE          = $1c           ; menu sprite tiles
 SHOP_UP_TILE            = $1d
 SHOP_EQ_TILE            = $1e
-SHOP_DPAD_TILE          = $fb           ; bg3 codes $fb-$fe: top left, top
-                                        ; right, bottom left, bottom right
 
 .segment "bestiary_code"
 
 ; ------------------------------------------------------------------------------
 
-; [ shop init (screen off): arrow and d-pad graphics ]
+; [ shop init (screen off): arrow and control pad graphics ]
 
 .proc ShopInitGfx_ext
         .a8
@@ -60,14 +57,6 @@ SHOP_DPAD_TILE          = $fb           ; bg3 codes $fb-$fe: top left, top
         inx2
         cpx     #96
         bne     :-
-        lda     #$6000 + SHOP_DPAD_TILE * 8
-        sta     hVMADDL
-        ldx     #0
-:       lda     f:ShopDpadGfx,x
-        sta     hVMDATAL
-        inx2
-        cpx     #64
-        bne     :-
         shorta
         lda     #128 + 6 * 16 + 13      ; obj palette 6, colors 13-15
         sta     hCGADD
@@ -78,6 +67,7 @@ SHOP_DPAD_TILE          = $fb           ; bg3 codes $fb-$fe: top left, top
         inx
         cpx     #6
         bne     :-
+        jsl     ShopPadGfx_ext          ; the control pad (button_gba.asm)
         plb
         plp
         rtl
@@ -96,15 +86,6 @@ ShopArrowGfx:
 
 ShopArrowPal:
         .word   $18df, $7fff, $27e9
-
-; d-pad (2bpp: light cross, dark edge): rows 11 and 12 of the quantity
-; window; the snes scroll table shows lines 0-6 of row 11 and 3-7 of row 12
-; (screen lines 76-87), the cross is on lines 1-6 and 3-7
-ShopDpadGfx:
-        .byte   $00, $00, $07, $00, $07, $03, $07, $03, $3f, $07, $3f, $1f, $3f, $1e, $00, $00  ; top left
-        .byte   $00, $00, $c0, $00, $c0, $80, $c0, $80, $f8, $c0, $f8, $f0, $f8, $f0, $00, $00  ; top right
-        .byte   $00, $00, $00, $00, $00, $00, $3f, $1f, $3f, $07, $07, $03, $07, $03, $07, $00  ; bottom left
-        .byte   $00, $00, $00, $00, $00, $00, $f8, $f0, $f8, $c0, $c0, $80, $c0, $80, $c0, $00  ; bottom right
 
 .segment "menu_code"
 

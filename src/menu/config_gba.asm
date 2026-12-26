@@ -719,8 +719,10 @@ ConfigColorInitEN:
         jsr     DrawPosText
         ldy     #near ConfigBackText
         jsr     DrawPosText
+        lda     #BUTTONS::PADS
+        jsl     ButtonMarks_ext
         ldx     #ConfigColorTextList - ConfigHelpGroups
-        ldy     #7                      ; r, g, b, more, less, select, default
+        ldy     #6                      ; r, g, b, more, less, default
         lda     z4e
         cmp     #CONFIG_ROW_COLORS
         bne     :+
@@ -896,7 +898,6 @@ ConfigColorTextList:
         .addr   ConfigColorBTextEN
         .addr   ConfigPanelMoreText
         .addr   ConfigPanelLessText
-        .addr   ConfigPanelSelectText
         .addr   ConfigPanelDefaultText
         .addr   ConfigPanelColorText    ; window colors only
 
@@ -1265,7 +1266,6 @@ ConfigColorGTextEN:     pos_text CONFIG_COLOR_G
 ConfigColorBTextEN:     pos_text CONFIG_COLOR_B
 ConfigPanelMoreText:    pos_text CONFIG_PANEL_MORE
 ConfigPanelLessText:    pos_text CONFIG_PANEL_LESS
-ConfigPanelSelectText:  pos_text CONFIG_PANEL_SELECT
 ConfigPanelDefaultText: pos_text CONFIG_PANEL_DEFAULT
 ConfigPanelColorText:   pos_text CONFIG_PANEL_COLOR
 

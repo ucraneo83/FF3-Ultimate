@@ -914,14 +914,8 @@ ShopDrawHints:
         jsr     DrawPosKana
         jsr     _c3c2f2
         longa
-        lda     #BG3_TEXT_COLOR::DEFAULT << 8 | SHOP_DPAD_TILE
+        lda     f:ButtonTblShop+2       ; the mark of the control pad
         sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 2 * 2 + 11 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 3 * 2 + 11 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 2 * 2 + 12 * 64)
-        inc
-        sta     f:$7e0000 | .loword(BG_SCREEN::BG3A + 3 * 2 + 12 * 64)
         shorta
         rts
 .else

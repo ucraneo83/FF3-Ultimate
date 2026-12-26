@@ -1037,9 +1037,9 @@ MENU_LABELS = [
     ("CONFIG_RESET", 111, 8), ("CONFIG_MEMORY", 112, 8),
     ("CONFIG_OPTIMUM", 114, 8), ("CONFIG_EMPTY", 115, 8),
     ("CONFIG_CONFIRM", 213, 5), ("CONFIG_BACK", 225, 5),
-    # colour screen panel: the GBA's control pad and SELECT icons as words
-    ("CONFIG_PANEL_COLOR", 277, 4), ("CONFIG_PANEL_MORE", ("Right: ", 223), 7),
-    ("CONFIG_PANEL_LESS", ("Left: ", 224), 7), ("CONFIG_PANEL_DEFAULT", 222, 6),
+    # colour screen panel (the control pad and SELECT are sprites: button_gba.asm)
+    ("CONFIG_PANEL_COLOR", 277, 4), ("CONFIG_PANEL_MORE", 223, 4),
+    ("CONFIG_PANEL_LESS", 224, 4), ("CONFIG_PANEL_DEFAULT", 222, 6),
     # config names and help texts, in the GBA list's order (menu/config_gba.asm);
     # ("line", string, line): one line of a GBA help text
     ("CONFIG_NAME_0", 86, 19), ("CONFIG_NAME_1", 89, 19), ("CONFIG_NAME_2", 215, 19), ("CONFIG_NAME_3", 101, 19), ("CONFIG_NAME_4", 104, 19), ("CONFIG_NAME_5", 113, 19),

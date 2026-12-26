@@ -361,9 +361,9 @@ MENU_TEXT_INC = 1
 .define SHOP_OPT_BUY                    BG3A, {3, 6}, {"BUY{0}"}
 .define SHOP_OPT_SELL                   BG3A, {14, 6}, {"SELL{0}"}
 .define SHOP_OPT_EXIT                   BG3A, {14, 7}, {"EXIT{0}"}
-.define SHOP_HINT_UP                    BG3A, {4, 11}, {"Up: +10{0}"}
+.define SHOP_HINT_UP                    BG3A, {5, 11}, {"Up: +10{0}"}
 .define SHOP_HINT_RIGHT                 BG3A, {11, 11}, {"Right: +1{0}"}
-.define SHOP_HINT_DOWN                  BG3A, {4, 13}, {"Down: -10{0}"}
+.define SHOP_HINT_DOWN                  BG3A, {5, 13}, {"Down: -10{0}"}
 .define SHOP_HINT_LEFT                  BG3A, {11, 13}, {"Left: -1{0}"}
 .define SHOP_POWER                      BG3A, {3, 13}, {"Bat Pwr{0}"}
 .define SHOP_DEFENSE                    BG3A, {3, 13}, {"Defense{0}"}
@@ -431,9 +431,8 @@ MENU_TEXT_INC = 1
 .define CONFIG_COLOR_B                  BG1A, {4, 14}, {"B{0}"}
 .define CONFIG_WINDOW_NUM               BG1A, {14, 29}, {"1 2 3 4 5 6 7 8{0}"}
 .define CONFIG_PANEL_COLOR              BG3A, {26, 5}, {"Color{0}"} ; fit 4
-.define CONFIG_PANEL_MORE               BG3A, {23, 8}, {"Right: More{0}"} ; fit 7
-.define CONFIG_PANEL_LESS               BG3A, {23, 11}, {"Left: Less{0}"} ; fit 7
-.define CONFIG_PANEL_SELECT             BG3A, {23, 14}, {"Select:{0}"} ; fit 7
+.define CONFIG_PANEL_MORE               BG3A, {26, 8}, {"More{0}"} ; fit 4
+.define CONFIG_PANEL_LESS               BG3A, {26, 11}, {"Less{0}"} ; fit 4
 .define CONFIG_PANEL_DEFAULT            BG3A, {24, 15}, {"Default{0}"} ; fit 6
 .define CONFIG_MAGIC_ORDER_NUM          BG1A, {14, 21}, {"1 2 3 4 5 6{0}"}
 .define CONFIG_FONT                     BG1B, {14, 15}, {"Font{0}"}
