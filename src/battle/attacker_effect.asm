@@ -106,7 +106,8 @@ AttackerEffectNone:
         bne     array_item ATTACKER_EFFECT, ATTACK_SPECIAL_EFFECT::MP_CRIT
         lda     #ITEM::UNARMED
         sta     near wRHandItemList::ItemID,x
-        sta     near wRHandItemList::UsageFlags,x
+        dec                             ; ff6 advance: bit 0 is the 9th bit of the
+        sta     near wRHandItemList::UsageFlags,x       ; item (was $ff: item $1ff)
         stz     near wRHandItemList::Qty,x
         lda     #ATTACK_MSG::OGRE_NIX_BROKEN
         sta     near w7e3401

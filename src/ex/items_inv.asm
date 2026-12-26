@@ -240,6 +240,10 @@ Got:    phx
         .a16
         phx
         phy
+        lda     f:$7e0000,x             ; an empty slot ($ff) has none, whatever
+        and     #$00ff                  ; the bit says (a broken Ogre Nix set it
+        eor     #$00ff                  ; until 2026-12-26: in saves)
+        beq     Empty
         txa
         jsr     EquipHiAddr
         sep     #$20
@@ -252,6 +256,10 @@ Got:    phx
         plx
         plp
         rtl
+        .a16
+Empty:  sep     #$20                    ; a, b = 0
+        .a8
+        bra     :-
 .endproc
 
 ; [ 9th bit of a character's equipment slot ]
@@ -268,6 +276,12 @@ Got:    phx
         tya
         clc
         adc     3,s                     ; + field (pushed x)
+        tax
+        lda     f:$7e0000,x             ; empty slot, as in EquipHiAt_ext
+        and     #$00ff
+        eor     #$00ff
+        beq     Empty
+        txa
         jsr     EquipHiAddr
         sep     #$20
         .a8
@@ -279,6 +293,10 @@ Got:    phx
         plx
         plp
         rtl
+        .a16
+Empty:  sep     #$20                    ; a, b = 0
+        .a8
+        bra     :-
 .endproc
 
 ; [ set the 9th bit of a character's equipment slot ]
