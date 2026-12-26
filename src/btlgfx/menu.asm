@@ -2122,7 +2122,16 @@ UpdateCharGaugeBuf:
 
 DrawCharText:
 @4b1d:  jsr     LoadMenuText
+.if LANG_EN
+        lda     #1                      ; ff6 advance: digits and gauges only
+        sta     f:BTL_PLAIN_TEXT
+        jsr     DrawMenuText
+        lda     #0
+        sta     f:BTL_PLAIN_TEXT
+        rts
+.else
         jmp     DrawMenuText
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2162,8 +2171,7 @@ DrawCharMP:
         txa
         clc
         adc     #MENU_TEXT::CHAR1_MP
-        jsr     LoadMenuText
-        jmp     DrawMenuText
+        jmp     DrawCharText
 
 ; ------------------------------------------------------------------------------
 

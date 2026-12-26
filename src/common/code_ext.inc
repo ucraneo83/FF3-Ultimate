@@ -70,6 +70,7 @@ Ret:
 .global BtlMonCount_ext
 .global ObjWalkPose_ext
 .global BtlBigAtk_ext, BtlBigGenju_ext, BtlBigMagic_ext, BtlBigItem_ext, BtlBigSpecial_ext
+BTL_PLAIN_TEXT = $7f9f70                ; numbers / gauges being drawn (BV_PLAIN)
 BTL_BIG_NAME = $7f9db4                  ; attack name window: the name to draw
 .global ClearThrowHi_ext, ThrowRowIds_ext, ThrowSelHi_ext, FindActionItem_ext
 .global ThrowExecHi_ext, ItemPropPtrHi_ext, ItemPropPtrHiClr_ext, ThrowReturnHi_ext

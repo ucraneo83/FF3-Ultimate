@@ -102,7 +102,7 @@ BV_K2           = $9f6a
 BV_GO           = $9f6c                 ; glyph offset
 BV_RECM         = $8f00                 ; main thread letters (as BV_REC), joined
 BV_RECMN        = $9f78                 ; to BV_REC by its flush; * 6
-BV_OWNNMI       = $9f70                 ; this flush holds zNMIState
+BV_PLAIN        = $9f70                 ; byte: numbers and gauges only (no records)
 BV_LINK         = $9f80                 ; per tile (byte): next tile of its run
 BV_SRC          = $9f7a                 ; full name: its VwfLong offset, or 0
 BV_LE           = $9f7c                 ; VwfLong entry
@@ -140,10 +140,32 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 
 ; a = letter, y = buffer offset, ($4c) = letter row, ($4a) = row above,
 ; $4e = tile flags; out: as DrawMenuKana (y += 2, a = flags)
+; The HP and gauges, drawn again every frame (UpdateCharText), are always the
+; 8x8 font: BV_PLAIN makes them skip the records, except over a cell that shows
+; a pool tile (its owner must be told). Without this the battle was slower than
+; on the SNES: heavy animations lost frames.
 
 .proc BtlVwfLetter_ext
         .a8
         .i16
+        pha
+        lda     f:$7f0000+BV_PLAIN
+        beq     @Text
+        lda     z:<BV_NMISTATE          ; (the nmi's own texts: as usual)
+        bne     @Text
+        lda     ($4c),y
+        bpl     @Text
+        pla
+        sta     ($4c),y
+        lda     #$ff
+        sta     ($4a),y
+        iny
+        lda     z:$4e
+        sta     ($4c),y
+        sta     ($4a),y
+        iny
+        rtl
+@Text:  pla
         phx
         pha
         rep     #$20
@@ -280,7 +302,26 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 ; [ draw the recorded letters proportionally (end of DrawMenuText) ]
 
 .proc BtlVwfFlush_ext
-        php
+        lda     f:$7f0000+BV_PLAIN      ; numbers and gauges: nothing recorded
+        beq     @Full                   ; and nothing waiting
+        lda     f:BV_NMISTATE
+        bne     @Zero
+        rep     #$20
+        .a16
+        lda     f:$7f0000+BV_RECN
+        ora     f:$7f0000+BV_RECMN
+        ora     f:$7f0000+BV_DEFN
+        ora     f:$7f0000+BV_COMMIT
+        beq     :+
+        lda     #0                      ; (callers expect b = 0)
+        sep     #$20
+        .a8
+@Zero:  lda     #0
+@Full:  php
+        bra     @Draw
+:       sep     #$20
+        rtl
+@Draw:
         phb
         rep     #$30
         .a16
@@ -1890,9 +1931,9 @@ BTL_DIGITS_VRAM = $5800 + $b4 * 8       ; font codes $b4-$bd
         bne     :-
         jsr     BtlVwfClrPend
         stz     BV_COMMIT
+        stz     BV_PLAIN
         stz     BV_RECN
         stz     BV_RECMN
-        stz     BV_OWNNMI
         stz     BV_LEND
         stz     BV_DEFN
         ldx     #0
