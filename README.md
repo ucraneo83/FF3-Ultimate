@@ -17,6 +17,17 @@ project does not match the original ROM byte-for-byte. All unused regions
 of the ROM are filled with `0xFF` and the CRC32 of the produced ROM
 file is `0x059728E2`.
 
+## Origin and Use of the Code
+
+All code of the Advance port (the `advance` branch) was built with Claude, from
+Anthropic, under the maintainer's supervision. If you use it, please quote the
+source, and let the maintainer know.
+
+The port is built on the Final Fantasy VI disassembly by everything8215 and its
+contributors (<https://github.com/everything8215/ff6>), whose work it is. Both
+are under the GNU General Public License, version 3 (see `LICENSE`). The build
+uses everything8215's romtools (`tools/romtools`, with its own licence).
+
 ## Build Instructions
 
 You will need a Unix-like shell to build the ROM. If you are on a Mac or
