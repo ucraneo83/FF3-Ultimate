@@ -52,4 +52,5 @@ step python3 -I tools/gba_best_gfx.py "$GBA"
 step python3 -I tools/gba_portraits.py "$GBA"
 step python3 -I tools/gen_achievements.py
 step python3 -I tools/gen_title_menu.py
+step python3 -I tools/gen_title_ribbon.py
 echo "build_gba: done; now run: make ROM_VERSION=1"

@@ -97,5 +97,10 @@ summon_ramuh 1040 E2140E25
 summon_ramuh 1160 25A69F26
 summon_ramuh 1280 646900FD
 summon_ramuh 1400 F65A023C
+title_alone 3200 152794EE
+title_alone 3300 8B5031C9
+title_alone 3414 7A5879B6
+title_alone 3700 D9D4000C
+title_late 3560 06A50E64
 title_menu 740 EF232901
-title_menu 900 2BF0FD79
+title_menu 900 91F9A084

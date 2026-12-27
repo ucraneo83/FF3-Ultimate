@@ -53,6 +53,10 @@ menu_ko        | debug | 640 | POKE=200:1614=80,200:1609=00,200:160A=00 SEQ=400:
 flash_save     | debug | 600 | EV=400:6A6720390A00,560:5580 | hash@564 hash@570
 intro_center   | debug | 560 | EV=400:D609D608D1044B6CC0 | hash@540
 title_menu     | release | 920 | SEQ=700:a | hash@900 ramcode
+# the title left alone: the sky comes back with the backdrop as the logo fades (it came back tile by tile
+# until 2026-12-26); a button in that fade: the logo and the menu again, on black
+title_alone    | release | 3720 |  | hash@3200 hash@3300 hash@3414 hash@3700 ramcode
+title_late     | release | 3580 | SEQ=3300:a | hash@3560 ramcode
 
 # ---- battle: group 0, monsters killed, victory
 battle_win     | debug | 1500 | BATTLE=242:0 WIN=700 | hash@600 hash@900 hash@1200 hash@1450
