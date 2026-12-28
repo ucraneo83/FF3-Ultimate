@@ -2743,7 +2743,8 @@ EventCmd_6a:
 EventCmd_6b:
 @ab55:  jsr     PushPartyMap
         stz     $4a
-_ab5a:  lda     #$01        ; enable map load
+_ab5a:  jsl     EndingBackup_ext        ; ff6 advance: the final battle begins
+        lda     #$01        ; enable map load
         sta     $84
         lda     $ef         ; map startup flags
         sta     $11fa

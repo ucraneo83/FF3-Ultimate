@@ -19,6 +19,49 @@ THE_END_BACKUP  = $7fe000               ; $0000-$1fff while "the end" runs
 THE_END_STATE   = $7fdffe               ; $ff = waiting, 15-0 = fading out
 THE_END_JOY     = $7fdfff               ; buttons down last frame
 
+; Advance keeps $1e40-$1f5f (opened chests, event and npc switches) from before
+; the final battle and puts it back after "the end" (GBA $0814dfe0 when map
+; $0150 is loaded, $0814e00c in event command $bb): the ending clears Shadow's
+; switch and sets a few npc switches, which must not be in the cleared save.
+; It lies in sram behind the four save blocks.
+
+ENDING_BACKUP       = $317c00           ; word: marker, then 288 bytes
+ENDING_BACKUP_MAGIC = $4245             ; "EB"
+ENDING_BACKUP_FROM  = $001e40
+ENDING_BACKUP_SIZE  = $0120
+
+; ------------------------------------------------------------------------------
+
+; [ load map event: map $0150 (the final battle) -> keep the switches ]
+
+; Called from event commands $6a and $6b (a 8-bit, x/y 16-bit, dp 0).
+; $eb = map number and flags.  Keeps a, x and y.
+
+.proc EndingBackup_ext
+        php
+        rep     #$30
+        .a16
+        .i16
+        pha
+        phx
+        lda     $eb
+        and     #$01ff
+        cmp     #$0150
+        bne     Done
+        ldx     #ENDING_BACKUP_SIZE - 2
+:       lda     f:ENDING_BACKUP_FROM,x
+        sta     f:ENDING_BACKUP + 2,x
+        dex2
+        bpl     :-
+        lda     #ENDING_BACKUP_MAGIC
+        sta     f:ENDING_BACKUP
+Done:   plx
+        pla
+        plp
+        rtl
+.endproc
+        .a8
+
 ; ------------------------------------------------------------------------------
 
 ; [ "the end" (returns after a button press) ]
@@ -48,6 +91,21 @@ THE_END_JOY     = $7fdfff               ; buttons down last frame
         ldx     #.loword(THE_END_BACKUP)
         ldy     #$0000
         mvn     #^THE_END_BACKUP, #$00
+        lda     f:ENDING_BACKUP
+        cmp     #ENDING_BACKUP_MAGIC
+        bne     Done                    ; (nothing kept)
+        ldx     #ENDING_BACKUP_SIZE - 2
+Loop:   cpx     #ITEM_HI_EQUIP - ENDING_BACKUP_FROM + 16
+        bcs     :+
+        cpx     #ITEM_HI_EQUIP - ENDING_BACKUP_FROM
+        bcs     Skip                    ; not the equipment's 9th bits: gear can
+:       lda     f:ENDING_BACKUP + 2,x   ; change in the final battle
+        sta     f:ENDING_BACKUP_FROM,x
+Skip:   dex2
+        bpl     Loop
+        lda     #0
+        sta     f:ENDING_BACKUP
+Done:
         pld
         plb
         plp

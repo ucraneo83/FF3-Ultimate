@@ -90,7 +90,7 @@ BTL_BIG_NAME = $7f9db4                  ; attack name window: the name to draw
 .global FormationRewardEx_ext, FormationRewardDoneEx_ext
 .global KillCountEx_ext, CheckBattleWorldEx_ext, WorldBattleEndEx_ext
 .global MenuLockEx_ext
-.global TheEndEx_ext, TheEndExitEx_ext
+.global TheEndEx_ext, TheEndExitEx_ext, EndingBackup_ext
 .global SpellExProp, SpellExOrderPos_ext, SpellExGetLearn_ext, SpellExRowLearn_ext
 .global SpellExIncLearn_ext, SpellExNextLearned_ext
 

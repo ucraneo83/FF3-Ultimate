@@ -33,6 +33,10 @@ btn_save       | debug | 720 | HOLD=380-700:0201=80 SEQ=400:x,514:down,528:down,
 # the save after THE END ($67 save menu, $66 title) with $0205 as the battle order screen before Kefka
 # leaves it: back to the title (until 2026-12-27 the game hung on a dark screen once the file was written)
 clear_save     | debug | 1100 | POKE=448:0205=FF EV=450:6766 SEQ=640:a | hash@620 hash@1080
+# the final battle's map loads, then what the ending does to the switches (Shadow gone, npc switch $39c on), then
+# "the end": afterwards the switches of before the final battle are back, as on Advance (until 2026-12-28 the
+# cleared save had no Shadow)
+ending_switches | debug | 2140 | APUFAKE=1 EV=400:D4F36B50250F1440D5F3D69CBB SEQ=2000:a | ram@2120:1EDE=09 ram@2120:1EF3=00 ram@2120:1F64=DF
 # the Ichigeki as the wager: only "Shadow", under his figure (until 2026-12-28 "Typhon" stood below it), ?????? as the prize
 colo_shadow    | debug | 760 | POKE=300:1869=29,300:166F=03,300:1671=92,300:1672=A1,300:1673=9A,300:1674=9D,300:1675=A8,300:1676=B0,300:1969=01,300:1EBD=80 EV=400:9A SEQ=560:a | hash@740 bank@740=C3
 # the Bestiary's scroll arrow with junk where Status and Equip keep their texts (it was a grey square until 2026-12-23)

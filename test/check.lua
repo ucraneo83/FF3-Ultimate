@@ -10,6 +10,7 @@
 --   EV      "f:hex"             run these event bytes at frame f (field; an FE is appended)
 --   HASH    "f,f,..."           hash video memory at these frames (and save PNG if SHOTS=1)
 --   READ    "f:addr:len,..."    log work ram bytes at frame f
+--   APUFAKE 1                   "the end" waits for bytes from the ending song: give them at once
 --   END     last frame
 -- Writes check_log.txt: "hash F XXXXXXXX pc BBAAAA", "ram F ADDR: .. ..", "end F pc BBAAAA".
 local dir = os.getenv("BOOT_OUT") or "/tmp"
@@ -56,6 +57,14 @@ emu.addEventCallback(function()
   end
   if next(inp) then emu.setInput(inp, 0) end
 end, emu.eventType.inputPolled)
+
+if os.getenv("APUFAKE") then
+  for port, v in pairs({ [0x2141] = 2, [0x2143] = 0 }) do
+    emu.addMemoryCallback(function(addr, value)
+      if (emu.getState()["cpu.k"] or 0) == 0xE5 then return v end
+    end, emu.callbackType.read, port, port, emu.cpuType.snes, emu.memType.snesMemory)
+  end
+end
 
 local function pc()
   local st = emu.getState()
