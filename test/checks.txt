@@ -30,6 +30,9 @@ btn_target     | debug | 740 | POKE=250:1869=E9,250:1969=05 SEQ=400:x,530:a,600:
 btn_colors     | debug | 920 | SEQ=400:x,514:down,528:down,542:down,556:down,570:down,584:down,610:a,684:down,698:down,712:down,726:down,740:down,754:down,768:down,782:down,796:down,810:down,824:down,850:a | hash@900 bank@900=C3
 btn_party      | debug | 920 | EV=450:99010000 SEQ=600:a,650:a,780:b | hash@740 hash@900 bank@900=C3
 btn_save       | debug | 720 | HOLD=380-700:0201=80 SEQ=400:x,514:down,528:down,542:down,556:down,570:down,584:down,598:down,612:down,650:a | hash@710 bank@710=C3
+# the save after THE END ($67 save menu, $66 title) with $0205 as the battle order screen before Kefka
+# leaves it: back to the title (until 2026-12-27 the game hung on a dark screen once the file was written)
+clear_save     | debug | 1100 | POKE=448:0205=FF EV=450:6766 SEQ=640:a | hash@620 hash@1080
 # the Bestiary's scroll arrow with junk where Status and Equip keep their texts (it was a grey square until 2026-12-23)
 best_arrow     | debug | 970 | POKE=396:1A32E=A5,396:1A32F=A5 SEQ=400:x,514:down,528:down,542:down,556:down,570:down,584:down,610:a,684:down,698:down,712:down,726:down,740:down,754:down,768:down,782:down,796:down,810:down,824:down,838:down,870:a | hash@960 bank@960=C3
 
@@ -37,8 +40,15 @@ best_arrow     | debug | 970 | POKE=396:1A32E=A5,396:1A32F=A5 SEQ=400:x,514:down
 dialogue       | debug | 1000 | EV=400:4B2A00 SEQ=600:a,800:a | hash@550 hash@750 hash@950
 
 # Figaro's throne room: guards half behind the window's edge stay on the screen with a portrait up
-# (they vanished until 2026-12-22), and the portrait is there before the first letter (495: no text yet)
-portrait_edge  | debug | 620 | EV=400:D609D608D1046A3A20652D00384B4680 | hash@495 hash@600
+# (they vanished until 2026-12-22), and the portrait is there with the first letters (491)
+portrait_edge  | debug | 620 | EV=400:D609D608D1046A3A20652D00384B4680 | hash@491 hash@600
+
+# the platform after the Phantom Train, a busy scene: the portrait is there (it was missing until 2026-12-27)
+portrait_busy  | debug | 660 | EV=400:6A8B003108003D1041103D1141113D1241123D1341133D1441143D1541153D1641163D1741173D1841183D1941193D1A411A3D1B411B3D1C411C3D1D411D3D1E411E3D1F411F4BDA02 | hash@560 hash@640
+# "Locke's" is not torn apart at the end of a line (it was until 2026-12-27)
+line_name      | debug | 720 | EV=400:4BE6C4 SEQ=560:a | hash@700
+# the face goes away when somebody without a name answers (it stayed until 2026-12-27)
+face_off       | debug | 720 | EV=400:4BFCCA SEQ=560:a | hash@700
 
 # ---- fixes made after RC2 (each one differs on the RC2 ROMs, checked 2026-12-22)
 # PUB sign (was CAFE); a shop (arms wave, arrows, no heart); "KO" at 0 HP in the main menu (was
@@ -62,6 +72,17 @@ title_late     | release | 3580 | SEQ=3300:a | hash@3560 ramcode
 battle_win     | debug | 1500 | BATTLE=242:0 WIN=700 | hash@600 hash@900 hash@1200 hash@1450
 battle_ko      | debug | 920 | POKE=200:1614=80,200:1609=00,200:160A=00 BATTLE=242:0 | hash@500 hash@700 hash@900
 # (a party member KO'd at the start: the battle must run; 2026-12-16 hang in the dead-flag routine)
+
+# Number 128: the number stands beside the name in the enemy window, not where a count stands
+# (it stood there until 2026-12-27)
+battle_number  | debug | 720 | EV=400:4D493F | hash@700
+
+# four different enemies on the list (the Tentacles): the fourth name was torn into single letters,
+# only 40 letters a redraw were kept (until 2026-12-27)
+battle_four    | debug | 640 | EV=400:4D543F | hash@600 hash@620
+# Chadarnook: the enemy count routine left $01c8 in the accumulator, the next text was loaded from
+# a wrong place and junk went over video memory: no windows, no painting (every build until 2026-12-27)
+battle_owzer   | debug | 820 | EV=400:4D5660 | hash@600 hash@800
 
 # Terra's Ogre Nix breaks (hp ends in 0): an empty hand, 9th item bit clear, vigor as before
 # (until 2026-12-26 the bit was set: item $1ff, garbage stats, also after the battle)

@@ -5096,8 +5096,9 @@ EventCmd_67:
         jsr     PushDP
         jsr     DisableInterrupts
         stz     $0200                   ; main menu
-        lda     #1
-        sta     $020e                   ; save screen only
+        stz     $0205                   ; return code: the battle order screen
+        lda     #1                      ; before kefka leaves $ff there (rename
+        sta     $020e                   ; bushido) / save screen only
         php
         phb
         phd
