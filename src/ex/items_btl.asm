@@ -626,6 +626,7 @@ New:    .a16
         clc
         adc     #.loword(MonsterGfxEx)
         sta     $64
+        lda     #0                      ; b = 0 for the callers
         sep     #$20
         .a8
         lda     #^MonsterGfxEx

@@ -50,9 +50,9 @@ BV_SHADOW       = $9000                 ; bank $7f: tile c at $9000 + c * 16
 BV_OWN          = $9800                 ; per tile: its cell ($7e address), 0 = free
 BV_RUN          = $9900                 ; per tile: first tile of a run: its tiles
 BV_FP           = $9a00                 ; per tile: first tile of a run: fingerprint
-BV_REC          = $8e00                 ; letters since the last flush, 6 bytes each:
+BV_REC          = $8d70                 ; letters since the last flush, 6 bytes each:
                                         ; cell, letter, previous letter, flags
-BV_REC_MAX      = 40
+BV_REC_MAX      = 54                    ; four monster names of 12 cells, and more
 BV_PIECE        = $9c00                 ; pieces, 12 bytes each: first record,
                                         ; (+10: full name, BV_SRC)
                                         ; characters, tiles (0 = done), fingerprint,
@@ -100,7 +100,7 @@ BV_TMP2         = $9f46
 BV_TL           = $9f48                 ; the run's tiles (bytes, 0 after the last)
 BV_K2           = $9f6a
 BV_GO           = $9f6c                 ; glyph offset
-BV_RECM         = $8f00                 ; main thread letters (as BV_REC), joined
+BV_RECM         = $8eb8                 ; main thread letters (as BV_REC), joined
 BV_RECMN        = $9f78                 ; to BV_REC by its flush; * 6
 BV_PLAIN        = $9f70                 ; byte: numbers and gauges only (no records)
 BV_LINK         = $9f80                 ; per tile (byte): next tile of its run
@@ -177,7 +177,6 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
         bcc     @Rec
         cmp     #BV_MP_HI
         bcs     @Rec
-        lda     #0                      ; callers expect b = 0
         bra     @Skip
 @Rec:   lda     f:BV_NMISTATE           ; main thread: its own records
         and     #$00ff
@@ -216,7 +215,8 @@ BV_TFR_VRAM     = $7e7baa               ; w7e7baa: the row's vram address
 :       sec
         sbc     #BV_RECM - BV_REC
         sta     f:$7f0000+BV_RECMN
-@Skip:  sep     #$20
+@Skip:  lda     #0                      ; b = 0 for the callers (the record counters
+        sep     #$20                    ; go past $ff: MenuTextCmd jumped off its table)
         .a8
         pla
         sta     ($4c),y
@@ -706,6 +706,8 @@ BTL_DIGITS_VRAM = $5800 + $b4 * 8       ; font codes $b4-$bd
 ; from its first cell, or digits only, right-aligned: the last digit where the
 ; 8x8 font draws it (centered in its cell), so numbers keep their columns
 
+BV_FP_NUMBER    = $b7a5                 ; the fingerprint of the word 'Number'
+
         .a16
 .proc BtlVwfPieces
         stz     BV_NP
@@ -769,6 +771,9 @@ BTL_DIGITS_VRAM = $5800 + $b4 * 8       ; font codes $b4-$bd
         cmp     #3                      ; a digit right after a letter: part
         bne     :+                      ; of the name ("L.5 Doom")
         ldy     BV_SP
+        beq     @Letter
+        ldy     BV_LF                   ; and after 'Number ': Number 024 and
+        cpy     #BV_FP_NUMBER           ; Number 128 are names, not a count
         beq     @Letter
         jmp     @End
 :
@@ -2043,8 +2048,9 @@ BV_MON_COUNT    = $7e2015               ; monsters left per name (word each)
         tax
         cpx     #BV_MON_LINE * 4
         bcc     @Line
-@Done:  ply
-        plx
+@Done:  lda     #0                      ; b = 0 for the callers: the next LoadMenuText
+        ply                             ; doubles a (chadarnook left $01c8: garbage text
+        plx                             ; over the battle's memory and vram)
         plp
         rtl
 .endproc

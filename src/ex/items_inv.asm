@@ -440,6 +440,7 @@ BTL_LIST_TEXT = $7e5755                 ; one row of list text (ItemListText tem
         txa
         adc     #13 * 256
         tax
+        lda     #0                      ; b = 0 for the callers
         sep     #$20
         .a8
 :       pla

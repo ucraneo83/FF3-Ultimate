@@ -26,7 +26,9 @@ FontWidth:
 ; the user's GBA ROM, untracked; tools/snes_text_width.py reads it too)
         .incbin "assets/data/vwf/dlg_width.bin"
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
-        .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,5,5
+        ; ff6 advance: 9e and 9f are the battle text's two spaces (fe, ff): 3 pixels as in
+        ; the dialogue (the SNES has 5, long battle lines ran out of the window)
+        .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,3,3
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
         .byte   12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12
