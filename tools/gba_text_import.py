@@ -290,13 +290,22 @@ def dlg_join_page(page):
 SPEAKER_RE = re.compile(r"(\{[a-z]+\}|[A-Z][\w.' -]{0,18}):")
 
 
-def dlg_carry_face(text):
+def dlg_face_ends(raw):
+    """Pages of the raw Advance text that end with the portrait taken away: code {13F}
+    (an answer by someone without a name follows, "Setzer, no!")."""
+    return {i for i, p in enumerate(re.split(r"\{138\}|\{13E\}", raw)) if "{13F}" in p}
+
+
+def dlg_carry_face(text, ends=()):
     """Advance marks the speaker's portrait only on the page where they start talking;
-    its engine keeps the portrait on the pages that follow until someone else speaks.
+    its engine keeps the portrait on the pages that follow until someone else speaks or
+    the text takes it away (ends: the last pages with it, dlg_face_ends).
     Give those pages the same {face:n} (the SNES engine drops it at a page without one),
     unless a page starts with another speaker or a choice line wouldn't fit beside it."""
     out, cur = [], None
-    for p in text.split("{page}"):
+    for i, p in enumerate(text.split("{page}")):
+        if i - 1 in ends:
+            cur = None
         m = FACE_RE.match(p)
         if m:
             cur = m.group(0)
@@ -309,10 +318,10 @@ def dlg_carry_face(text):
     return "{page}".join(out)
 
 
-def dlg_balance(text):
+def dlg_balance(text, ends=()):
     """Fix the layout of a converted dlg entry for the SNES window; raises DlgTooLong
     when a choice line doesn't fit (choices can't wrap)."""
-    text = dlg_carry_face(text)
+    text = dlg_carry_face(text, ends)
     for page in text.split("{page}"):
         for ln in page.split("{n}"):
             if "{choice}" in ln and dlg_too_wide(ln, dlg_x0(page)):
@@ -359,7 +368,7 @@ def dlg_convert(text, where):
                     line.append("``")
                     quote_open = True
             else:
-                line.append(ASCII_FIX.get(t, t))
+                line.append("*" if t == "*" else ASCII_FIX.get(t, t))
             continue
         c = int(t[1:-1], 16)
         if c == 0x10E:
@@ -447,7 +456,8 @@ def dlg_convert(text, where):
     pages = []
     tabs = lambda s: re.sub(r"\{tab:(\d+)\}", lambda m: " " * int(m.group(1)), s)
     for page in out.split("{page}"):
-        spaced = re.sub(r"([^ }]|\{note\})(\{wait:\d+\})", r"\1 \2", page)
+        # (the space moves before the pause: with Advance's own after it there were two)
+        spaced = re.sub(r"([^ }]|\{note\})(\{wait:\d+\}) ?", r"\1 \2", page)
         pages.append(spaced if dlg_lines(tabs(spaced)) == dlg_lines(tabs(page)) else page)
     out = "{page}".join(pages)
     # a timed pause that ends a page or the text continues by itself on the GBA; the
@@ -617,7 +627,7 @@ def convert(text, kind, where):
                 out.append("``")
                 quote_open = True
         else:
-            out.append(ASCII_FIX.get(t, t))
+            out.append("*" if t == "*" and kind == "msg" else ASCII_FIX.get(t, t))
     if kind == "msg":
         return "".join(out).replace("...", "_")     # the SNES font's ellipsis
     return "".join(out)
@@ -866,7 +876,7 @@ def import_list(g, banks, name, write=True):
                           "add it to DLG_SNES_CONTROLS")
             else:
                 try:
-                    new = dlg_balance(dlg_convert(raw, f"dlg[{k}]"))
+                    new = dlg_balance(dlg_convert(raw, f"dlg[{k}]"), dlg_face_ends(raw))
                 except ValueError as e:
                     if NEW_ONLY and not isinstance(e, DlgTooLong):
                         print(f"kept placeholder: {e}")

@@ -250,7 +250,8 @@ NotDTE: ldy     $00
         clc
         adc     $c0
         sta     $c0
-:       inc     $c9                     ; next character
+:
+Next:   inc     $c9                     ; next character
         bne     Loop
         inc     $ca
         bne     Loop
@@ -286,7 +287,8 @@ EscapeCode:
         ldy     hRDMPYL
 Loop2:  lda     $1602,y     ; get letter
         cmp     #$ff
-        beq     Done       ; return if no letter
+        beq     Next       ; ff6 advance: the name's end, on to the end of the word (the
+                           ; SNES stops here: a line could break before the 's of "Locke's")
         sec
         sbc     #$60        ; convert to dialog text
         tax
@@ -295,9 +297,9 @@ Loop2:  lda     $1602,y     ; get letter
         adc     $c0
         sta     $c0
         iny                 ; next letter
-        dec     $1a         ; return after 6 letters
+        dec     $1a         ; 6 letters at most
         bne     Loop2
-        bra     Done
+        bra     Next
 
 CalcItemWidth:
         lda     $0583                   ; item index
@@ -312,7 +314,7 @@ CalcItemWidth:
         tay                             ; (ex/dlg_item_ex.asm), y = 0
 Loop3:  tyx
         lda     $7e9183,x               ; item name, dialogue codes
-        beq     Done
+        beq     Next                    ; ff6 advance: (as above)
         tax
         lda     f:FontWidth,x           ; width += letter width
         clc

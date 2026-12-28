@@ -53,7 +53,7 @@ FACE_BANK       = FACE_BASE + $3a           ; the portrait's graphics bank
 FACE_IDX        = FACE_BASE + $3c           ; word: index in its table (nmi)
 FACE_WEIGHT     = FACE_BASE + $40           ; 8 bytes: how much each palette is used
 FACE_LOAD       = FACE_BASE + $48           ; character + 1 being sent to vram (0 none)
-FACE_STEP       = FACE_BASE + $49           ; its step: 0-4 tiles, 5 and 6 the blank ones
+FACE_STEP       = FACE_BASE + $49           ; its next part (FaceParts)
 FACE_WAIT       = FACE_BASE + $4a           ; frames the text has waited for its portrait
 FACE_EXTRA      = 19                        ; PortraitGfxEx: 19 Terra (esper),
 .ifdef GBA_PORTRAITS                        ; 20 Kefka, 21 Gestahl, 22 Cid
@@ -784,13 +784,15 @@ FaceSprTile:    .byte   $00,0,0,0, $04,0,0,0
 ; [ nmi, after the field's map and text transfers (field/reset.asm): the portrait's tiles ]
 
 ; a 6x6 block of tiles at FACE_VRAM: the 5x5 portrait (InitPortrait's layout),
-; the sixth row and column blank. In seven steps (5 tiles each, then
-; the blank row, then the blank column; as many steps in one frame as there is
-; time for) so that the field's map and text transfers still fit in vblank; and
-; a frame is skipped when vblank is nearly over (the field enables hdma after this: past line 261 the frame had no
+; the sixth row and column blank, in the 17 small transfers of FaceParts (a line
+; or less each), as many in one frame as there is time for: none starts late in
+; vblank (the field enables hdma after this: past line 261 the frame had no
 ; window and an unscrolled map, the dialogue text outside the opening window
-; - seen in the South Figaro pub). FACE_UP once all is there.
-FACE_NMI_LAST   = 242                       ; start no transfer from this line on
+; - seen in the South Figaro pub). They are small because some scenes leave a few
+; lines only (the platform of the Phantom Train: 5 tiles at once from line 242 on
+; at the latest never had their turn there, and the portraits were missing).
+; FACE_UP once all is there.
+FACE_NMI_LAST   = 253                       ; start no transfer from this line on
 .proc FaceNmi_ext
         php
         phb
@@ -818,7 +820,11 @@ FACE_NMI_LAST   = 242                       ; start no transfer from this line o
         lda     #0
         sta     f:FACE_STEP
         jsr     FaceSource
-:
+:       stz     hMDMAEN
+        lda     #$80
+        sta     hVMAINC
+        lda     #<hVMDATAL
+        sta     hDMA0::HREG
 Time:   lda     hSLHV                   ; the scanline now: is there time?
         lda     hSTAT78                 ; (resets the counter's byte order)
         lda     hOPVCT
@@ -834,59 +840,45 @@ Time:   lda     hSLHV                   ; the scanline now: is there time?
 @Late:  shorta
         jmp     Done                    ; (go on next frame)
 :       shorta
-        stz     hMDMAEN
-        lda     #$80
-        sta     hVMAINC
-        lda     #<hVMDATAL
-        sta     hDMA0::HREG
-        lda     f:FACE_STEP
-        cmp     #5
-        bcs     @Blank
-        pha                             ; tiles 5 * step to 5 * step + 4
-        asl
-        asl
-        clc
-        adc     1,s
-        xba
-        lda     #0
-        xba
-        tax
-        pla
-        ldy     #5
-        jsr     FaceTiles
-@Next:  lda     f:FACE_STEP
-        inc
-        sta     f:FACE_STEP
-        jmp     Time                    ; another one if there is time
-; the sixth row (6 tiles) and column (5 tiles): blank (fixed source, a zero)
-@Blank: pha
-        lda     #$09
+        lda     #$01                    ; (set up again each time: cheap)
         sta     hDMA0::CTRL
-        pla
-        cmp     #5
-        bne     @Col
+        lda     f:FACE_STEP             ; part * 6
         longa
-        lda     f:FACE_VBASE
-        clc
-        adc     #5 * $100               ; row 5
-        sta     hVMADDL
-        lda     #6 * 32
-        jsr     FaceZeroDMA
-        bra     @Next
-@Col:   ldy     #0
-:       longa
-        tya
-        xba                             ; row * $100 words
+        and     #$00ff
+        asl
+        sta     f:FACE_IDX
+        asl
+        adc     f:FACE_IDX              ; (carry clear)
+        tax
+        lda     f:FaceParts+2,x         ; vram offset in the block
         clc
         adc     f:FACE_VBASE
-        adc     #5 * 16                 ; column 5
         sta     hVMADDL
-        lda     #32
-        jsr     FaceZeroDMA
-        iny
-        cpy     #5
-        bne     :-
-        shorta                          ; (FaceZeroDMA returns with a 8-bit)
+        lda     f:FaceParts+4,x         ; bytes
+        sta     hDMA0::SIZE
+        lda     f:FaceParts,x           ; offset in the portrait's graphics
+        bmi     @Blank
+        clc
+        adc     f:FACE_SRC
+        sta     hDMA0::ADDR
+        shorta
+        lda     f:FACE_BANK
+        bra     @Send
+        .a16
+@Blank: lda     #.loword(FaceZero)      ; zeros from a fixed source
+        sta     hDMA0::ADDR
+        shorta
+        lda     #$09
+        sta     hDMA0::CTRL
+        lda     #^FaceZero
+@Send:  sta     hDMA0::ADDR_B
+        lda     #BIT_0
+        sta     hMDMAEN
+        lda     f:FACE_STEP
+        inc
+        sta     f:FACE_STEP
+        cmp     #FACE_PARTS
+        jne     Time                    ; another one if there is time
         lda     f:FACE_LOAD             ; all there
         sta     f:FACE_UP
         lda     #0
@@ -895,20 +887,6 @@ Time:   lda     hSLHV                   ; the scanline now: is there time?
 Done:   plb
         plp
         rtl
-.endproc
-
-; a (16-bit) = bytes of zeros to vram (address and dma mode set); a8 after
-.proc FaceZeroDMA
-        .a16
-        sta     hDMA0::SIZE
-        lda     #.loword(FaceZero)
-        sta     hDMA0::ADDR
-        shorta
-        lda     #^FaceZero
-        sta     hDMA0::ADDR_B
-        lda     #BIT_0
-        sta     hMDMAEN
-        rts
 .endproc
 
 ; FACE_SRC, FACE_BANK: the portrait's first byte (PortraitGfx(Ex) + index * $320)
@@ -960,43 +938,6 @@ Done:   plb
         adc     f:FACE_SRC
         sta     f:FACE_SRC
         shorta
-        rts
-.endproc
-
-; x = first of the 25 tiles, y = how many: one dma each (32 bytes)
-.proc FaceTiles
-        lda     #$01
-        sta     hDMA0::CTRL
-@Tile:  longa
-        lda     f:FaceGfxTiles,x        ; source tile * 32
-        and     #$00ff
-        asl
-        asl
-        asl
-        asl
-        asl
-        clc
-        adc     f:FACE_SRC
-        sta     hDMA0::ADDR
-        lda     f:FaceVramTiles,x       ; row * 16 + column, * 16 words
-        and     #$00ff
-        asl
-        asl
-        asl
-        asl
-        clc
-        adc     f:FACE_VBASE
-        sta     hVMADDL
-        lda     #32
-        sta     hDMA0::SIZE
-        shorta
-        lda     f:FACE_BANK
-        sta     hDMA0::ADDR_B
-        lda     #BIT_0
-        sta     hMDMAEN
-        inx
-        dey
-        bne     @Tile
         rts
 .endproc
 
@@ -1062,16 +1003,25 @@ Row:    longa
         rts
 .endproc
 
-; field/obj.asm PortraitTiles and PortraitVRAMTbl
-FaceGfxTiles:
-        .byte   $00,$01,$02,$03,$08
-        .byte   $10,$11,$12,$13,$09
-        .byte   $04,$05,$06,$07,$0a
-        .byte   $14,$15,$16,$17,$0b
-        .byte   $0d,$0e,$0f,$18,$0c
-FaceVramTiles:
-        .byte   $00,$01,$02,$03,$04
-        .byte   $10,$11,$12,$13,$14
-        .byte   $20,$21,$22,$23,$24
-        .byte   $30,$31,$32,$33,$34
-        .byte   $40,$41,$42,$43,$44
+; the parts of the block (field/obj.asm PortraitTiles and PortraitVRAMTbl, tiles that
+; are neighbours in both together): offset in the graphics ($8000: blank), vram words
+; from the block's first tile, bytes
+FaceParts:
+        .word   $0000,$0000,4*32
+        .word   $0100,$0040,1*32
+        .word   $0200,$0100,4*32
+        .word   $0120,$0140,1*32
+        .word   $0080,$0200,4*32
+        .word   $0140,$0240,1*32
+        .word   $0280,$0300,4*32
+        .word   $0160,$0340,1*32
+        .word   $01a0,$0400,3*32
+        .word   $0300,$0430,1*32
+        .word   $0180,$0440,1*32
+        .word   $8000,$0500,6*32        ; the sixth row
+        .word   $8000,$0050,32          ; the sixth column
+        .word   $8000,$0150,32
+        .word   $8000,$0250,32
+        .word   $8000,$0350,32
+        .word   $8000,$0450,32
+FACE_PARTS      = (* - FaceParts) / 6
