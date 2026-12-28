@@ -256,15 +256,17 @@ DrawColosseumCharWindow:
         jsr     CreateColosseumPartySlot4Task
         ldy     #near ColosseumCharMsgText
         jsr     DrawPosKana
+        jsr     CheckColosseumShadow    ; ff6 advance: with shadow only his name, not
+        lda     r0201                   ; also his stand-in's (typhon's; the us snes game
+        bne     :+                      ; has them one above the other)
         jsr     _c3b28d
-        jsr     DrawWagerName
+:       jsr     DrawWagerName
         jsr     DrawPrizeName
         jsr     TfrBG3ScreenAB
         ldy     #$5000
         sty     hVMADDL
         jsr     _c3b10a
         jsr     ClearBG1ScreenA
-        jsr     CheckColosseumShadow
         lda     r0201
         bne     @ae8d
         jsr     DrawColosseumMonster
@@ -336,7 +338,11 @@ DrawColosseumShadowName:
         bne     @aedb
 @aef6:  bra     @aef6                   ; infinite loop
 @aef8:  stx     zSelCharPropPtr
+.if LANG_EN
+        ldy_pos BG3A, {6, 16}           ; ff6 advance: under his figure
+.else
         ldy_pos BG3A, {4, 15}
+.endif
         jmp     DrawCharName
 
 ; ------------------------------------------------------------------------------

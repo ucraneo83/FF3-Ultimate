@@ -114,7 +114,7 @@ MENU_TEXT_INC = 1
 
 .define COLOSSEUM_CHAR_BLANK_NAME       BG3A, {22, 16}, {"      {0}"}
 .define COLOSSEUM_CHAR_MSG              BG3A, {6, 19}, {"Select the challenger{0}"}
-.define COLOSSEUM_UNKNOWN_PRIZE         BG3A, {2, 3}, {"?????????????{0}"}
+.define COLOSSEUM_UNKNOWN_PRIZE         BG3A, {2, 3}, {"??????{0}"}
 
 ; ------------------------------------------------------------------------------
 

@@ -23,6 +23,7 @@ btn_save 710 32F9F05E
 btn_target 720 C126568E
 clear_save 620 AAE668E7
 clear_save 1080 F9096C9C
+colo_shadow 740 B793085A
 dialogue 450 6E4BC31A
 dialogue 550 92753D54
 dialogue 650 9F39F487
