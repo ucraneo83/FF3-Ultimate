@@ -80,11 +80,14 @@ title, old saves (RC1 and three SNES saves from another emulator) loading.
 All 27 achievements unlock in play (scripted, Snes9x core): 17 in the playthrough, ten from a
 save set just short of the condition with the last step played; `test/achievements.py` tests the rules.
 
+Both sides of the two story forks were played by script (some test aids used): Cid dies or lives;
+Shadow is waited for or left behind (then Relm lies in the cave on the Veldt, sleeps in Thamasa
+and rejoins at Owzer's house in Jidoor). The event logic of the other forks is checked against the
+original game, and every choice prompt by `make check`.
+
 ## Not tested yet
 
 - A full play-through in story order (the user's play-through).
-- The story forks in play (Shadow at the Floating Continent, Cid); their event logic is
-  checked statically against the vanilla game, and every choice prompt by `make check`.
 - Real hardware (FXPak).
 - Music player songs by ear.
 
