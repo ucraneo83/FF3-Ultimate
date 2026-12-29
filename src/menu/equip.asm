@@ -1935,8 +1935,13 @@ GetBest2Hand:
         lda     f:ItemProp+19,x   ; 2-handed weapon
         and     #$40
         beq     @9878       ; branch if not 2-handed
-        lda     zc9
-        sec                 ; ff6 advance: carry set = a 2-handed weapon
+        clr_a               ; ff6 advance: GetItemPropPtr used up the item's
+        tyx                 ; 9th bit: set it again, the caller equips with it
+        lda     $7e9d8a,x
+        tax
+        lda     $1869,x
+        jsr     SetItemHiX
+        sec                 ; carry set = a 2-handed weapon
         rts
 
 ; imp item

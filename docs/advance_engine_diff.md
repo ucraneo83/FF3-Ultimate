@@ -113,4 +113,7 @@ port on Snes9x) and the same menu buttons pressed.
 - **Sort** (Items): a difference. Advance has its own order for all 270 items (270 words at GBA
   0x159710); the SNES groups them by icon and keeps the order inside a group. Ported
   (`SortItemsByIcon`), the same result on five bags of 14 to 250 items.
-- Not compared: the 15 new items in Optimum.
+- **Optimum with the 15 new items**: 280 combinations, same gear and same bag. It showed a fault of
+  the port: with the Gauntlet a new weapon was equipped as the old item with the same low number.
+- **Chests**: all 286 of the original opened by script beside the SNES game: same contents and
+  battles.
