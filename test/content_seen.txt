@@ -166,3 +166,35 @@ monster:MAGIC_DRAGON | den formation started on the debug ROM: present with its 
 monster:DEATH_RIDER | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
 monster:VILIA | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
 monster:MAXIMERA | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+
+# ---- achievements: the rule of each is run in the rom code just short of and at its condition
+# (test/achievements.py, 2026-12-29); some also unlocked in the scripted playthrough (some test aids used)
+achievement:1          | rule test; not unlocked in play yet
+achievement:2          | rule test, unlocked in the playthrough
+achievement:3          | rule test, unlocked in the playthrough
+achievement:4          | rule test, unlocked in the playthrough
+achievement:5          | rule test, unlocked in the playthrough
+achievement:6          | rule test, unlocked in the playthrough
+achievement:7          | rule test, unlocked in the playthrough
+achievement:8          | rule test, unlocked in the playthrough
+achievement:9          | rule test, unlocked in the playthrough
+achievement:10         | rule test; not unlocked in play yet
+achievement:11         | rule test; not unlocked in play yet
+achievement:12         | rule test, unlocked in the playthrough
+achievement:13         | rule test; not unlocked in play yet
+achievement:14         | rule test; not unlocked in play yet
+achievement:15         | rule test; not unlocked in play yet
+achievement:16         | rule test; not unlocked in play yet
+achievement:17         | rule test, unlocked in the playthrough
+achievement:18         | rule test, unlocked in the playthrough
+achievement:19         | rule test, unlocked in the playthrough
+achievement:20         | rule test; not unlocked in play yet
+achievement:21         | rule test; not unlocked in play yet
+achievement:22         | rule test; not unlocked in play yet
+achievement:23         | rule test, unlocked in the playthrough
+achievement:24         | rule test, unlocked in the playthrough
+achievement:25         | rule test, unlocked in the playthrough
+achievement:26         | rule test, unlocked in the playthrough
+achievement:27         | rule test, unlocked in the playthrough
+map:0e1 | walked in the scripted playthrough, port beside the SNES game (step da5)
+map:0e2 | walked in the scripted playthrough, port beside the SNES game (step u3)

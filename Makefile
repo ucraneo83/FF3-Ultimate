@@ -116,6 +116,7 @@ check:
 	$(MAKE) ROM_VERSION=1
 	$(MAKE) ROM_VERSION=1 DEBUG=1
 	$(PYTHON) tools/check_choices.py
+	$(PYTHON) test/achievements.py
 	$(PYTHON) tools/run_checks.py
 
 # -----------------------------------------------------------------------------

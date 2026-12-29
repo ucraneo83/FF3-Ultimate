@@ -82,7 +82,8 @@ title, old saves (RC1 and three SNES saves from another emulator) loading.
 - A full play-through in story order (the user's play-through).
 - The story forks in play (Shadow at the Floating Continent, Cid); their event logic is
   checked statically against the vanilla game, and every choice prompt by `make check`.
-- Achievement unlocks in normal play.
+- Ten of the 27 achievements in play (Master, Tools, Blitz, Rage, Slots, Lore, desperation
+  attacks, chests, Magicite, Coliseum); the rules of all 27 are tested (`test/achievements.py`).
 - Real hardware (FXPak).
 - Music player songs by ear.
 
