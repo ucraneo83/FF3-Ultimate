@@ -1722,11 +1722,14 @@ EquipOptimum:
         jsr     GetValidWeapons
         jsr     SortValidEquip
         jsr     GetBest2Hand
+        php                             ; ff6 advance: carry set = held in both hands
         ldy     zf3
         sta     $001f,y                 ; set main-hand
         ldx     #$1f
         jsr     CurToEquipHi
         jsr     DecItemQty
+        plp
+        bcc     @Shield                 ; ff6 advance: else a shield, not an empty hand
         bra     @976b
 
 ; select optimum one-handed weapon
@@ -1745,6 +1748,7 @@ EquipOptimum:
         bne     @9751                   ; branch if second hand can use a weapon
 
 ; select optimum shield
+@Shield:
         lda     #$01                    ; cursor position = 1 (off-hand)
         sta     z4b
         jsr     GetValidEquip
@@ -1770,7 +1774,10 @@ EquipOptimum:
         ldx     #$20
         jsr     CurToEquipHi
         jsr     DecItemQty
-        bra     @976b
+        ldy     zf3
+        lda     $0020,y
+        cmp     #$ff
+        beq     @Shield                 ; ff6 advance: no second weapon: a shield
 
 ; select optimum helmet & armor
 @976b:  lda     #$02                    ; cursor position = 2 (helmet)
@@ -1929,6 +1936,7 @@ GetBest2Hand:
         and     #$40
         beq     @9878       ; branch if not 2-handed
         lda     zc9
+        sec                 ; ff6 advance: carry set = a 2-handed weapon
         rts
 
 ; imp item
@@ -1936,10 +1944,12 @@ GetBest2Hand:
         cpy     zcb
         bne     @984b       ; branch if this is not the last item in the list
         jsr     GetBestEquip
+        clc
         rts
 
 ; no suitable items
 @9881:  lda     #$ff        ; empty
+        clc
         rts
 
 ; ------------------------------------------------------------------------------

@@ -89,3 +89,18 @@ order, so each SNES routine is matched to its twin by the RAM it uses. Drawing c
   port. Buttons are remapped for the GBA. Nothing else.
 
 Bank C3 (menus) cannot be compared this way: Advance's menus are new code (5 routines match).
+
+## Menu rules (compared in play, 2026-12-29)
+
+The same characters, items and relics were put into both games (Advance on the mGBA core, the
+port on Snes9x) and the same menu buttons pressed.
+
+- **Optimum**: 420 combinations (14 characters, 6 bags of weapons and armour, 5 relic pairs).
+  One difference: with the Genji Glove and no second weapon, or the Gauntlet and a weapon for
+  one hand, Advance equips a shield; the SNES leaves the hand empty. Ported (`EquipOptimum`).
+- **Items used from the menu**: $E6-$FE on five conditions (hurt, all statuses, KO, partly
+  hurt, petrified): same effect and same number left. Tent and Sleeping Bag were tried only
+  where they are not allowed. One difference, kept as on the SNES: Advance does not let a KO'd
+  character be renamed.
+- Not compared yet: magic used from the menu, shop prices, sorting, the Coliseum's rules, the
+  15 new items in Optimum.
