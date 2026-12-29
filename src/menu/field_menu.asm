@@ -3856,6 +3856,9 @@ CharSelectCursorTaskTbl:
         tsb     z46
         inc     near wTaskProp::State,x
         jsr     _c32ff5
+.if LANG_EN
+        jsr     TargetCursorEx          ; ff6 advance: on who needs it
+.endif
         lda     z45
         bit     #$40
         bne     @2fe6
@@ -3871,6 +3874,72 @@ CharSelectCursorTaskTbl:
         jsr     _c33008
 @2ff3:  sec
         rts
+
+; ------------------------------------------------------------------------------
+
+.if LANG_EN
+
+; [ ff6 advance: whom the item's or spell's target cursor starts on ]
+
+; As Advance: the first member with an ailment that it cures; for a KO'd member
+; only what revives counts. HP and MP do not count. Else the first member.
+
+TargetCursorEx:
+        lda     zNextMenuState
+        cmp     #MENU_STATE::ITEM_CHAR_SELECT
+        beq     @Item
+        cmp     #MENU_STATE::MAGIC_TARGET_SINGLE
+        beq     @Magic
+        rts
+@Item:  jsr     GetInventoryItemID
+        bra     @Find
+@Magic: jsr     GetSelMagic
+@Find:  ldx     zZero
+:       cmp     f:TargetCureTbl,x       ; (item ids $e6 up, magic ids below)
+        beq     @Found
+        inx2
+        cpx     #sizeof_TargetCureTbl
+        bne     :-
+        rts
+@Found: lda     f:TargetCureTbl+1,x
+        sta     ze0
+        ldx     zZero
+@Char:  lda     a:zCharID,x
+        bmi     @Next                   ; an empty slot
+        phx
+        clr_a
+        txa
+        asl
+        tax
+        ldy     zCharPropPtr,x
+        plx
+        lda     $0014,y                 ; status 1
+        bpl     :+
+        lda     #STATUS1::DEAD
+:       and     ze0
+        bne     @Set
+@Next:  inx
+        cpx     #4
+        bne     @Char
+        rts
+@Set:   txa
+        sta     z4e
+        rts
+
+TargetCureTbl:
+        .byte   ATTACK::RAISE, STATUS1::DEAD
+        .byte   ATTACK::ARISE, STATUS1::DEAD
+        .byte   ATTACK::POISONA, STATUS1::POISON
+        .byte   ATTACK::REMEDY, STATUS1::BLIND | STATUS1::POISON | STATUS1::PETRIFY
+        .byte   ITEM::FENIX_DOWN, STATUS1::DEAD
+        .byte   ITEM::ANTIDOTE, STATUS1::POISON
+        .byte   ITEM::EYEDROP, STATUS1::BLIND
+        .byte   ITEM::SOFT, STATUS1::PETRIFY
+        .byte   ITEM::REMEDY, STATUS1::BLIND | STATUS1::POISON | STATUS1::IMP | STATUS1::PETRIFY
+        .byte   ITEM::GREEN_CHERRY, STATUS1::IMP
+        sizeof_TargetCureTbl = * - TargetCureTbl
+
+.endif
 
 ; ------------------------------------------------------------------------------
 

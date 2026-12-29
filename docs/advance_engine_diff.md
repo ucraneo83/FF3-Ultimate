@@ -99,8 +99,16 @@ port on Snes9x) and the same menu buttons pressed.
   One difference: with the Genji Glove and no second weapon, or the Gauntlet and a weapon for
   one hand, Advance equips a shield; the SNES leaves the hand empty. Ported (`EquipOptimum`).
 - **Items used from the menu**: $E6-$FE on five conditions (hurt, all statuses, KO, partly
-  hurt, petrified): same effect and same number left. Tent and Sleeping Bag were tried only
-  where they are not allowed. One difference, kept as on the SNES: Advance does not let a KO'd
+  hurt, petrified): same effect and same number left. Tent and Sleeping Bag also at a save
+  point. One difference, kept as on the SNES: Advance does not let a KO'd
   character be renamed.
-- Not compared yet: magic used from the menu, shop prices, sorting, the Coliseum's rules, the
-  15 new items in Optimum.
+- **Whom the target cursor starts on**: a difference. On Advance it starts on the first member
+  with an ailment that the item or spell cures (a KO'd member only for what revives), else on
+  the first member; the SNES always on the first. Ported (`TargetCursorEx`), 183 cases equal.
+- **Healing magic from the menu**: on oneself (90 cases) and on another member (72): same HP,
+  MP and ailments.
+- **Shops**: price of the first thing in every shop reached by a script, with Edgar (half price
+  in his shops) and others leading: 91 cases, same. Selling tried once.
+- The Coliseum's table is part of the data comparison (advance_data_diff.md).
+- Not compared yet: sorting the items (the order within a kind differs), the 15 new items in
+  Optimum.
