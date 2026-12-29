@@ -12,6 +12,7 @@ never commit it); the sources include these files.
   monster_control_advance.inc  control attacks (4 bytes)
   monster_sketch_advance.inc   sketch attacks (2 bytes)
   ai_script_advance.inc      AI scripts (raw bytes, from Advance's pointer table)
+  item_order.bin             the order of the item menu's Sort (270 words)
   gba_patches.txt            Advance's changes to the original tables
                              (tools/gba_patches.py make; applied after linking)
 
@@ -35,6 +36,7 @@ G_MON_ANIM = 0x71C238           # 1 byte
 G_MON_ITEMS = 0x71BB9C          # 4 bytes
 G_MON_CONTROL = 0x726B86        # 4 bytes
 G_MON_SKETCH = 0x5F78EE         # 2 bytes
+G_ITEM_ORDER = 0x159710        # u16, every item once ($ff ends it)
 G_AI_PTRS = 0x727FD8            # 423 x u16, scripts follow the table
 N_ITEM_OLD, N_ITEM_NEW = 256, 15
 N_MON_OLD, N_MON_NEW = 384, 39
@@ -80,6 +82,12 @@ def main():
         lines += [f"; ${0x100 + k:03X}: {e}", f"        item_prop_gba {e}",
                   f"        .byte   {hexbytes(b[:15])}", f"        .byte   {hexbytes(b[15:])}", ""]
     write("item_prop_advance.inc", lines)
+
+    # ---- the order of Sort
+    order = struct.unpack_from("<270H", g, G_ITEM_ORDER)
+    assert sorted(order) == [*range(0xFF), *range(0x100, 0x100 + N_ITEM_NEW)], "item order"
+    with open(os.path.join(OUT, "item_order.bin"), "wb") as f:
+        f.write(struct.pack("<270H", *order))
 
     # ---- monsters
     mons = enum_names("MONSTER", 0x180, N_MON_NEW)

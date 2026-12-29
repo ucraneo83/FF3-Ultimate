@@ -110,5 +110,7 @@ port on Snes9x) and the same menu buttons pressed.
 - **Shops**: price of the first thing in every shop reached by a script, with Edgar (half price
   in his shops) and others leading: 91 cases, same. Selling tried once.
 - The Coliseum's table is part of the data comparison (advance_data_diff.md).
-- Not compared yet: sorting the items (the order within a kind differs), the 15 new items in
-  Optimum.
+- **Sort** (Items): a difference. Advance has its own order for all 270 items (270 words at GBA
+  0x159710); the SNES groups them by icon and keeps the order inside a group. Ported
+  (`SortItemsByIcon`), the same result on five bags of 14 to 250 items.
+- Not compared: the 15 new items in Optimum.

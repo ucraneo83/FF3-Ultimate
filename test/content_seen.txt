@@ -109,50 +109,50 @@ formation:284 | Soul Shrine full run, debug ROM, auto-killed
 # ---- Dragons Den random encounters: each formation started on the debug ROM (not a real
 # encounter, not fought): every monster present with the HP of its data at battle start, 44/44
 # (build/p9/form_one.sh + form_check.py, 2026-12-16)
-formation:240 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:241 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:242 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:243 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:244 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:245 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:246 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:247 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:248 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:249 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:24a | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:24b | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:24c | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:24d | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:24e | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:24f | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:250 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:251 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:252 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:253 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:254 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:255 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:256 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:257 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:258 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:259 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:25a | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:25b | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:25c | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:25d | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:25e | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:25f | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:260 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:261 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:262 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:263 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:264 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:265 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:266 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:267 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:268 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:269 | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:26a | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
-formation:26b | started on the debug ROM: every monster present with its data HP (44/44 den formations), not fought
+formation:240 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:241 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:242 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:243 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:244 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:245 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:246 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:247 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:248 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:249 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:24a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:24b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:24c | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:24d | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:24e | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:24f | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:250 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:251 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:252 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:253 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:254 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:255 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:256 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:257 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:258 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:259 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:25a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:25b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:25c | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:25d | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:25e | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:25f | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:260 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:261 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:262 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:263 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:264 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:265 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:266 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:267 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:268 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:269 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:26a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
+formation:26b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
 monster:ARMODULLAHAN | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
 monster:ABADDON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
 monster:ZURVAN | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)

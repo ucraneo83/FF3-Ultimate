@@ -2362,6 +2362,62 @@ StoreQtyHiY:
 ; [ sort items by their icon ]
 
 SortItemsByIcon:
+.if LANG_EN
+
+; ff6 advance: Advance's own order for all items (the SNES only groups them by
+; icon). The items are in the backup ($7eaa8d, quantity and 9th bit $7eab8d).
+
+        phb
+        lda     #$7e
+        pha
+        plb
+        ldx     #$0100                  ; the slots to look at: up to the last item
+:       lda     $aa8c,x
+        cmp     #$ff
+        bne     :+
+        dex
+        bne     :-
+        plb                             ; no items
+        rts
+:       stx     zf1
+        ldx     zZero                   ; the order
+        txy                             ; the inventory
+@Item:  phx
+        lda     f:ItemOrder+1,x         ; 9th bit -> bit 7, as in the backup
+        lsr
+        ror
+        sta     ze1
+        lda     f:ItemOrder,x
+        sta     ze0
+        ldx     zf1
+@Slot:  cmp     $aa8c,x                 ; (slot + 1 in x: the loop is short)
+        beq     @Same
+@Next:  dex
+        bne     @Slot
+        plx
+        inx2
+        cpx     #sizeof_ItemOrder
+        bne     @Item
+        plb
+        rts
+@Same:  lda     $ab8c,x
+        eor     ze1
+        bmi     @Other                  ; the other item with this low byte
+        lda     ze0
+        sta     $1869,y
+        lda     $ab8c,x
+        jsr     StoreQtyHiY
+        iny
+@Other: lda     ze0
+        bra     @Next
+
+        .pushseg
+        .segment "ex_code"
+ItemOrder:
+        .incbin "assets/data/advance/item_order.bin"
+        sizeof_ItemOrder = * - ItemOrder
+        .popseg
+.else
 @26e0:  clr_ayx
 @26e3:  lda     f:ItemIconTbl,x
         phx
@@ -2409,6 +2465,7 @@ FindItemsWithIcon:
         cpx     #$0100
         bne     @2708
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
