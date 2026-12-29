@@ -23,6 +23,7 @@ the same tokens: RAM address used (A3EE5), immediate (I20), call (J).
 | `engdiff.py` | the two tokenizers (65816 bytes, Thumb translation) |
 | `segdiff.py` | splits both sides at every return, aligns the pieces in order, prints the pieces that differ |
 | `report.py` | drops translation noise, names the source file/label, flags spots next to `LANG_EN` |
+| `twins.py` | field and world code: finds each routine's twin anywhere, prints what differs |
 | `pair.py` | token diff of one SNES range against one GBA range |
 | `gshow.py` | Advance code as pseudo-65816 (literals resolved) |
 
@@ -66,3 +67,25 @@ builds without one).
 - win.asm @5f07: the prize for every win against 11 formations (ex/reward_ex.asm).
 - target_effect.asm @3ad1: a change. Control misses a **Frozen** monster in Advance
   ($29 -> $2B). Ported: `BUGFIX_CONTROL_FROZEN`.
+
+## Field and world map code (read 2026-12-29)
+
+Bank C0 (field) and bank EE (world map) against GBA 0x000200-0x060000, with
+`tools/engine_diff/twins.py`: Advance keeps the same machine translation there, in another
+order, so each SNES routine is matched to its twin by the RAM it uses. Drawing code
+(scrolling, windows, HDMA, sprites, text) is Advance's own and is not compared.
+
+- **Random encounters, the Veldt, chests, doors, party movement, treasure and poison rules,
+  random NPC steps, collisions, party switching, new game**: same rules and tables.
+  (A few object routines were rewritten in C at 0x13EF00-0x13F800; the random step, 0x13F664,
+  was read there: same rule.)
+- **Scene start (event command $3B)**: a change. Taking the control away from the player also
+  sets the party's speed to 2 (GBA 0x006472), so a dash or the Sprint Shoes do not carry over
+  into the scene. Ported in `EventCmd_3b`.
+- **Poison step in a dungeon**: Advance's mosaic goes up to 4 pixels (`$11F0` = 3), the SNES up
+  to 16 ($0F). Only the look; the SNES effect is kept, like the flashes. The world map is the same.
+- **Menu**: locked on maps $0DE, $0DF and $1AF: already in the port.
+- **World map**: Gigantuar's tile, the Leviathan ferry's bits, Banon's chocobo: already in the
+  port. Buttons are remapped for the GBA. Nothing else.
+
+Bank C3 (menus) cannot be compared this way: Advance's menus are new code (5 routines match).

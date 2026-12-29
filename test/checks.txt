@@ -114,3 +114,7 @@ items_new      | debug | 780 | POKE=250:1869=00,250:1969=01,250:186A=0E,250:196A
 # a frozen one: Miss, "Can't control!" (BUGFIX_CONTROL_FROZEN; until build 17 control took hold and was lost at once, no message). 32c1 = who controls the monster
 control_plain  | debug | 900 | POKE=200:1616=0E,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 HOLD=560-900:3B20=01 BATTLE=242:0 SEQ=620:a,660:a | ram@880:32C1=00 rom
 control_frozen | debug | 900 | POKE=200:1616=0E,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 HOLD=560-900:3B20=01,560-900:3F01=02 BATTLE=242:0 SEQ=620:a,660:a | hash@820 ram@880:32C1=FF rom
+
+# ---- a scene takes the control away (event command 3b): the party walks at speed 2 again, no dash (0875 = the leader's
+# speed, 4 = dash with the sprint shoes); until build 18 the dash went on in the scene
+scene_speed    | debug | 520 | POKE=440:0875=04 EV=450:3B | ram@449:0875=04 ram@500:0875=02 rom

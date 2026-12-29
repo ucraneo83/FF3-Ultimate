@@ -550,6 +550,10 @@ Async:  lda     $eb                     ; add object script length + 2 to event 
         ldy     $0803
         lda     #$01
         sta     $087c,y
+.if ::LANG_EN
+        inc                             ; ff6 advance (GBA 0x08006472): speed 2,
+        sta     $0875,y                 ; no dash or sprint shoes in a scene
+.endif
         lda     #1
         jmp     IncEventPtrContinue
 .endproc  ; EventCmd_3b
