@@ -109,3 +109,8 @@ spell_valor    | debug | 1420 | SPOKE=250:2010=FF,250:2011=FF,250:2012=FF POKE=2
 
 # ---- items: the new items in the inventory (slots 0-1: Apocalypse $100, Excalipoor $10E)
 items_new      | debug | 780 | POKE=250:1869=00,250:1969=01,250:186A=0E,250:196A=02,250:1E20=03 SEQ=400:x,520:a | hash@760 bank@760=C3
+
+# ---- Control (command 0e for Terra, monster level 1 so that it always hits): works on a normal monster, misses
+# a frozen one: Miss, "Can't control!" (BUGFIX_CONTROL_FROZEN; until build 17 control took hold and was lost at once, no message). 32c1 = who controls the monster
+control_plain  | debug | 900 | POKE=200:1616=0E,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 HOLD=560-900:3B20=01 BATTLE=242:0 SEQ=620:a,660:a | ram@880:32C1=00 rom
+control_frozen | debug | 900 | POKE=200:1616=0E,200:160D=FA,200:160F=FA,560:3219=FE,560:321B=00,560:321D=00,560:321F=00 HOLD=560-900:3B20=01,560-900:3F01=02 BATTLE=242:0 SEQ=620:a,660:a | hash@820 ram@880:32C1=FF rom

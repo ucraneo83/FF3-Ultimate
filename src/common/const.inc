@@ -72,6 +72,8 @@ def_config BUGFIX_SKY_KO, 1
 ; frozen: when it wears off the character's pending-action flag is cleared,
 ; and fire thaws through the same path (freeze counter set to 1)
 def_config BUGFIX_FROZEN, 1
+; control misses a frozen monster
+def_config BUGFIX_CONTROL_FROZEN, 1
 ; trance (morph) does not end while the character is asleep, stopped or
 ; frozen: it ends when that status (and its graphic) is gone; on the SNES the
 ; revert was lost and the trance lasted the whole battle

@@ -55,12 +55,14 @@ not be compared: Advance rewrote most of it natively (only 7 blocks of 25+ token
 All fixes are `def_config` switches in `src/common/const.inc` (`EXTRA_ASMFLAGS="-D NAME=0"`
 builds without one).
 
-## Not explained yet (bank C2, for a later pass)
+## The last six spots (read 2026-12-28)
 
-- GBA 0x078DBE: an extra routine before `UpdateSpecialStatus` (action_1.asm @069b) that
-  reads $1FF9, a table at 0x08726B86 and the Berserk bit.
-- init_target.asm @2752: Advance adds a read of $3410 and a call.
-- main_3.asm @629b: Advance reads $3A28 first.
-- battle_end.asm @47ed and win.asm @5f07: extra calls at the end (likely Advance's own
-  windows/rewards).
-- target_effect.asm @3ad1: an immediate $29 -> $2B next to a `LANG_EN` block.
+- GBA 0x078DBE is RandMonsterAction (action_1.asm @0634): what a confused or berserk
+  monster does. `$1FF9,x` is the monster id ($2001 - 8), 0x08726B86 is MonsterControl. Same code.
+- init_target.asm @2752: Advance has two LoadMagicProp (8-bit id 0x084A24, 16-bit id
+  0x084940); the 16-bit ids are covered by the port's own spell code.
+- main_3.asm @629b: the routine has two entries (8-bit and 16-bit A). Same code.
+- battle_end.asm @47ed: the listing was read with the wrong accumulator width. Same code.
+- win.asm @5f07: the prize for every win against 11 formations (ex/reward_ex.asm).
+- target_effect.asm @3ad1: a change. Control misses a **Frozen** monster in Advance
+  ($29 -> $2B). Ported: `BUGFIX_CONTROL_FROZEN`.

@@ -393,7 +393,11 @@ _3a8a:  jmp     _c23b1b                 ; miss
         lda     near wTargetProp2::MonsterStatus,y  ; MONSTER_STATUS::CANT_CONTROL
         bmi     @3b16       ; miss if monster can't be controlled
         peaflg  STATUS12, {DEAD, PETRIFY, VANISH, ZOMBIE, SLEEP, CONFUSE, BERSERK}
+.if BUGFIX_CONTROL_FROZEN
+        peaflg  STATUS34, {RAGE, HIDE, MORPH, FROZEN}   ; ff6 advance (GBA 0x088A6C)
+.else
         peaflg  STATUS34, {RAGE, HIDE, MORPH}
+.endif
         jsr     CheckStatus
         bcc     @3b16       ; miss if set
         lda     near wTargetProp1::ControlAttacker,y
