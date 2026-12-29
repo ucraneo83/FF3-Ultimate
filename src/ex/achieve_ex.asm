@@ -20,14 +20,16 @@
 .a8
 .i16
 
-ACH_TICK        = $317a00               ; field frame counter (sram, no save)
-ACH_TMP         = $317a01               ; scratch (4 bytes)
+ACH_TMP         = 1                     ; scratch: 4 bytes on the stack, direct page
+                                        ; (not in the save ram: it would be written
+                                        ; all the time, to the card on an FXPak)
 ACH_RAGES       = 254                   ; all Gau can learn: monsters < 256 in
                                         ; formations < $200 without the no-veldt
                                         ; flag, all but Siegfried and Chupon
-ACH_CHESTS      = 206                   ; > 80% of the 257 treasure bits
+ACH_CHESTS      = 206                   ; of the 262 treasure bits in the 33 bytes
+                                        ; counted (the original chests; 21 of the
+                                        ; Dragons' Den's have higher bits)
 ACH_COLOS_WINS  = 10
-ACH_MAP_RUIN    = 398                   ; Solitary Island: the World of Ruin's start
 ACH_MAP_FLOAT   = 394                   ; the Floating Continent: after the last
                                         ; Ultros fight (event battle 107)
 ACH_ALL         = (1 << ACH_COUNT_EX) - 1
@@ -44,10 +46,8 @@ ACH_VER_VALUE   = 4                     ; ACH_GOT's order and ACH_SLOT's bits
 .proc AchFieldFrame_ext
         php
         shorta
-        lda     f:ACH_TICK
-        inc
-        sta     f:ACH_TICK
-        and     #$1f
+        lda     f:$7e0046               ; vblank counter (a frame missed by lag does
+        and     #$1f                    ; no harm: the conditions last)
         bne     :+
         jsl     AchEval_ext
 :       plp
@@ -145,6 +145,11 @@ AchWordBit:
         pha
         phx
         phy
+        phd
+        pea     0                       ; ACH_TMP
+        pea     0
+        tsc
+        tcd
         lda     f:SAVE_EX_MAGIC
         cmp     #SAVE_EX_MAGIC_VALUE
         jne     Done
@@ -190,6 +195,9 @@ Next:   inx
         lda     #0
         jsr     AchSetBit
 Done:   longa
+        pla
+        pla
+        pld
         ply
         plx
         pla
@@ -294,8 +302,6 @@ AchShrine:
         rts
 :       ach_bits XBIT_EX + ($7f >> 3), 1 << ($7f & 7)
 
-AchYes3: sec
-        rts
 AchNo3: clc
         rts
 
@@ -334,10 +340,14 @@ AchColos:
         cmp     #ACH_COLOS_WINS
         rts
 
-; espers 0-30
+; espers 0-30; odin (11) or raiden (12): the ancient castle turns the one into
+; the other, so that no game has both
 AchEspers:
-        lda     f:$7e1a69
-        and     f:$7e1a6a
+        lda     f:$7e1a69 + 1
+        bit     #$18
+        beq     AchNo3
+        ora     #$18
+        and     f:$7e1a69
         and     f:$7e1a6b
         cmp     #$ff
         bne     AchNo3
@@ -348,26 +358,17 @@ AchYes4: sec
 AchNo4: clc
         rts
 
-; the party on a map ($1xx)
-AchRuin:
-        lda     #<ACH_MAP_RUIN
-        bra     AchOnMap
+; the last ultros fight won: on the floating continent, or already in the world
+; of ruin (a save from another version, past the place)
 AchUltros:
-        lda     #<ACH_MAP_FLOAT
-AchOnMap:
         longa
-        and     #$00ff
-        ora     #$0100
-        sta     f:ACH_TMP
         lda     f:$7e1f64
         and     #$01ff
-        cmp     f:ACH_TMP
+        cmp     #ACH_MAP_FLOAT
         shorta
         beq     AchYes4
-        clc
-        rts
-.assert ACH_MAP_RUIN >= $100 && ACH_MAP_RUIN < $200, error, "AchOnMap"
-.assert ACH_MAP_FLOAT >= $100 && ACH_MAP_FLOAT < $200, error, "AchOnMap"
+; switch $a4: the world of ruin, set as celes wakes on the solitary island
+AchRuin:        ach_bits $7e1e80 + ($00a4 >> 3), 1 << ($00a4 & 7)
 
 ; gil >= 1,000,000 ($0f4240)
 AchGil:
@@ -402,14 +403,14 @@ AchChests:
 ; all 8 tools ($a3-$aa with the 9th bit clear) in the inventory
 AchTools:
         lda     #0
-        sta     f:ACH_TMP
+        sta     z:ACH_TMP
         ldx     #0
 @Loop:  lda     f:$7e1869,x
         sec
         sbc     #ITEM::NOISEBLASTER
         cmp     #8
         bcs     @Next
-        sta     f:ACH_TMP+1             ; tool 0-7
+        sta     z:ACH_TMP+1             ; tool 0-7
         phx
         longa
         txa
@@ -428,18 +429,18 @@ AchTools:
         plx
         bra     @Next
 @Tool:  longa
-        lda     f:ACH_TMP+1
+        lda     z:ACH_TMP+1
         and     #$0007
         tax
         shorta
         lda     f:AchBitTbl,x
-        ora     f:ACH_TMP
-        sta     f:ACH_TMP
+        ora     z:ACH_TMP
+        sta     z:ACH_TMP
         plx
 @Next:  inx
         cpx     #256
         bne     @Loop
-        lda     f:ACH_TMP
+        lda     z:ACH_TMP
         cmp     #$ff
         rts
 
@@ -448,7 +449,7 @@ AchTools:
         .a8
         longa
         lda     #0
-        sta     f:ACH_TMP+2
+        sta     z:ACH_TMP+2
 @Byte:  lda     f:$7e0000,x
         phx
         and     #$00ff
@@ -456,8 +457,8 @@ AchTools:
         lda     f:AchPopTbl,x
         and     #$00ff
         clc
-        adc     f:ACH_TMP+2
-        sta     f:ACH_TMP+2
+        adc     z:ACH_TMP+2
+        sta     z:ACH_TMP+2
         plx
         inx
         dey

@@ -20,8 +20,7 @@ file is `0x059728E2`.
 ## Origin and Use of the Code
 
 All code of the Advance port (the `advance` branch) was built with Claude, from
-Anthropic, under the maintainer's supervision. If you use it, please quote the
-source, and let the maintainer know.
+Anthropic, under the maintainer's supervision.
 
 The port is built on the Final Fantasy VI disassembly by everything8215 and its
 contributors (<https://github.com/everything8215/ff6>), whose work it is. Both
@@ -75,6 +74,7 @@ The port reads its extra content from your own FF6 Advance (USA) ROM, which is n
 committed. From a fresh clone:
 
     cp <FF3us 1.1 ROM> vanilla/ff3us-1.1.sfc
+    cp <Final Fantasy VI 1.0 (J) ROM> vanilla/ff6-jp-1.0.sfc     # the title's "VI" logo
     make rip
     tools/build_gba.sh <path to your Final Fantasy VI Advance (U).gba>
     make

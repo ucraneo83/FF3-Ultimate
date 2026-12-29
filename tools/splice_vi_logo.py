@@ -37,9 +37,13 @@ TOP_ROW = 1
 
 def main():
     if not os.path.exists(EN_PATH) or not os.path.exists(JP_PATH):
-        print('splice_vi_logo: need both %s and %s (run tools/extract_assets.py '
-              'with both ROMs in vanilla/ first) -- skipping' % (EN_PATH, JP_PATH))
-        return
+        text = ('splice_vi_logo: need both %s and %s: put the Japanese 1.0 ROM in '
+                'vanilla/ as ff6-jp-1.0.sfc too and run "make rip" again' % (EN_PATH, JP_PATH))
+        if os.environ.get('US_LOGO') or not os.path.exists(EN_PATH):
+            print(text, '-- skipping')
+            return
+        raise SystemExit(text + ' (or US_LOGO=1 make rip: the title keeps the US logo, '
+                         'the ROM is not the released one)')
 
     with open(EN_PATH, 'rb') as f:
         en = bytearray(f.read())

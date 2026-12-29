@@ -69,7 +69,7 @@ class Game:
             s.c.call(SY["AchColos_ext"], M=False, X=False, far=True)
 
     def ev(s):
-        s.c.call(SY["AchEval_ext"], far=True)
+        s.c.call(SY["AchEval_ext"], far=True, sp=0x16FF)      # (the game's stack: from $15ff down)
         return {n for n in range(1, 33) if s.s[EX + 0x380 + (n - 1) // 8] >> (n - 1) % 8 & 1}
 
 
@@ -82,6 +82,7 @@ def tools(g, ids):
 # Terra 0, Locke 1, Cyan 2, Shadow 3, Edgar 4, Sabin 5, Celes 6, Strago 7,
 # Relm 8, Setzer 9, Mog 10, Gau 11, Gogo 12, Umaro 13
 TOOLS = range(163, 171)
+ODIN, RAIDEN = 11, 12
 T = {                                       # n: (at the condition, [just short of it, ...])
     2: (lambda g: g.switch(0x70), [lambda g: g.switch(0x6F, 0x71)]),
     3: (lambda g: g.met(1), [lambda g: g.met(0, 2)]),
@@ -102,11 +103,14 @@ T = {                                       # n: (at the condition, [just short 
     15: (lambda g: lore(g, 24), [lambda g: lore(g, 23)]),
     16: (lambda g: g.desperation(*range(12)),
          [lambda g, k=k: g.desperation(*(set(range(16)) - {k})) for k in range(12)]),
-    17: (lambda g: g.map(398), [lambda g: g.map(397), lambda g: g.map(398 - 256)]),
+    17: (lambda g: g.switch(0xA4), [lambda g: g.switch(0xA3, 0xA5)]),
     18: (lambda g: g.s.__setitem__(EX + 2, 2), [lambda g: g.s.__setitem__(EX + 2, 1)]),
     19: (lambda g: g.gil(1000000), [lambda g: g.gil(999999), lambda g: g.gil(0x4240)]),
     20: (lambda g: g.bits(0x1E40, *range(206)), [lambda g: g.bits(0x1E40, *range(205))]),
-    21: (lambda g: g.bits(0x1A69, *range(31)), [lambda g, k=k: g.bits(0x1A69, *(set(range(31)) - {k, 13})) for k in range(31)]),
+    # what a finished game holds: Raiden, Odin gone (the Ancient Castle turns the one into the other)
+    21: (lambda g: g.bits(0x1A69, *(set(range(31)) - {ODIN})),
+         [lambda g, k=k: g.bits(0x1A69, *(set(range(32)) - {ODIN, k})) for k in range(31) if k != ODIN]
+         + [lambda g, k=k: g.bits(0x1A69, *(set(range(32)) - {RAIDEN, k})) for k in range(31) if k != RAIDEN]),
     22: (lambda g: g.coliseum(10), [lambda g: g.coliseum(9)]),
     23: (lambda g: g.map(394), [lambda g: g.map(393), lambda g: g.map(394 - 256)]),
     24: (lambda g: g.bits(0x1A69, 13), [lambda g: g.bits(0x1A69, 12, 14)]),
@@ -204,7 +208,12 @@ def save_load(expect):
 
 
 # unlocked together, rightly: all Magicite includes Bahamut (Deathgaze's)
-WITH = {21: {24}}
+# the World of Ruin comes after the last Ultros fight
+WITH = {17: {23}, 21: {24}}
+# other ways to the same: Odin kept; the tools side by side in the bag; more wins than the counter holds
+ALSO = [(21, lambda g: g.bits(0x1A69, *(set(range(31)) - {RAIDEN}))),
+        (10, lambda g: [g.item(k, i) for k, i in enumerate(TOOLS)]),
+        (22, lambda g: g.coliseum(300))]
 
 
 def main():
@@ -233,6 +242,24 @@ def main():
             g = Game()
             no(g)
             expect(n not in g.ev(), f"{n}: unlocked just short of its condition (case {k + 1})")
+    for n, yes in ALSO:
+        g = Game()
+        yes(g)
+        expect(n in g.ev(), f"{n}: locked at its other condition")
+    # a list in another order (an old test build's) is worked out again
+    g = Game()
+    g.s[EX + 0x388] = 3
+    g.s[EX + 0x380:EX + 0x385] = bytes([0xFE, 0xFF, 0xFF, 0x07, 0x3F])
+    T[19][0](g)
+    expect(g.ev() == {19} and g.s[EX + 0x388] == 4 and not g.s[EX + 0x384], "old order kept")
+    # the check writes nothing else in the save ram, and gives the stack and direct page back
+    g = Game()
+    T[13][0](g)
+    before = bytes(g.s)
+    g.ev()
+    after = bytes(g.s)
+    expect([i for i in range(len(after)) if after[i] != before[i]] == [EX + 0x381], "save ram written")
+    expect(g.c.dp == 0, "direct page changed")
     # the master: with all the others, not with one missing, whichever it is
     for miss in [None, *range(2, COUNT + 1)]:
         g = Game()
