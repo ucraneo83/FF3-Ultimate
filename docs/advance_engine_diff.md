@@ -90,11 +90,14 @@ $11A0-$11B9 and $3000-$3FFF compared. The two use the same addresses there. It n
   that cannot get that high) and cases a battle cannot have (Sketch on an empty place).
 - **Monster scripts**: all 423, the main and the counter part, 8 random battles each: same actions,
   same variables (3,384 runs); the 14 "misc." script commands, 16 cases each: the same.
-- **Items worn**: all 271, 3 cases each: same stats, protection and relic effects.
+- **Items worn**: all 271, 12 cases each: same stats, attack, defense, protection and relic effects.
 
 Kept as in the American SNES game, which has its own fixes there and Advance (following the
 Japanese code) does not: an instant-death weapon does nothing on the later hits of a Jump, and
 Control has its own flag for the menu ($3E4D.0).
+
+In a real battle (Snes9x): a level 99 character with the Gauntlet, Vigor 128 and a sword of power
+255 hit for about 1,550 on build 24 and hits for 9,999 on build 25.
 
 `test/battle_rules.py` (in `make check`) holds one test for each changed rule; every one of them
 fails on the original game.
