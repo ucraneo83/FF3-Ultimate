@@ -13,8 +13,8 @@ battle_win 1200 362B7316
 battle_win 1450 A95220DB
 best_arrow 960 368F31DC
 btn_colors 900 7376838C
-btn_equip 790 7D58CDDC
-btn_equip 840 48AC101A
+btn_equip 790 82DBE67C
+btn_equip 840 079C3ED3
 btn_magic 710 6ED80A29
 btn_magic 760 5C6B4E1D
 btn_party 740 C9342AD2
@@ -23,7 +23,7 @@ btn_save 710 E6CA135E
 btn_target 720 180E923E
 clear_save 620 B7426A67
 clear_save 1080 A3EA9304
-colo_shadow 740 E5EB3A02
+colo_shadow 740 CD674949
 control_frozen 820 31697386
 dialogue 450 6E4BC31A
 dialogue 550 92753D54
@@ -38,7 +38,7 @@ flash_save 564 437BE911
 flash_save 570 D3BDF173
 intro_center 540 0A509696
 items_new 660 985BEC1B
-items_new 760 335274BB
+items_new 760 1FABFF3A
 line_name 700 3A768C70
 menu_abilities 700 444E9F36
 menu_abilities 800 71111910
@@ -47,11 +47,11 @@ menu_achieve 860 00F3C053
 menu_config 740 BAE389F2
 menu_config 840 605906F3
 menu_equip 700 993EC4C9
-menu_equip 800 A6BEF4E9
+menu_equip 800 3C79EC36
 menu_formation 740 BAE389F2
 menu_formation 840 3EB37433
 menu_items 660 985BEC1B
-menu_items 760 D75C6CA4
+menu_items 760 CC78886D
 menu_ko 620 86351406
 menu_main 520 60F90DAE
 menu_main 620 BFCD0B00
@@ -59,6 +59,10 @@ menu_relics 720 5448B988
 menu_relics 820 ECC5E3F0
 menu_save 780 838B26A8
 menu_save 880 5C612708
+equip_full 780 29F50E83
+equip_full 1410 C6119D9E
+menu_full 990 7B4E5CCC
+menu_full 1390 A127885E
 menu_status 740 BAE389F2
 menu_status 840 F798DBAE
 portrait_busy 560 DDF2E184
