@@ -17,6 +17,10 @@ project does not match the original ROM byte-for-byte. All unused regions
 of the ROM are filled with `0xFF` and the CRC32 of the produced ROM
 file is `0x059728E2`.
 
+## AI disclosure
+
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 ## Origin and Use of the Code
 
 All code of the Advance port (the `advance` branch) was built with Claude, from
