@@ -40,6 +40,10 @@ not be compared: Advance rewrote most of it natively (only 7 blocks of 25+ token
 | # | Change in Advance | SNES behaviour | Found / tested | In the port |
 |---|---|---|---|---|
 | 1 | Magic damage saturates at 65,535 | the base damage wraps (Ultima, level 55, magic 255: 372/400/375) | both systems: Advance 9999 x3, port 9999 x3 | `BUGFIX_MAGIC_OVERFLOW` |
+| - | Magic damage, exactly: the product keeps to 21 bits (its top byte is limited to $1F), only the sum with 4 x power is capped at 65,535 | - | GBA 0x08556A; run side by side (2026-12-29): until build 24 the port capped the product too (up to 3 % more on targets with very high Magic Defense) | `BUGFIX_MAGIC_OVERFLOW` |
+| - | Physical damage: level x strength stays at 65,535 | wraps: a level 99 character with Gauntlet, a strong weapon and high Vigor, or a monster with high Battle Power, hits far too weakly | GBA 0x085770; side by side | `BUGFIX_PHYS_OVERFLOW` |
+| - | A monster hit by an attack that removes it (special effect 35: X-Zone and the like) loses Reraise and can't be targeted any more | it keeps both | GBA 0x089336; side by side | `BUGFIX_BANISH` (Air Anchor uses the same SNES code and stays as it was, as in Advance) |
+| - | Who drains with a weapon is not marked as attacked by the target | he is, and may counterattack for nothing | side by side: a carry that Advance's Valor check clears | `ValorEffect` ends with carry clear |
 | 2 | Mantra (Chakra) when confused: **no change** | one target: divide by zero = 65,535 ("Miss" on an ally) | Advance's Mantra routine (0x8B0F4), its divide (returns $FFFF on /0, like the SNES hardware) and its confused targeting are the SNES code; same spell data | nothing to port (the wiki is wrong) |
 | 3 | An attack that inflicts Imp, and does not remove status, misses an Imp-immune target (`ImmuneStatus1` bit $20 clear); also in the Vanish shortcut | Rippler swaps statuses even when it says Miss | Advance CheckHit (0x81D22, 0x81F14); port test: Rippler on an Imp-immune monster, fix off swaps Haste+Protect, fix on misses; normal monster still swaps | `BUGFIX_IMP_MISS` |
 | 4 | Trance (Morph) does not end while the character is asleep, stopped or frozen (status, or still shown on screen); the counter stays 0 and the check repeats every tick | the Revert is lost: Trance lasts the whole battle | GBA: Morph + Stop, Morph clears the moment Stop ends; SNES: never clears; new native check 0x14F37C (mask $021080 on status 2/3/4 and the shown status), called from the morph counter; port test: held during Stop, ends at once after it | `BUGFIX_TRANCE_REVERT` |
@@ -67,6 +71,33 @@ builds without one).
 - win.asm @5f07: the prize for every win against 11 formations (ex/reward_ex.asm).
 - target_effect.asm @3ad1: a change. Control misses a **Frozen** monster in Advance
   ($29 -> $2B). Ported: `BUGFIX_CONTROL_FROZEN`.
+
+## Both games' battle code on the same numbers (2026-12-29)
+
+Reading the code had missed the four changes marked "side by side" above, so the routines were
+run: the port's in `test/w65.py`, Advance's Thumb translation in the same kind of interpreter,
+both on the same random battle (memory of four real battles, all battle values of characters and
+monsters, the attack and the random number at random), and everything they write in $A0-$FF,
+$11A0-$11B9 and $3000-$3FFF compared. The two use the same addresses there. It needs no emulator.
+
+- **All routines**: the 316 pieces of battle code with a twin in Advance, 24 cases each. 269 do the
+  same. Of the rest, the ones that read their caller's stack, the script pointers or the item
+  tables were run the proper way (next lines); the others start, end or draw a battle and wait for
+  the screen, or have a table's address where the tool looked for code: these 20 or so were read only.
+- **Hit check, damage, damage modification, damage cap**: 200 to 300 cases each, the same.
+- **Special effects of attacks**: all 88 on the target side and all 88 on the attacker side, 40
+  cases each: the same, but for the two kept differences below, Valiant Knife (Advance caps a sum
+  that cannot get that high) and cases a battle cannot have (Sketch on an empty place).
+- **Monster scripts**: all 423, the main and the counter part, 8 random battles each: same actions,
+  same variables (3,384 runs); the 14 "misc." script commands, 16 cases each: the same.
+- **Items worn**: all 271, 3 cases each: same stats, protection and relic effects.
+
+Kept as in the American SNES game, which has its own fixes there and Advance (following the
+Japanese code) does not: an instant-death weapon does nothing on the later hits of a Jump, and
+Control has its own flag for the menu ($3E4D.0).
+
+`test/battle_rules.py` (in `make check`) holds one test for each changed rule; every one of them
+fails on the original game.
 
 ## Field and world map code (read 2026-12-29)
 

@@ -53,6 +53,9 @@ def_config BUGFIX_EVADE, 1
 ; ff6 advance: magic damage saturates at 65535 instead of wrapping (Ultima at
 ; level 55 / magic power 255 dealt 3514 instead of 9999)
 def_config BUGFIX_MAGIC_OVERFLOW, 1
+; the same for physical damage: a monster's level times its strength (4 x battle
+; power + vigor) stays at 65535 instead of wrapping
+def_config BUGFIX_PHYS_OVERFLOW, 1
 
 ; vanish/doom bugfix (as in the GBA version): magic still auto-hits a
 ; vanished target, but no longer bypasses instant death protection
@@ -74,6 +77,9 @@ def_config BUGFIX_SKY_KO, 1
 def_config BUGFIX_FROZEN, 1
 ; control misses a frozen monster
 def_config BUGFIX_CONTROL_FROZEN, 1
+; a monster hit by an attack that removes it (special effect 35: x-zone and the
+; like) loses reraise and can't be targetted any more
+def_config BUGFIX_BANISH, 1
 ; trance (morph) does not end while the character is asleep, stopped or
 ; frozen: it ends when that status (and its graphic) is gone; on the SNES the
 ; revert was lost and the trance lasted the whole battle

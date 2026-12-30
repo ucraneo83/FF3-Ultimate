@@ -101,7 +101,8 @@ ValorEffect:
         adc     $f0
         sta     $f0
 @max:   shorta
-@done:  rts
+@done:  clc                     ; (Advance too: with a drain attack, the attacker is
+        rts                     ; not marked as attacked by its own target)
 
 ; ------------------------------------------------------------------------------
 

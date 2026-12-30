@@ -42,7 +42,7 @@ folder (recompressing changes the ROM's CRC, not its contents).
 | Spells | Flood, Gravija, Valor with Advance's own animations |
 | Items and monsters | the 15 new items (formation prizes and den chests), 39 new monsters with stats, AI, graphics and dialogue |
 | Data | every original data table compared with Advance and its changes ported (`docs/advance_data_diff.md`); every Advance addition traced to its source and its bytes checked (`docs/content_matrix.md`) |
-| Battle engine | Advance's battle code compared line by line with the SNES code; its fixes ported (`docs/advance_engine_diff.md`): magic damage past 65,535, Imp-immune Rippler, Trance during Stop, Sky after KO, Frozen and fire, Doom on undead, Banon's chocobo sprite; plus the evade and Vanish/Doom fixes |
+| Battle engine | Advance's battle code compared line by line with the SNES code, then both run on the same random battles (all routines, attack effects, monster scripts and items); its fixes ported (`docs/advance_engine_diff.md`): magic damage past 65,535, Imp-immune Rippler, Trance during Stop, Sky after KO, Frozen and fire, Doom on undead, Banon's chocobo sprite; plus the evade and Vanish/Doom fixes |
 | Text | the whole GBA script (dialogue, battle text, names, descriptions, menus), imported at build; full names everywhere, shortened only where the SNES battle windows need it |
 | Fonts | every SNES font replaced by the GBA fonts, drawn proportionally in menus and battle |
 | Menus | Advance's layouts: main menu, items, skills, equip, relics, status, save and load, shops, party select, Config (two pages, colour screens), bestiary, music player, achievements (27, per save) |

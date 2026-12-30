@@ -669,31 +669,26 @@ _initdamage:
         jsr     MultAB
         jsr     Mult24
 .if BUGFIX_MAGIC_OVERFLOW
-        stz     $eb                     ; LsrA shifts the word $ea-$eb: $eb is
+        lda     $ea                     ; as in Advance: a product over $1fffff keeps
+        cmp     #$20                    ; its low 16 bits under $1f, so that the word
+        bcc     :+                      ; is not cut off after the shift
+        lda     #$1f
+        sta     $ea
+:       stz     $eb                     ; LsrA shifts the word $ea-$eb: $eb is
                                         ; not part of the product (the battle
                                         ; menu leaves $49 there), clear it
 .endif
         lda     #$04
         longa
         jsr     LsrA
+        clc
+        adc     $11b0
 .if BUGFIX_MAGIC_OVERFLOW
-        pha                             ; (x holds the attacker: keep it)
-        lda     $ea                     ; bits left above 16 after the shift: too big
-        and     #$00ff
-        bne     @Max
-        pla
-        clc
-        adc     $11b0
-        bcc     @Store
-        bra     @Sat
-@Max:   pla
-@Sat:   lda     #$ffff                  ; saturate, as Advance does (no wrap-around)
-@Store: sta     $11b0
-.else
-        clc
-        adc     $11b0
-        sta     $11b0
+        bcc     :+
+        lda     #$ffff                  ; (Advance too)
+:
 .endif
+        sta     $11b0
         shorta
         rts
 
@@ -738,6 +733,14 @@ CalcDmg:
         adc     #$00
         xba
         jsr     Mult24
+.if BUGFIX_PHYS_OVERFLOW
+        lda     $ea                     ; as in Advance (GBA 0x085770): level times
+        beq     :+                      ; strength is at most 65535
+        lda     #$ff
+        sta     $e8
+        sta     $e9
+:
+.endif
         lda     $e8
         sta     $ea
         pla

@@ -666,6 +666,10 @@ _3c75:  jmp     _c23b1b                 ; miss
         lda     near wTargetProp1::w7e3205,y     ; clear air anchor effect ($3205.2)
         and     #$fb
         sta     near wTargetProp1::w7e3205,y
+.if BUGFIX_BANISH
+        stz     near w7e341a            ; (only this, the target stays in the battle)
+        rts
+.endif
 ; fall through
 
 ; ------------------------------------------------------------------------------
@@ -674,6 +678,20 @@ _3c75:  jmp     _c23b1b                 ; miss
 
         array_label TARGET_EFFECT, ATTACK_SPECIAL_EFFECT::NO_RETAL
 @3c8c:  stz     near w7e341a       ; disable counterattack
+.if BUGFIX_BANISH
+; as in Advance (GBA 0x089336): a monster hit by x-zone and the like also
+; loses reraise and can't be targetted any more
+        cpy     #$08
+        bcc     :+
+        lda     near wTargetProp3::w7e3ef9,y
+        and     #<~STATUS4::RERAISE
+        sta     near wTargetProp3::w7e3ef9,y
+        longa
+        lda     near wTargetMask,y
+        tsb     near w7e2f4c
+        shorta
+:
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
