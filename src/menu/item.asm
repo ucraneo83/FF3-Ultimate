@@ -220,8 +220,8 @@ ItemTitleWindow:                        window_pos BG2A, {1, 1}, {4, 2}
 ItemOptionsWindow:                      window_pos BG2A, {7, 1}, {22, 2}
 .endif
 .if LANG_EN
-ItemDescWindow:                         window_pos BG2A, {1, 23}, {28, 3}
-ItemListWindow:                         window_pos BG2A, {1, 5}, {28, 16}
+ItemDescWindow:                         window_pos BG2A, {1, 22}, {28, 3}
+ItemListWindow:                         window_pos BG2A, {1, 5}, {28, 15}
 .else
 ItemDescWindow:                         window_pos BG2A, {1, 5}, {28, 3}
 ItemListWindow:                         window_pos BG2A, {1, 10}, {28, 15}
@@ -401,10 +401,9 @@ ItemBG3VScrollHDMATbl:
         hdma_word 12, 88
         hdma_word 12, 92
         hdma_word 12, 96
-        hdma_word 12, 100
-        hdma_word 4, 100
-        hdma_word 12, -140              ; description line 1
-        hdma_word 12, -136              ; description line 2
+        hdma_word 8, 100
+        hdma_word 12, -132              ; description line 1
+        hdma_word 12, -128              ; description line 2
         hdma_word 1, 100
         hdma_end
 .else
@@ -488,7 +487,7 @@ DrawItemListCol:
         pha
         lda     #0
         sta     $7e9e98                 ; the name alone (it blanks its cells)
-        jsr     DrawPosTextBuf
+        jsl     ListRowName_ext         ; (equip_gba.asm)
         clr_a
         lda     ze5
         tay
@@ -1013,6 +1012,10 @@ ScrollListUp:
 @8286:  dec     z4a         ; decrement page scroll position
         dec     z49         ; decrement vertical scroll position
         jsr     GetListTextPos
+.if LANG_EN
+        lda     z49
+        jsl     ListClearStale_ext      ; ff6 advance: rows out of sight (vwf.asm)
+.endif
         jsr     UpdateListText
         lda     #0
         ldy     #near TextScrollTask
@@ -1045,6 +1048,10 @@ ScrollListDown:
         asl
         and     #$1f
         sta     ze6
+.if LANG_EN
+        lda     z49
+        jsl     ListClearStale_ext      ; ff6 advance: rows out of sight (vwf.asm)
+.endif
         inc     z4a
         inc     z49
         jsr     UpdateListText
@@ -1514,10 +1521,16 @@ UseItem:
         lda     z4b                     ; selected item
         tay
         jsr     LoadListItemName
+.if LANG_EN
+        lda     #BG3_TEXT_COLOR::TEAL
+        sta     zTextColor
+        jsl     ItemUsageLine_ext       ; ff6 advance: the full name (vwf.asm)
+.else
         jsr     _c385ad
         lda     #BG3_TEXT_COLOR::TEAL
         sta     zTextColor
         jsr     DrawPosTextBuf
+.endif
         lda     #BG3_TEXT_COLOR::DEFAULT
         sta     zTextColor
         jsr     _c385d5
@@ -1559,6 +1572,7 @@ CreateItemDetailsArrowTask:
 
 ; [ load " can be used by:" text to buffer ]
 
+.if !LANG_EN
 _c385ad:
 @85ad:  ldx     #$0001
 @85b0:  lda     $7e9e8b,x
@@ -1579,6 +1593,7 @@ _c385ad:
         cpx     #ITEM_NAME::ITEM_SIZE
         bne     @85b0
         bra     @85b8
+.endif
 
 ; ------------------------------------------------------------------------------
 

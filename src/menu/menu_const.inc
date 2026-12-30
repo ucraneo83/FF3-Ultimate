@@ -511,6 +511,15 @@ VWF_SCR         = $9f00                 ; 2bpp tiles of one run (65 x 16 bytes)
 VWF_ALTDMA      = $a310                 ; nonzero: tilemap dma 1 and 2 on
                                         ; alternate frames (until screen off)
 VWF_ALTM        = $a312                 ; this frame: 1: no dma 1, 2: no dma 2
+VWF_ALT_EQUIP   = 2                     ; VWF_ALTDMA in the equip and relic menus
+VWF_DRES        = $a31a                 ; nonzero: this string's first pool slot
+                                        ; (equip menu: a description line)
+VWF_RETRY       = $a31c                 ; nonzero: names of the list are missing
+VWF_LISTDRAW    = $a31e                 ; nonzero: drawing a list that is drawn
+                                        ; again while VWF_RETRY is set
+VWF_DESC_N      = 28                    ; slots of a description line (224 px)
+VWF_DESC1       = 288 - 2 * VWF_DESC_N  ; the last bg1 slots (VWF_B_END)
+VWF_DESC2       = 288 - VWF_DESC_N
 VWF_QBUF        = $a400                 ; nmi queue: vram, size, data
 VWF_QSIZE       = $1c00
 VWF_ON_MAGIC    = $5657

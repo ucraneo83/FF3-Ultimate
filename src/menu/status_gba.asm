@@ -39,9 +39,16 @@ STATUS_SPLIT    = 88                    ; first scanline of the lower window
 StatusGbaBG3VTbl2:
         hdma_word 16, 0
         hdma_word 16, 4
-        hdma_word STATUS_SPLIT - 32, 0
+        hdma_word STATUS_SPLIT - 32, 2
         hdma_word 127, 256
         hdma_word 224 - STATUS_SPLIT - 127, 256
+        hdma_end
+
+; page 1: the numbers (bg3) on the lines of their labels (bg1, 2 pixels up)
+StatusGbaBG3VTbl:
+        hdma_word 16, 0
+        hdma_word 16, 4
+        hdma_word 1, 2
         hdma_end
 
 ; ------------------------------------------------------------------------------
@@ -59,7 +66,7 @@ StatusGbaBG3VTbl2:
         sta     hDMA5::CTRL
         lda     #<hBG3VOFS
         sta     hDMA5::HREG
-        lda     #^EquipGbaBG3VTbl
+        lda     #^StatusGbaBG3VTbl
         sta     hDMA5::ADDR_B
         sta     hDMA5::HDMA_B
         lda     #BIT_5
@@ -170,7 +177,7 @@ StatusGbaBG3VTbl2:
 .proc StatusGbaApply
         lda     f:STATUS_PAGE
         bne     @Two
-        ldy     #.loword(EquipGbaBG3VTbl)
+        ldy     #.loword(StatusGbaBG3VTbl)
         sty     hDMA5::ADDR
         lda     #BIT_7
         trb     z:zEnableHDMA

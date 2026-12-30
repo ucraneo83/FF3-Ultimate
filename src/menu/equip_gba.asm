@@ -30,7 +30,7 @@ EQUIP_DESC_BUF  = $7fa320               ; positioned description (64 bytes)
 EQUIP_ROW_BUF   = $7fa370               ; positioned ": nn" (8 bytes)
 EQUIP_DESC_CELLS = 30
 EQUIP_DESC_MAX  = 58                    ; characters
-EQUIP_LIST_NAME_PX = 63                 ; a full name in the list: 8 cells
+LIST_NAME_PX    = 72                    ; a full name in a list: icon and 8 cells
 
 ; ------------------------------------------------------------------------------
 
@@ -53,7 +53,7 @@ EquipGbaBG3VTbl:
         .a16
         lda     #$fffe
         sta     f:EQUIP_DESC_LAST
-        lda     #1                      ; bg1 and bg3 tilemaps on alternate
+        lda     #VWF_ALT_EQUIP          ; bg1 and bg3 tilemaps on alternate
         sta     f:$7f0000+VWF_ALTDMA    ; frames (vblank time)
         sep     #$20
         .a8
@@ -125,21 +125,15 @@ EquipGbaBG3VTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ draw one row of the item list: the name, then ": nn" ]
+; [ draw the name of a list row ($7e9e89: positioned text) ]
 
-; $7e9e89 = the name (positioned at the row's icon cell), ze5 = list index,
-; zTextColor = its color
-
-        .a8
-.proc EquipGbaListRow_ext
-        php
-        sep     #$20
-        rep     #$10
         .a8
         .i16
+.proc ListRowName_ext
+        php
         rep     #$20
         .a16
-        lda     #EQUIP_LIST_NAME_PX     ; a full GBA name only if it fits
+        lda     #LIST_NAME_PX           ; a full GBA name only if it fits
         sta     f:$7f0000+VWF_LCAP      ; before the colon
         lda     #$9e89
         sta     z:ze7
@@ -152,6 +146,27 @@ EquipGbaBG3VTbl:
         .a16
         lda     #0
         sta     f:$7f0000+VWF_LCAP
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ draw one row of the item list: the name, then ": nn" ]
+
+; $7e9e89 = the name (positioned at the row's icon cell), ze5 = list index,
+; zTextColor = its color
+
+        .a8
+.proc EquipGbaListRow_ext
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        jsl     ListRowName_ext
+        rep     #$20
+        .a16
         lda     f:$7e9e89
         clc
         adc     #9 * 2                  ; the colon 9 cells after the icon
@@ -419,10 +434,17 @@ RelicTitleText:                         pos_text RELIC_TITLE
         tax
         lda     f:ItemDescPtrs,x
         tay
-:       lda     #.loword(BG_SCREEN::BG1B + 1 * 2 + 14 * 64)
+:       lda     #VWF_DESC1              ; each line has tiles of its own: the
+        sta     f:$7f0000+VWF_DRES      ; list leaves no 28 free ones in a row
+        lda     #.loword(BG_SCREEN::BG1B + 1 * 2 + 14 * 64)
         jsr     Line
+        lda     #VWF_DESC2
+        sta     f:$7f0000+VWF_DRES
         lda     #.loword(BG_SCREEN::BG1B + 1 * 2 + 15 * 64)
-; fall through
+        jsr     Line
+        lda     #0
+        sta     f:$7f0000+VWF_DRES
+        rts
 
 ; a16 = position, y = text offset ($ffff: none); out: y = the next line's
 Line:   sta     f:EQUIP_DESC_BUF

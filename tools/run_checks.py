@@ -120,6 +120,11 @@ def judge(check, log, golden, bless, new_golden):
             got = "%02X" % (hashes[int(m.group(1))][1] >> 16) if int(m.group(1)) in hashes else "-"
             if got != m.group(2).upper():
                 problems.append(f"frame {m.group(1)}: CPU in bank {got}, expected {m.group(2)}")
+        m = re.match(r"vscroll@(\d+)=([\d,]+)$", e)
+        if m:
+            got = re.search(rf"vscroll {m.group(1)} ([-\d,]+)", log)
+            if not got or got.group(1) != m.group(2):
+                problems.append(f"frame {m.group(1)}: scroll {got and got.group(1)}, expected {m.group(2)}")
         m = re.match(r"ram@(\d+):(\w+)=([\w?]+)", e)
         if m:
             f, a, want = int(m.group(1)), m.group(2).upper(), m.group(3).upper()

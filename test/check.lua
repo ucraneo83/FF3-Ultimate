@@ -12,7 +12,7 @@
 --   READ    "f:addr:len,..."    log work ram bytes at frame f
 --   APUFAKE 1                   "the end" waits for bytes from the ending song: give them at once
 --   END     last frame
--- Writes check_log.txt: "hash F XXXXXXXX pc BBAAAA", "ram F ADDR: .. ..", "end F pc BBAAAA".
+-- Writes check_log.txt: "hash F XXXXXXXX pc BBAAAA", "vscroll F bg1,bg2,bg3", "ram F ADDR: .. ..", "end F pc BBAAAA".
 local dir = os.getenv("BOOT_OUT") or "/tmp"
 local W, S = emu.memType.snesWorkRam, emu.memType.snesSaveRam
 local frame = 0
@@ -131,6 +131,9 @@ emu.addEventCallback(function()
   end
   if hashes[frame] then
     log:write(string.format("hash %d %08X pc %06X\n", frame, screen_hash(), pc()))
+    local st = emu.getState()      -- vertical scroll of bg1-bg3 on the last line (the hash doesn't see it)
+    log:write(string.format("vscroll %d %d,%d,%d\n", frame, st["ppu.layers[0].vscroll"] or -1,
+      st["ppu.layers[1].vscroll"] or -1, st["ppu.layers[2].vscroll"] or -1))
     if shots then
       local f = io.open(string.format("%s/f%05d.png", dir, frame), "wb"); f:write(emu.takeScreenshot()); f:close()
     end

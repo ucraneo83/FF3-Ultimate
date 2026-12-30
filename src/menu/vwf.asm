@@ -342,6 +342,10 @@ SEG_SRC         = 14                    ; full name: its VwfLong offset, or 0
         beq     @End                    ; space at the end
         cmp     #$00ff
         beq     @End                    ; double space: next column
+        cmp     #$00c7                  ; the column's own character: the space
+        beq     @End                    ; isn't the name's (Transfusn...)
+        cmp     VWF_COLNOW
+        beq     @End
         jsr     VwfIsDigit
         bcc     @InSp
         lda     VWF_TXT-1,y
@@ -537,13 +541,29 @@ Pass3:  stz     VWF_K
         lda     #1                      ; then slots with old tiles
         sta     VWF_EVICT
         jsr     VwfAlloc
-        bcs     @Fix
+        bcc     @Got
+        jsr     VwfSplit                ; then in several runs
+        bcs     @Fail
+        jmp     @Next
 @Got:   sta     VWF_SLOT
         jsr     VwfRenderPiece
         jsr     VwfUpload
-        bcs     @Fix
+        bcs     @Fail
         jsr     VwfSetOwners
         jsr     VwfPutCells
+        bra     @Next
+@Fail:  lda     VWF_RETRY               ; drawn again: blank until then
+        beq     @Fix
+        lda     VWF_N
+        sta     VWF_J
+        ldx     VWF_CELL
+        lda     #$00ff
+        ora     VWF_ATTR
+:       sta     f:$7e0000,x
+        inx
+        inx
+        dec     VWF_J
+        bne     :-
         bra     @Next
 @Fix:   lda     VWF_CS                  ; no room: this piece in the 8x8 font
         tay
@@ -563,6 +583,75 @@ Pass3:  stz     VWF_K
         bra     :-
 @Next:  inc     VWF_K
         jmp     @Seg
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ draw piece VWF_K in several runs of slots (no run of VWF_N is free) ]
+
+; out: carry set = no room for that either (VWF_N, VWF_CELL as before)
+
+        .a16
+.proc VwfSplit
+        jsr     VwfRenderPiece          ; all its tiles
+        lda     VWF_CELL
+        pha
+        lda     VWF_N
+        pha
+        pha                             ; 1,s = tiles left, 3,s = VWF_N, 5,s = cell
+@Run:   jsr     VwfAlloc                ; the longest run there is
+        bcc     @Got
+        dec     VWF_N
+        bne     @Run
+@No:    pla
+        pla
+        sta     VWF_N
+        pla
+        sta     VWF_CELL
+        sec
+        rts
+@Got:   sta     VWF_SLOT
+        jsr     VwfUpload
+        bcs     @No
+        jsr     VwfSetOwners
+        jsr     VwfPutCells
+        lda     1,s
+        sec
+        sbc     VWF_N
+        beq     @Done
+        sta     1,s
+        lda     VWF_N                   ; the other tiles to the front
+        asl
+        pha
+        clc
+        adc     VWF_CELL
+        sta     VWF_CELL
+        pla
+        asl
+        asl
+        asl
+        tax
+        lda     1,s
+        sta     VWF_N
+        asl
+        asl
+        asl
+        sta     VWF_J                   ; words
+        ldy     #0
+:       lda     VWF_SCR,x
+        sta     VWF_SCR,y
+        inx
+        inx
+        iny
+        iny
+        dec     VWF_J
+        bne     :-
+        bra     @Run
+@Done:  pla
+        pla
+        pla
+        clc
+        rts
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -1030,6 +1119,203 @@ Pass3:  stz     VWF_K
 
 ; ------------------------------------------------------------------------------
 
+; [ blank the rows of a scrolling list that are out of sight ]
+
+; a = the first of the list's 16 rows (16 pixels each, a ring) that may be
+; seen; z5a rows and the one scrolling in or out stay. The others' tiles are
+; needed: names of a full bag in all 16 rows don't fit in the pool, and the
+; new ones came in the 8x8 font, cut by the colon. The item lists (items,
+; sell, colosseum: bg1a columns 2-30) and the equip list (columns 2-13)
+
+        .a8
+        .i16
+.proc ListClearStale_ext
+        php
+        phx
+        phy
+        rep     #$30
+        .a16
+        and     #$000f
+        sec                             ; first row out of sight: + z5a + 1
+        adc     z:z5a
+        and     #$000f
+        pha
+        ldy     #29
+        lda     z:zListType
+        and     #$00ff
+        cmp     #LIST_TYPE::ITEM
+        beq     :+
+        ldy     #12
+        cmp     #LIST_TYPE::EQUIP
+        bne     @Skip
+:       phy
+        lda     z:z5a
+        and     #$00ff
+        sec
+        sbc     #15
+        bcs     @Pop
+        eor     #$ffff
+        inc                             ; 15 - z5a rows
+@Row:   pha                             ; rows left, cells, row
+        lda     5,s
+        xba
+        lsr
+        clc
+        adc     #64 + 2 * 2             ; the text is in the lower half
+        tax
+        lda     3,s
+        tay
+        lda     #0
+:       sta     f:wBG1Tiles::ScreenA,x
+        inx
+        inx
+        dey
+        bne     :-
+        lda     5,s
+        inc
+        and     #$000f
+        sta     5,s
+        pla
+        dec
+        bne     @Row
+@Pop:   ply
+@Skip:  pla
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ item details: "<full name> can be used by:" ]
+
+; $7e9e89 = position, the item's name in the list's form (icon, 12 characters,
+; $ff after it); zTextColor = its color
+
+        .a8
+        .i16
+.proc ItemUsageLine_ext
+        php
+        phb
+        lda     #$7f
+        pha
+        plb
+        rep     #$30
+        .a16
+        ldx     #0                      ; the name (from the icon on) as drawn
+        stz     VWF_FPV
+@Name:  lda     f:$7e9e8b,x
+        and     #$00ff
+        cmp     #$00ff
+        bne     :+
+        cpx     #0                      ; no icon: skipped
+        bne     @Full
+:       cmp     #$00fe
+        bne     :+
+        lda     #$00ff
+:       cpx     #0
+        bne     :+
+        cmp     #$00ff
+        beq     @Skip
+:       sta     VWF_T0
+        lda     VWF_FPV
+        asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     VWF_FPV
+        clc
+        adc     VWF_T0
+        sta     VWF_FPV
+@Skip:  sep     #$20
+        .a8
+        lda     f:$7e9e8b,x
+        cmp     #$fe
+        bne     :+
+        lda     #$ff
+:       sta     VWF_TXT,x
+        rep     #$20
+        .a16
+        inx
+        cpx     #ITEM_NAME::ITEM_SIZE
+        bne     @Name
+@Full:  stx     VWF_L
+        stz     VWF_CS
+        lda     VWF_TXT
+        and     #$00ff
+        cmp     #$00ff
+        bne     :+
+        inc     VWF_CS
+:       lda     VWF_L
+        sec
+        sbc     VWF_CS
+        sta     VWF_T1
+        lda     #40 * 8                 ; room enough
+        sta     VWF_LCAP
+        ldx     #0
+        stz     VWF_SEG+SEG_SRC
+        jsr     VwfLongName
+        stz     VWF_LCAP
+
+; out: the position, 28 cells, the name, " can be used by:"
+        lda     f:$7e9e89
+        sta     f:EQUIP_DESC_BUF
+        lda     #VWF_FIT | 28 << 8
+        sta     f:EQUIP_DESC_BUF+2
+        ldy     #4
+        lda     VWF_SEG+SEG_SRC
+        beq     @Short
+        tax                             ; full length, width, full name
+        lda     f:VwfLong,x
+        and     #$00ff
+        sta     VWF_T0
+        inx
+        inx
+        sep     #$20
+        .a8
+:       lda     f:VwfLong,x
+        sta     .loword(EQUIP_DESC_BUF),y
+        inx
+        iny
+        dec     VWF_T0
+        bne     :-
+        bra     @Usage
+        .a16
+@Short: ldx     VWF_CS
+        sep     #$20
+        .a8
+:       lda     VWF_TXT,x
+        sta     .loword(EQUIP_DESC_BUF),y
+        iny
+        inx
+        cpx     VWF_L
+        bne     :-
+@Usage: ldx     #0
+:       lda     f:ItemUsageText,x
+        sta     .loword(EQUIP_DESC_BUF),y
+        iny
+        inx
+        cpx     #sizeof_ItemUsageText
+        bne     :-
+        rep     #$20
+        .a16
+        lda     #.loword(EQUIP_DESC_BUF)
+        sta     z:ze7
+        sep     #$20
+        .a8
+        lda     #^EQUIP_DESC_BUF
+        sta     z:ze9
+        jsl     VwfDrawPos_ext
+        plb
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; [ release every slot whose cell shows something else ]
 
         .a16
@@ -1074,10 +1360,23 @@ Pass3:  stz     VWF_K
         bne     @BG3
         lda     VWF_LIM
         bne     @A
-        lda     #VWF_A_END
+        lda     VWF_DRES                ; a description line of the equip menu:
+        beq     @List                   ; its own slots
         sta     VWF_RA
-        lda     #VWF_B_END
+        clc
+        adc     #VWF_DESC_N
         sta     VWF_RB
+        ldx     #8
+        jsr     VwfAllocRegion
+        bcc     @Done
+@List:  lda     #VWF_A_END
+        sta     VWF_RA
+        ldy     #VWF_B_END
+        lda     VWF_ALTDMA
+        cmp     #VWF_ALT_EQUIP
+        bne     :+
+        ldy     #VWF_DESC1
+:       sty     VWF_RB
         ldx     #2
         jsr     VwfAllocRegion
         bcc     @Done
@@ -1114,6 +1413,8 @@ Pass3:  stz     VWF_K
 
 .proc VwfAllocRegion
         stx     VWF_RX
+        cpx     #8                      ; a description line: from its start
+        bcs     @Start
         lda     VWF_ROVER,x
         cmp     VWF_RA
         bcc     @Start
@@ -1129,7 +1430,10 @@ Pass3:  stz     VWF_K
         clc
         adc     VWF_N
         ldx     VWF_RX
+        cpx     #8
+        bcs     :+
         sta     VWF_ROVER,x
+:
         pla
         clc
 @Fail:  rts
@@ -1370,7 +1674,10 @@ Pass3:  stz     VWF_K
         adc     VWF_SIZE
         cmp     #VWF_QSIZE + 1
         bcc     :+
-        rts                             ; carry set
+        lda     VWF_LISTDRAW            ; full: the list draws it again
+        sta     VWF_RETRY
+        sec
+        rts
 :       lda     VWF_QTAIL               ; join the last entry: not sent yet,
         cmp     VWF_QHEAD               ; this run right after it in vram
         beq     @New
@@ -1746,6 +2053,38 @@ Pass3:  stz     VWF_K
         rtl
 .endproc
 
+; [ name entry: draw the text at ++$e7 in the GBA font (screen off) ]
+
+; the screen's letters and the name stay in the 8x8 font
+
+        .a8
+        .i16
+.proc NameChangeMsg_ext
+        php
+        phb
+        rep     #$20
+        .a16
+        pea     $7f7f
+        plb
+        plb
+        jsr     VwfClear
+        stz     VWF_LC
+        lda     #1                      ; bg1 tiles $008-$07f only
+        sta     VWF_LIM
+        lda     #VWF_ON_MAGIC
+        sta     VWF_ON
+        sep     #$20
+        .a8
+        jsl     VwfDrawPos_ext
+        rep     #$20
+        .a16
+        stz     VWF_ON
+        stz     VWF_LIM
+        plb
+        plp
+        rtl
+.endproc
+
 ; [ forget the pool (its vram was used for something else) ]
 
         .a8
@@ -1833,6 +2172,9 @@ Pass3:  stz     VWF_K
         stz     VWF_COLS
         stz     VWF_BEST
         stz     VWF_LCAP
+        stz     VWF_DRES
+        stz     VWF_RETRY
+        stz     VWF_LISTDRAW
         sep     #$20
         .a8
         lda     #1

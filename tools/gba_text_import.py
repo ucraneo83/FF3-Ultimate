@@ -984,7 +984,7 @@ MENU_LABELS = [
     # skills
     ("SKILLS_LIST_BUSHIDO", 50, 7), ("SKILLS_BUSHIDO_TITLE", 50, 6),
     ("SKILLS_MP_COST", 63, 5), ("SKILLS_MP_NEEDED", 63, 6), ("SKILLS_MAGIC_TITLE", 49, 6),
-    ("GENJU_AT_LEVEL_UP", 55, 0),
+    ("GENJU_AT_LEVEL_UP", (55, " "), 0),       # the bonus follows
     ("GENJU_LEARN_RATE", 230, 10), ("GENJU_LEARN_PCT", 231, 6),
     # items
     ("ITEM_TITLE", 1, 5), ("ITEM_OPTION_USE", 45, 5), ("ITEM_OPTION_ARRANGE", 46, 5),

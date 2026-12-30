@@ -417,7 +417,10 @@ DrawNameChangeMenu:
         jsr     DrawNameChangeAlphabet
         jsr     DrawNameChangeName
         ldy     #near NameChangeMsgText
-        jsr     DrawPosText
+        sty     ze7
+        lda     #^NameChangeMsgText
+        sta     ze9
+        jsl     NameChangeMsg_ext       ; ff6 advance: in the gba font (vwf.asm)
 .else
         lda     #16                     ; 16 rows
         sta     ze5

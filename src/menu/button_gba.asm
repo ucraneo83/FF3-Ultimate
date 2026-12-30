@@ -215,6 +215,21 @@ Pal:    lda     f:ButtonPal,x
         inx
         cpx     #10 * 2
         bne     Pal
+
+; with the screen off to the ppu too: the palette dma may be off before the
+; next vblank (the abilities menu: the first visit showed white boxes)
+        shorta
+        lda     f:$7f0000+VWF_DIRECT
+        beq     Done
+        lda     #128 + 7 * 16 + 1
+        sta     f:hCGADD
+        ldx     #0
+:       lda     f:ButtonPal,x
+        sta     f:hCGDATA
+        inx
+        cpx     #10 * 2
+        bne     :-
+Done:   longa
         ply
         plx
         plp

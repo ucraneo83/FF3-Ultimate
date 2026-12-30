@@ -156,8 +156,8 @@ ColosseumItemTitleWindow:               window_pos BG2A, {1, 1}, {5, 2}
 ColosseumItemMsgWindow:                 window_pos BG2A, {8, 1}, {21, 2}
 .endif
 .if LANG_EN
-ColosseumItemDescWindow:                window_pos BG2A, {1, 23}, {28, 3}
-ColosseumItemListWindow:                window_pos BG2A, {1, 5}, {28, 16}
+ColosseumItemDescWindow:                window_pos BG2A, {1, 22}, {28, 3}
+ColosseumItemListWindow:                window_pos BG2A, {1, 5}, {28, 15}
 .else
 ColosseumItemDescWindow:                window_pos BG2A, {1, 5}, {28, 3}
 ColosseumItemListWindow:                window_pos BG2A, {1, 10}, {28, 15}

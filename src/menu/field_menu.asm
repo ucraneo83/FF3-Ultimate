@@ -942,7 +942,19 @@ _1f62:  clc
         rts
 
 ::ScrollListPage:
-_1f64:  lda     zWaitCounter
+_1f64:
+.if ::LANG_EN
+        lda     f:$7f0000+VWF_RETRY     ; ff6 advance: the names that didn't fit
+        beq     :+                      ; in the last frame's transfer
+        longa                           ; (when all of it has been sent)
+        lda     f:$7f0000+VWF_QHEAD
+        cmp     f:$7f0000+VWF_QTAIL
+        shorta
+        bne     :+
+        jsr     ListRedraw
+:
+.endif
+        lda     zWaitCounter
         bne     _1f62                   ; branch if wait frame counter not zero
 
 ; R button
@@ -1012,7 +1024,30 @@ ScrollListPageTbl:
 ; 0: item list
         array_label SCROLL_LIST_PAGE, LIST_TYPE::ITEM
 @1fd0:  jsr     LoadItemBG1VScrollHDMATbl
+.if LANG_EN
+        lda     z49
+        jsl     ListClearStale_ext      ; ff6 advance: rows out of sight (vwf.asm)
+
+; ff6 advance: draw the item or equip list again (a full page of long names can
+; be more than one frame's queue: the rest is blank and comes in the next one)
+ListRedraw:
+        clr_a
+        sta     f:$7f0000+VWF_RETRY
+        inc
+        sta     f:$7f0000+VWF_LISTDRAW
+        lda     zListType
+        beq     @Item                   ; LIST_TYPE::ITEM
+        cmp     #LIST_TYPE::EQUIP
+        bne     @Done
+        jsr     DrawEquipItemList
+        bra     @Done
+@Item:  jsr     DrawItemList
+@Done:  clr_a
+        sta     f:$7f0000+VWF_LISTDRAW
+        rts
+.else
         jmp     DrawItemList
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1047,7 +1082,13 @@ ScrollListPageTbl:
 ; 5: equip/relic item list
         array_label SCROLL_LIST_PAGE, LIST_TYPE::EQUIP
 @1fee:  jsr     LoadEquipBG1VScrollHDMATbl
+.if LANG_EN
+        lda     z49
+        jsl     ListClearStale_ext
+        bra     ListRedraw
+.else
         jmp     DrawEquipItemList
+.endif
 
 ; ------------------------------------------------------------------------------
 
