@@ -538,12 +538,10 @@ TitleState_06:
         inc     $19
         ldy     #256
         sty     $15
-.if !LANG_EN                            ; (no sprite uses it; the time is the ribbon's)
         ldx     #$3100
         ldy     #near _7e7b63
         lda     #$02
         jsr     CreateFadePalTask
-.endif
         ldx     #$3120
         ldy     #near _7e7b63
         lda     #$04

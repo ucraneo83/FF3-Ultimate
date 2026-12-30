@@ -55,7 +55,6 @@ TM_DARK         = TM_BASE + $1d             ; TM_REAL holds bg palettes 2-7
 TM_BACK         = TM_BASE + $1e             ; word: the backdrop when 4, 5, 7 were set
 TM_REAL         = TM_BASE + $20             ; 192 bytes: their colours as the tasks
                                             ; left them (BlackBackground, SkyBack)
-TM_RIBBON       = TM_BASE + $e0             ; the ribbon's light: 0 (none) to 31
 TM_MAGIC_VALUE  = $a6
 
 TITLE_BACK_XBIT = $67                       ; event: back to the title
@@ -70,7 +69,7 @@ TM_HAND_X       = 86
 TM_PRESS_X      = 128 - 56                  ; seven 16x16 sprites, centred
 TM_PRESS_TILE   = $e2                       ; tiles $1e2-$1ef
 SONG_PRELUDE    = $01                       ; The Prelude: Advance's title menu music
-TM_Y            = 142                       ; first row (12 apart)
+TM_Y            = 118                       ; first row (12 apart)
 TM_ATTR         = $3d                       ; priority 3, palette 6, tiles $1xx
 TM_ATTR_GRAY    = $3f                       ; palette 7
 TM_PAL          = $7e31c0                   ; cutscene sprite palettes 6, 7
@@ -112,16 +111,6 @@ PAD_B           = $8000
         stx     hDMA0::SIZE
         lda     #BIT_0
         sta     hMDMAEN
-        ldx     #$6100                  ; the ribbon: sprite tiles $010-$06f
-        stx     hVMADDL
-        ldx     #.loword(TitleRibbonGfx)
-        stx     hDMA0::ADDR
-        lda     #^TitleRibbonGfx
-        sta     hDMA0::ADDR_B
-        ldx     #96 * 32
-        stx     hDMA0::SIZE
-        lda     #BIT_0
-        sta     hMDMAEN
         jsr     TitleSaves              ; TM_SAVES, TM_CLEARED
         lda     f:TM_MAGIC              ; back from the Extra list?
         cmp     #TM_MAGIC_VALUE
@@ -148,7 +137,6 @@ PAD_B           = $8000
         sta     f:TM_SKIP
         sta     f:TM_PRESS
         sta     f:TM_DARK
-        sta     f:TM_RIBBON
         longa
         lda     #$ffff                  ; buttons held now don't count
         sta     f:TM_PREV
@@ -686,7 +674,7 @@ LogoPals:
         longi
         lda     f:TM_MAGIC
         cmp     #TM_MAGIC_VALUE
-        jne     Exit
+        jne     Done
         jsr     SkyBack                 ; the logo went without a button
         lda     f:TM_SHOWN
         jeq     Press
@@ -801,8 +789,7 @@ LogoPals:
         inx
         cpx     #4
         bne     :-
-Done:   jsr     Ribbon
-Exit:   plp
+Done:   plp
         rtl
 
 ; "PRESS ANY BUTTON" while the logo is up (blinking: 32 frames on, 32 off)
@@ -867,135 +854,6 @@ Press:  lda     f:TM_PRESS
         bne     :-
         jmp     Done
 .endproc
-
-; [ the "ULTIMATE" ribbon under the logo (our own drawing, tools/gen_title_ribbon.py) ]
-
-; It lights up with the copyright text and goes with the logo. The copyright text
-; (its task draws it every frame, sprite tiles $100-$147) makes room for it.
-
-TM_ROOM         = 22                        ; lines the copyright text moves down
-TM_RIBBON_X     = 35                        ; 176 wide, in the logo's middle
-TM_RIBBON_Y     = 114
-TM_RIBBON_ATTR  = $3a                       ; priority 3, palette 5, tiles $0xx
-TM_RIBBON_OAM   = $7e0300 + 84 * 4          ; slots 84-105
-TM_RIBBON_HI    = $7e0500 + 84 / 4
-TM_RIBBON_PAL   = $7e31a0                   ; cutscene sprite palette 5
-
-.proc Ribbon
-        shorta
-        lda     f:TITLE_STATE
-        cmp     #TITLE_LOGO_STATE
-        beq     @On
-        cmp     #TITLE_LOGO_STATE + 1
-        beq     @Off
-        lda     f:TM_RIBBON                 ; no logo: none
-        jeq     Done
-        lda     #0
-        bra     @Set
-@On:    jsr     MakeRoom
-        lda     f:TM_SKIP                   ; the screen is dark: there at once
-        beq     :+
-        lda     f:TM_RIBBON
-        cmp     #31
-        beq     Draw
-        lda     #31
-        bra     @Set
-:       lda     f:$7e0018                   ; brighter every other frame
-        lsr
-        bcs     Draw
-        lda     f:TM_RIBBON
-        cmp     #31
-        beq     Draw
-        inc
-        bra     @Set
-@Off:   jsr     MakeRoom
-        lda     f:TM_RIBBON
-        jeq     Done
-        lda     f:$7e0018                   ; darker every fourth frame
-        and     #3
-        bne     Draw
-        lda     f:TM_RIBBON
-        dec
-@Set:   sta     f:TM_RIBBON
-        jsr     Light
-        lda     f:TM_RIBBON
-        beq     Hide
-Draw:   phb
-        longa
-        lda     #22 * 4 - 1
-        ldx     #.loword(RibbonSprites)
-        ldy     #.loword(TM_RIBBON_OAM)
-        mvn     #^RibbonSprites,#^TM_RIBBON_OAM
-        stz     a:.loword(TM_RIBBON_HI)     ; small, x < 256
-        stz     a:.loword(TM_RIBBON_HI)+2
-        stz     a:.loword(TM_RIBBON_HI)+4
-        shorta
-        plb
-Done:   rts
-Hide:   ldx     #0
-        lda     #$f0
-:       sta     f:TM_RIBBON_OAM+1,x
-        inx
-        inx
-        inx
-        inx
-        cpx     #22 * 4
-        bne     :-
-        rts
-
-; the copyright text, lower
-MakeRoom:
-        phb
-        lda     #$7e
-        pha
-        plb
-        longa
-        ldx     #23 * 4
-@Text:  lda     a:$0302,x                   ; tile
-        and     #$01ff
-        cmp     #$0100
-        bcc     @Next
-        cmp     #$0148
-        bcs     @Next
-        lda     a:$0300,x
-        cmp     #$e000
-        bcs     @Next
-        adc     #TM_ROOM << 8
-        sta     a:$0300,x
-@Next:  dex
-        dex
-        dex
-        dex
-        bpl     @Text
-        shorta
-        plb
-        rts
-
-; the palette at TM_RIBBON
-Light:  longa
-        lda     f:TM_RIBBON
-        and     #$001f
-        asl5
-        tax
-        .repeat 15, i
-        lda     f:TitleRibbonPal+2+2*i,x
-        sta     f:TM_RIBBON_PAL+2+2*i
-        .endrep
-        shorta
-        rts
-.endproc
-
-; 11 columns: x, y, tile, attributes; lines 0-15, then 16-23
-.macro ribbon_row yy, first
-        .repeat 11, i
-        .byte   TM_RIBBON_X + i * 16, yy
-        .byte   $10 + ((first + i) / 8) * 32 + ((first + i) .mod 8) * 2, TM_RIBBON_ATTR
-        .endrep
-.endmacro
-
-RibbonSprites:
-        ribbon_row TM_RIBBON_Y, 0
-        ribbon_row TM_RIBBON_Y + 16, 11
 
 ; [ with the menu up: the background black and still ]
 
@@ -1235,7 +1093,3 @@ No:     pla
 
 TitleMenuGfx:
         .incbin "assets/gfx/title_menu.4bpp"
-TitleRibbonGfx:
-        .incbin "assets/gfx/title_ribbon.4bpp"
-TitleRibbonPal:
-        .incbin "assets/gfx/title_ribbon.pal"

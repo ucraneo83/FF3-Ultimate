@@ -31,6 +31,8 @@ dialogue 650 9F39F487
 dialogue 750 EFB3BC6B
 dialogue 850 74692BB9
 dialogue 950 8677853E
+equip_full 780 29F50E83
+equip_full 1410 C6119D9E
 face_off 700 FAC3E897
 field 280 8776859A
 field 380 C1595F68
@@ -50,6 +52,8 @@ menu_equip 700 993EC4C9
 menu_equip 800 3C79EC36
 menu_formation 740 BAE389F2
 menu_formation 840 3EB37433
+menu_full 990 7B4E5CCC
+menu_full 1390 A127885E
 menu_items 660 985BEC1B
 menu_items 760 CC78886D
 menu_ko 620 86351406
@@ -59,10 +63,6 @@ menu_relics 720 5448B988
 menu_relics 820 ECC5E3F0
 menu_save 780 838B26A8
 menu_save 880 5C612708
-equip_full 780 29F50E83
-equip_full 1410 C6119D9E
-menu_full 990 7B4E5CCC
-menu_full 1390 A127885E
 menu_status 740 BAE389F2
 menu_status 840 F798DBAE
 portrait_busy 560 DDF2E184
@@ -115,10 +115,10 @@ summon_ramuh 1040 A0CFDC1D
 summon_ramuh 1160 6F373D1E
 summon_ramuh 1280 E77B9A15
 summon_ramuh 1400 F650B4D4
-title_alone 3200 152794EE
-title_alone 3300 8B5031C9
-title_alone 3414 7A5879B6
-title_alone 3700 D9D4000C
-title_late 3560 06A50E64
+title_alone 3200 BCB10B83
+title_alone 3300 037D39E0
+title_alone 3414 E5EB79D2
+title_alone 3700 6D17F156
+title_late 3560 6C96FF91
 title_menu 740 EF232901
-title_menu 900 91F9A084
+title_menu 900 2BF0FD79
