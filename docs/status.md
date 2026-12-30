@@ -1,20 +1,20 @@
-# FF6 Advance port: status (2026-12-17, release candidate 2)
+# FF6 Advance port: status (2026-12-29, build 24)
 
-Branch `advance` of the private repository; `main` stays the vanilla disassembly.
+Branch `advance`; `main` stays the vanilla disassembly.
 The port is Final Fantasy III (USA) 1.1 on the SNES with the content and look of
 Final Fantasy VI Advance (USA, GBA), plus the PlayStation movies through MSU-1.
 
 The day-by-day log up to 2026-12-07 is in `docs/status_log.md`; later work is in the
 git log and the documents listed at the end.
 
-## Release candidate 2
+## Build 24
 
 | | |
 |---|---|
-| Commit | `0419ed7` (ROM code; later commits are docs only) (branch `advance`) |
-| ROM | `ff6-en.sfc`, 4 MB, CRC32 `6ED9D166`; debug ROM `0F742C79` |
-| Built from | a fresh clone, with the commands below; the same bytes as the work tree |
-| Checks | `make check`: 23 emulator checks plus 228/228 choice prompts, all pass |
+| Commit | `7c1e77d` (ROM code; later commits are docs only) |
+| ROM | `ff6-en.sfc`, 4 MB, CRC32 `3B75E7A9`; debug ROM `F30AF3BF` |
+| Built from | the work tree; a fresh clone built with the commands below gives the same bytes (`tools/fresh_check.sh`) |
+| Checks | `make check`: 60 emulator checks, 297 achievement tests and every choice prompt, all pass |
 
 ## Building
 
@@ -22,6 +22,7 @@ From a fresh clone (the ROMs are never committed; everything Advance-derived is
 generated at build time and stays untracked):
 
     cp <FF3us 1.1 ROM> vanilla/ff3us-1.1.sfc
+    cp <Final Fantasy VI 1.0 (J) ROM> vanilla/ff6-jp-1.0.sfc     # the title's "VI" logo
     make rip
     tools/build_gba.sh <your Final Fantasy VI Advance (U).gba>
     make ROM_VERSION=1
@@ -63,8 +64,9 @@ folder (recompressing changes the ROM's CRC, not its contents).
 
 ## Known gaps
 
-- Six small spots in Advance's battle code are not explained yet (listed at the end of
-  `docs/advance_engine_diff.md`); none is a crash or a content change found so far.
+- Quicksave is not in the port: Achievements stands in its place in the main menu.
+- Achievement 21 (all Magicite) is lost in a save where the Ragnarok sword is taken instead of
+  the Magicite. Odin or Raiden counts as one: the Ancient Castle turns the one into the other.
 - New weapons reuse a similar SNES weapon's fight animation (Advance adds none either).
 - Bestiary: Advance's per-monster picture offsets are not used.
 
@@ -78,7 +80,14 @@ event once, the new game up to Doma, summon and spell animations against Advance
 title, old saves (RC1 and three SNES saves from another emulator) loading.
 
 All 27 achievements unlock in play (scripted, Snes9x core): 17 in the playthrough, ten from a
-save set just short of the condition with the last step played; `test/achievements.py` tests the rules.
+save set just short of the condition with the last step played; `test/achievements.py` tests the
+rules. Until build 23 number 21, and with it the Master, could not be earned in a real game (the
+rule wanted Odin and Raiden at once, and the scripted save had both); found by an independent
+audit, fixed in build 24 and seen again with a save as a real game leaves it.
+
+The 69 new formations were fought to the end by script: the monsters act by their own AI, the
+party (kept alive) wins, back to the field. Eight very evasive ones had their dodging switched
+off for it; the Red Dragon, which cannot be hurt until it ends itself, was beaten in an earlier test.
 
 Both sides of the two story forks were played by script (some test aids used): Cid dies or lives;
 Shadow is waited for or left behind (then Relm lies in the cave on the Veldt, sleeps in Thamasa

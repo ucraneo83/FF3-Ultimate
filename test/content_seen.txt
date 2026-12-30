@@ -42,10 +42,10 @@ monster:FLAN_PRINCESS  | Soul Shrine prize battle $271 (prize test 11/11)
 monster:PLAGUE         | Soul Shrine prize battle $272 (prize test 11/11)
 monster:NESLUG_1       | Soul Shrine prize battle $273 (prize test 11/11)
 monster:NESLUG_2       | Soul Shrine prize battle $273 (prize test 11/11)
-monster:GLUTTURN_1     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed (TESTING.md)
-monster:GLUTTURN_2     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed
-monster:GLUTTURN_3     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed
-monster:GLUTTURN_4     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed
+monster:GLUTTURN_1     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed (TESTING.md); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+monster:GLUTTURN_2     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+monster:GLUTTURN_3     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+monster:GLUTTURN_4     | Soul Shrine full 128-battle run, debug ROM, monsters auto-killed; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
 
 # ---- espers (27 Leviathan, 28 Cactuar, 29 Diabolos, 30 Gilgamesh) and spells
 esper:27 | magicite after the Leviathan scene; summon animation in make check (summon_leviathan)
@@ -81,96 +81,96 @@ map:0e6 | Soul Shrine: shrine runs, door freeze fixed (TESTING.md)
 
 # ---- formations
 formation:275 | Red Dragon, fought at level 99
-formation:276 | Blue Dragon, fought at level 99
-formation:277 | Gold Dragon, fought at level 99
-formation:278 | Skull Dragon, fought at level 99
-formation:279 | Storm Dragon, fought at level 99
-formation:27a | Earth Dragon, fought at level 99
-formation:27b | Holy Dragon, fought at level 99
-formation:27c | Ice Dragon, fought at level 99
-formation:27d | Kaiser Dragon, Soul Shrine last set
-formation:27e | Gilgamesh battle (auto-won)
-formation:27f | Gigantuar, won at level 99
-formation:280 | Leviathan battle (auto-won)
-formation:26c | den boss, scripted den walk (auto-won)
-formation:26d | den boss, scripted den walk (auto-won)
-formation:26e | den boss, scripted den walk (auto-won)
-formation:26f | den boss, scripted den walk (auto-won)
-formation:270 | den boss, scripted den walk (auto-won)
-formation:274 | Omega Weapon, scripted den walk (auto-won)
-formation:271 | Soul Shrine prize battle (prize test 11/11)
-formation:272 | Soul Shrine prize battle (prize test 11/11)
-formation:273 | Soul Shrine prize battle (prize test 11/11)
-formation:281 | Soul Shrine full run, debug ROM, auto-killed
-formation:282 | Soul Shrine full run, debug ROM, auto-killed
-formation:283 | Soul Shrine full run, debug ROM, auto-killed
-formation:284 | Soul Shrine full run, debug ROM, auto-killed
+formation:276 | Blue Dragon, fought at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:277 | Gold Dragon, fought at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:278 | Skull Dragon, fought at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+formation:279 | Storm Dragon, fought at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+formation:27a | Earth Dragon, fought at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:27b | Holy Dragon, fought at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:27c | Ice Dragon, fought at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:27d | Kaiser Dragon, Soul Shrine last set; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:27e | Gilgamesh battle (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:27f | Gigantuar, won at level 99; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+formation:280 | Leviathan battle (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:26c | den boss, scripted den walk (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:26d | den boss, scripted den walk (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:26e | den boss, scripted den walk (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:26f | den boss, scripted den walk (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:270 | den boss, scripted den walk (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:274 | Omega Weapon, scripted den walk (auto-won); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:271 | Soul Shrine prize battle (prize test 11/11); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:272 | Soul Shrine prize battle (prize test 11/11); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+formation:273 | Soul Shrine prize battle (prize test 11/11); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:281 | Soul Shrine full run, debug ROM, auto-killed; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+formation:282 | Soul Shrine full run, debug ROM, auto-killed; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+formation:283 | Soul Shrine full run, debug ROM, auto-killed; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
+formation:284 | Soul Shrine full run, debug ROM, auto-killed; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29), its dodging switched off
 
 # ---- Dragons Den random encounters: each formation started on the debug ROM (not a real
 # encounter, not fought): every monster present with the HP of its data at battle start, 44/44
 # (build/p9/form_one.sh + form_check.py, 2026-12-16)
-formation:240 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:241 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:242 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:243 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:244 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:245 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:246 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:247 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:248 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:249 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:24a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:24b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:24c | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:24d | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:24e | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:24f | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:250 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:251 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:252 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:253 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:254 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:255 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:256 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:257 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:258 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:259 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:25a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:25b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:25c | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:25d | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:25e | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:25f | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:260 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:261 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:262 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:263 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:264 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:265 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:266 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:267 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:268 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:269 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:26a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-formation:26b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); not fought
-monster:ARMODULLAHAN | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:ABADDON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:ZURVAN | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:CRYSTAL_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:SHIELD_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:HEXADRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:DINOZOMBIE | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:DRAGON_AEVIS | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:GREAT_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:MAGIC_DRAGON | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:DEATH_RIDER | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:VILIA | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
-monster:MAXIMERA | den formation started on the debug ROM: present with its data HP (not a real encounter, not fought)
+formation:240 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:241 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:242 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:243 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:244 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:245 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:246 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:247 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:248 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:249 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:24a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:24b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:24c | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:24d | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:24e | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:24f | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:250 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:251 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:252 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:253 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:254 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:255 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:256 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:257 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:258 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:259 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:25a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:25b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:25c | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:25d | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:25e | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:25f | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:260 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:261 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:262 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:263 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:264 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:265 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:266 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:267 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:268 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:269 | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:26a | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+formation:26b | started on the debug ROM: every monster present with its data HP (44/44 den formations); started in the release ROM beside Advance: same monsters and HP (2026-12-29); fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:ARMODULLAHAN | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:ABADDON | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:ZURVAN | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:CRYSTAL_DRAGON | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:SHIELD_DRAGON | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:HEXADRAGON | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:DINOZOMBIE | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:DRAGON_AEVIS | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:GREAT_DRAGON | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:MAGIC_DRAGON | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:DEATH_RIDER | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:VILIA | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
+monster:MAXIMERA | den formation started on the debug ROM: present with its data HP; fought to the end by script, its own AI acting (Snes9x, build 24, 2026-12-29)
 
 # ---- achievements: the rule of each is run in the rom code just short of and at its condition
 # (test/achievements.py, 2026-12-29); the rest unlocked in the scripted playthrough
 # (some test aids used) or, 2026-12-29, from a save set just short of the condition with the last step really played
-achievement:1          | rule test; unlocked in play (Snes9x, build 23): the other 26 already unlocked, the 206th chest opened with the A button gave both
+achievement:1          | rule test; unlocked in play (Snes9x, build 23): the other 26 already unlocked, the 206th chest opened with the A button gave both (build 24: number 21 can be earned)
 achievement:2          | rule test, unlocked in the playthrough
 achievement:3          | rule test, unlocked in the playthrough
 achievement:4          | rule test, unlocked in the playthrough
@@ -190,7 +190,7 @@ achievement:17         | rule test, unlocked in the playthrough
 achievement:18         | rule test, unlocked in the playthrough
 achievement:19         | rule test, unlocked in the playthrough
 achievement:20         | rule test; unlocked in play (Snes9x, build 23): 206th chest opened with the A button
-achievement:21         | rule test; unlocked in play (Snes9x, build 23): last magicite (Siren) picked up in Zozo
+achievement:21         | rule test; unlocked in play (Snes9x, build 24): last magicite (Siren) picked up in Zozo, with Raiden and without Odin; until build 23 not possible in a real game
 achievement:22         | rule test; unlocked in play (Snes9x, build 23): ten Coliseum matches won at the counter; nine stays locked
 achievement:23         | rule test, unlocked in the playthrough
 achievement:24         | rule test, unlocked in the playthrough
