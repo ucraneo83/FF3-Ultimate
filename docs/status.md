@@ -1,4 +1,4 @@
-# FF6 Advance port: status (2026-12-29, build 26)
+# FF6 Advance port: status (2026-12-30, build 27)
 
 Branch `advance`; `main` stays the vanilla disassembly.
 The port is Final Fantasy III (USA) 1.1 on the SNES with the content and look of
@@ -7,14 +7,14 @@ Final Fantasy VI Advance (USA, GBA), plus the PlayStation movies through MSU-1.
 The day-by-day log up to 2026-12-07 is in `docs/status_log.md`; later work is in the
 git log and the documents listed at the end.
 
-## Build 26
+## Build 27
 
 | | |
 |---|---|
-| Commit | `33da8f1` (ROM code; later commits are docs only) |
-| ROM | `ff6-en.sfc`, 4 MB, CRC32 `D31D7F16`; debug ROM `B260D195` |
+| Commit | `b764d8d` (ROM code; later commits are docs only) |
+| ROM | `ff6-en.sfc`, 4 MB, CRC32 `EDE2FC6D`; debug ROM `A0BE1BF6` |
 | Built from | the work tree; a fresh clone built with the commands below gives the same bytes (`tools/fresh_check.sh`) |
-| Checks | `make check`: 60 emulator checks, 297 achievement tests, 12 battle rules and every choice prompt, all pass |
+| Checks | `make check`: 62 emulator checks, 297 achievement tests, 12 battle rules and every choice prompt, all pass |
 
 ## Building
 
