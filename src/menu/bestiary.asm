@@ -248,8 +248,6 @@ BestiarySelect:
         jsr     PlaySelectSfx
         lda     #1
         sta     zBestMode
-        lda     #$06                    ; hide the cursor
-        trb     z46
         bra     BestFadeDetail
 @Invalid:
         jmp     PlayInvalidSfx
@@ -265,8 +263,6 @@ BestDetailInput:
         beq     :+
         jsr     PlayCancelSfx
         stz     zBestMode               ; the list
-        lda     #$06                    ; hide the cursor
-        trb     z46
         bra     BestFadeDetail
 
 ; A: next page of the panel
@@ -301,14 +297,14 @@ BestDetailInput:
 @Step:  jsl     BestStepSlain_ext
         bcc     @Done
         jsr     PlayMoveSfx
-        lda     #$06                    ; hide the cursor
-        trb     z46
         bra     BestFadeDetail
 @Done:  rts
 
 ; ------------------------------------------------------------------------------
 
 ; [ fade out, then BestiaryInit draws the screen (zBestMode) ]
+
+; (BestiaryInit hides the cursor: it stays while the screen fades out)
 
 BestFadeDetail:
         lda     #MENU_STATE::BESTIARY_INIT

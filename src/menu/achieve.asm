@@ -53,9 +53,8 @@ SelectMainMenuAchieve:
         sty     zBKillOfs               ; setup as the load screen's
         lda     #ACH_MODE
         sta     zBestMode
-        stz     zBestPage
-        stz     z4e
-        lda     #MENU_STATE::BESTIARY_INIT
+        stz     zBestPage               ; (the cursor row in AchInitScreen: the
+        lda     #MENU_STATE::BESTIARY_INIT      ; main menu's still shows now)
         sta     zNextMenuState
         stz     zMenuState              ; MENU_STATE::FADE_OUT
         rts
@@ -65,6 +64,7 @@ SelectMainMenuAchieve:
 ; [ the rest of BestiaryInit ]
 
 AchInitScreen:
+        stz     z4e
         ldy     zZero
         sty     zBG1VScroll
         ldy     #near AchHeaderWindow
