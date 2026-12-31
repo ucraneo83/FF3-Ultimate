@@ -59,6 +59,10 @@ EquipGbaBG3VTbl:
         .a8
         lda     #BUTTONS::EQUIP
         jsl     ButtonMarks_ext
+        rep     #$30
+        .a16
+        .i16
+        jsr     EquipDescTitle          ; now, not after the fade in
         plp
         rtl
         .a8
