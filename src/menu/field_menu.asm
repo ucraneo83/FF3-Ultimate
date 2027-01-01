@@ -1025,6 +1025,7 @@ ScrollListPageTbl:
         array_label SCROLL_LIST_PAGE, LIST_TYPE::ITEM
 @1fd0:  jsr     LoadItemBG1VScrollHDMATbl
 .if LANG_EN
+        jsl     ListPageTurn_ext        ; ff6 advance: the old page's tiles (vwf.asm)
         lda     z49
         jsl     ListClearStale_ext      ; ff6 advance: rows out of sight (vwf.asm)
 

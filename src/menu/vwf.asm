@@ -537,9 +537,11 @@ Pass3:  stz     VWF_K
 @New:   stz     VWF_EVICT               ; free slots first
         jsr     VwfAlloc
         bcc     @Got
-        jsr     VwfGC
         lda     #1                      ; then slots with old tiles
         sta     VWF_EVICT
+        jsr     VwfAlloc
+        bcc     @Got
+        jsr     VwfGC                   ; then those of cells written over
         jsr     VwfAlloc
         bcc     @Got
         jsr     VwfSplit                ; then in several runs
@@ -1188,6 +1190,51 @@ Pass3:  stz     VWF_K
 
 ; ------------------------------------------------------------------------------
 
+; [ page turned in an item list (items, sell, colosseum) ]
+
+; All the text on bg1 screen a is the list's (16 rows, a ring) and is drawn
+; again: its slots are free at once.  (Each name searched the whole pool for
+; slots the old names had left: a page took 50 frames with a full bag.)  The
+; nmi blanks the list on the screen until the new names are sent, or the old
+; page would show the new one's tiles.
+
+        .a8
+        .i16
+.proc ListPageTurn_ext
+        php
+        phb
+        rep     #$30
+        .a16
+        pha
+        phx
+        pea     $7f7f
+        plb
+        plb
+        lda     VWF_ON
+        cmp     #VWF_ON_MAGIC
+        bne     @Done
+        ldx     #(VWF_B_END - 1) * 2
+@Loop:  lda     VWF_OWN,x
+        and     #$7fff
+        cmp     #$4800                  ; a cell of screen a?
+        bcs     :+
+        stz     VWF_OWN,x
+:       dex
+        dex
+        bpl     @Loop
+        stz     VWF_NF_RB
+        stz     VWF_NF_RB+2
+        lda     #1
+        sta     VWF_PAGE
+@Done:  plx
+        pla
+        plb
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; [ item details: "<full name> can be used by:" ]
 
 ; $7e9e89 = position, the item's name in the list's form (icon, 12 characters,
@@ -1415,7 +1462,15 @@ Pass3:  stz     VWF_K
         stx     VWF_RX
         cpx     #8                      ; a description line: from its start
         bcs     @Start
-        lda     VWF_ROVER,x
+        lda     VWF_EVICT               ; a run this long wasn't free before:
+        bne     :+                      ; no search (slots never become free
+        lda     VWF_NF_RB,x             ; again but by VwfClear and
+        cmp     VWF_RB                  ; ListPageTurn_ext)
+        bne     :+
+        lda     VWF_N
+        cmp     VWF_NF_N,x
+        bcs     @Fail
+:       lda     VWF_ROVER,x
         cmp     VWF_RA
         bcc     @Start
         cmp     VWF_RB
@@ -1425,7 +1480,7 @@ Pass3:  stz     VWF_K
         bcc     @Got
         lda     VWF_RA
         jsr     VwfFindRun
-        bcs     @Fail
+        bcs     @None
 @Got:   pha
         clc
         adc     VWF_N
@@ -1437,6 +1492,17 @@ Pass3:  stz     VWF_K
         pla
         clc
 @Fail:  rts
+@None:  ldx     VWF_RX
+        cpx     #8
+        bcs     @Fail
+        lda     VWF_EVICT
+        bne     :+
+        lda     VWF_RB
+        sta     VWF_NF_RB,x
+        lda     VWF_N
+        sta     VWF_NF_N,x
+:       sec
+        rts
 .endproc
 
 ; a = first slot to try
@@ -1835,6 +1901,42 @@ Pass3:  stz     VWF_K
 @Done:  rts
 .endproc
 
+; [ blank bg1 screen a in vram ]
+
+.proc VwfBlankList
+        sep     #$20
+        .a8
+        lda     #$80
+        sta     f:hVMAINC
+        lda     #$09                    ; fixed source
+        sta     f:hDMA0::CTRL
+        lda     #<hVMDATAL
+        sta     f:hDMA0::HREG
+        lda     #^BlankTile
+        sta     f:hDMA0::ADDR_B
+        rep     #$20
+        .a16
+        lda     #0
+        sta     f:hVMADDL
+        lda     #.loword(BlankTile)
+        sta     f:hDMA0::ADDR
+        lda     #$0800
+        sta     f:hDMA0::SIZE
+        clc
+        adc     #VWF_ENTRY_COST
+        adc     VWF_USED
+        sta     VWF_USED
+        sep     #$20
+        .a8
+        lda     #1
+        sta     f:hMDMAEN
+        rep     #$20
+        .a16
+        rts
+BlankTile:
+        .word   0
+.endproc
+
 ; [ carry set: vram address a is a bg tilemap ]
 
 .proc VwfIsMap
@@ -1884,6 +1986,7 @@ Pass3:  stz     VWF_K
         cmp     VWF_QTAIL
         bne     @Work
 @Exit:  stz     VWF_SKIPPED
+        stz     VWF_PAGE
         jmp     @Done
 @Work:  stz     VWF_MAPS
         stz     VWF_USED
@@ -1933,6 +2036,14 @@ Pass3:  stz     VWF_K
         bcs     :+
         lda     #0
 :       sta     VWF_T2                  ; room without the tilemaps
+        lda     VWF_PAGE                ; a page turned: the list goes blank
+        cmp     #1
+        bne     :+
+        inc     VWF_PAGE
+        lda     z:zDMA1Dest             ; (bg1 screen a)
+        bne     :+
+        jsr     VwfBlankList
+:       lda     VWF_T2
         sec
         sbc     VWF_T1
         bcs     :+
@@ -1941,6 +2052,8 @@ Pass3:  stz     VWF_K
         lda     VWF_QHEAD
         cmp     VWF_QTAIL
         beq     @Empty
+        lda     VWF_PAGE                ; (a page turned: until all is sent)
+        bne     :+
         lda     VWF_SKIPPED             ; tilemaps waited last frame:
         beq     :+                      ; send them now anyway
         stz     VWF_SKIPPED
@@ -1962,6 +2075,7 @@ Pass3:  stz     VWF_K
 @Empty: stz     VWF_QHEAD
         stz     VWF_QTAIL
         stz     VWF_SKIPPED
+        stz     VWF_PAGE
 @Done:  lda     VWF_SKIP                ; bits 2-3: tilemaps waiting for tiles
         asl
         asl
@@ -2175,6 +2289,11 @@ Pass3:  stz     VWF_K
         stz     VWF_DRES
         stz     VWF_RETRY
         stz     VWF_LISTDRAW
+        stz     VWF_PAGE
+        stz     VWF_NF_RB
+        stz     VWF_NF_RB+2
+        stz     VWF_NF_RB+4
+        stz     VWF_NF_RB+6
         sep     #$20
         .a8
         lda     #1

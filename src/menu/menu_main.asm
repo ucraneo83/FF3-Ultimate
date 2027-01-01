@@ -29,6 +29,7 @@
 .global VwfScreenOff_ext: far
 .global VwfReset_ext: far, VwfInvalidate_ext: far, VwfOff_ext: far
 .global VwfColosseum_ext: far
+.global ListPageTurn_ext: far
 .global ListClearStale_ext: far, ItemUsageLine_ext: far, ListRowName_ext: far, NameChangeMsg_ext: far
 .global VwfLong: far                    ; also read by ex/btl_vwf_ex.asm
 .endif

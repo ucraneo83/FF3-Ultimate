@@ -434,6 +434,10 @@ DESC_TEXT       = $9ec9
 VWF_OWN         = $9000                 ; per slot: its cell, bit 15: may be taken
 VWF_FP          = $9400                 ; per slot: its run's fingerprint
 VWF_RUN         = $9800                 ; per slot: first slot of its run
+VWF_NF_N        = $9b80                 ; per region (4): no free run this long
+VWF_NF_RB       = $9b88                 ; per region: in slots up to this one
+VWF_PAGE        = $9b90                 ; 1: page turned, blank the list until
+                                        ; its names are sent, 2: blanked
 VWF_CELLMAP     = $5000                 ; per bg1/bg3 cell: last run drawn
 VWF_TXT         = $9c00                 ; the text being drawn (64 bytes)
 VWF_KEEP        = $9c40                 ; per character: cell kept (words)

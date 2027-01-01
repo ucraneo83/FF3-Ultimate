@@ -11,8 +11,8 @@ battle_win 600 7D38CB28
 battle_win 900 F10D6BC8
 battle_win 1200 362B7316
 battle_win 1450 A95220DB
-best_arrow 960 368F31DC
-btn_colors 900 7376838C
+best_arrow 960 A038310C
+btn_colors 900 C5F831E7
 btn_equip 790 82DBE67C
 btn_equip 840 079C3ED3
 btn_magic 710 6ED80A29
@@ -31,8 +31,8 @@ dialogue 650 9F39F487
 dialogue 750 EFB3BC6B
 dialogue 850 74692BB9
 dialogue 950 8677853E
-equip_full 780 29F50E83
-equip_full 1410 C6119D9E
+equip_full 780 45E8DAF3
+equip_full 1410 791C1098
 face_off 700 FAC3E897
 field 280 8776859A
 field 380 C1595F68
@@ -47,13 +47,13 @@ menu_abilities 800 71111910
 menu_achieve 760 E6F3AD06
 menu_achieve 860 00F3C053
 menu_config 740 BAE389F2
-menu_config 840 605906F3
+menu_config 840 6C81CD2A
 menu_equip 700 993EC4C9
 menu_equip 800 3C79EC36
 menu_formation 740 BAE389F2
 menu_formation 840 3EB37433
-menu_full 990 7B4E5CCC
-menu_full 1390 A127885E
+menu_full 990 DAFBC832
+menu_full 1390 5B46C61B
 menu_items 660 985BEC1B
 menu_items 760 CC78886D
 menu_ko 620 86351406
@@ -65,6 +65,7 @@ menu_save 780 838B26A8
 menu_save 880 5C612708
 menu_status 740 BAE389F2
 menu_status 840 F798DBAE
+page_turn 648 BD227155
 portrait_busy 560 DDF2E184
 portrait_busy 640 DDF2E184
 portrait_edge 491 576EF8B8
