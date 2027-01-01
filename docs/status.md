@@ -11,10 +11,10 @@ git log and the documents listed at the end.
 
 | | |
 |---|---|
-| Commit | `ee2eb6b` (ROM code; later commits are docs only) |
-| ROM | `ff6-en.sfc`, 4 MB, CRC32 `BEE4A00E`; debug ROM `09A2F2C5` |
+| Commit | `6f48072` (ROM code; later commits are docs only) |
+| ROM | `ff6-en.sfc`, 4 MB, CRC32 `E8D6C33D`; debug ROM `0E8A997D` |
 | Built from | the work tree; a fresh clone built with the commands below gives the same bytes (`tools/fresh_check.sh`) |
-| Checks | `make check`: 66 emulator checks, 297 achievement tests, 12 battle rules and every choice prompt, all pass |
+| Checks | `make check`: 67 emulator checks, 297 achievement tests, 12 battle rules and every choice prompt, all pass |
 
 ## Building
 
